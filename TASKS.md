@@ -54,13 +54,39 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Blocker / skipped / alasan: Tidak ada blocker pada T01. Pilihan scaffold (O-01) menunggu konfirmasi pengguna sebelum T02.
   - Langkah berikutnya: Minta keputusan pengguna untuk O-01 (lokasi scaffold, starter kit/auth, dan database) sebelum menjalankan T02.
 
-### T02 | TODO | Sepakati pilihan dasar dan scaffold aman
+### T02 | DONE | Sepakati pilihan dasar dan scaffold aman
 - Depends: T01. Requirement: PRD 8, O-01.
 - Konfirmasi lokasi, starter kit/auth, database. Usulan: root repo, Blade, SQLite; bukan keputusan final.
 - Jika ada aplikasi, lanjutkan yang ada setelah review. Jika belum, buat scaffold Laravel 13 pada branch fitur; karena repo tidak kosong, jangan menjalankan generator yang overwrite dokumen. Jika staging di sibling perlu, minta izin lokasi dan salin hanya file yang tidak bentrok dengan review diff.
 - Commit dependency lockfile, `.env.example` tanpa secret; abaikan `.env`, database/bukti/log, dependency hasil install. Jangan `migrate:fresh` pada database pengguna.
 - Selesai bila `php artisan --version` menunjukkan Laravel 13, halaman awal terbuka, migration lokal aman, test bawaan berjalan; build asset hanya bila manifest membutuhkannya. Laporkan output, bukan asumsi.
-- Bukti: belum ada.
+- Catatan dan bukti:
+  - Tanggal/waktu + zona: 2026-11-30 03:22:00 +07:00 (WIB)
+  - Status sebelumnya -> sekarang: TODO -> DONE
+  - Branch / commit sumber yang diuji: `feature/beranda-dan-crawler`
+  - File yang berubah: file scaffold aplikasi Laravel 13 (`app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `storage/`, `tests/`, `.editorconfig`, `.env.example`, `.gitattributes`, `.gitignore`, `.npmrc`, `artisan`, `composer.json`, `composer.lock`, `package.json`, `package-lock.json`, `phpstan.neon`, `phpunit.xml`, `pint.json`, `vite.config.js`), `PRD.md`, `TASKS.md`.
+  - Perintah tes/build + exit code:
+    - `laravel new ai-subdomain-guard-staging --livewire --database=sqlite --pest --no-interaction` (exit 0)
+    - `composer install` (exit 0)
+    - `php artisan --version` (exit 0, Laravel Framework 13.44.1)
+    - `php artisan key:generate` (exit 0)
+    - `npm install` (exit 0, 119 packages, 0 vulnerabilities)
+    - `npm run build` (exit 0, built in 1.09s)
+    - `php artisan migrate --force` (exit 0, 5 migrations run)
+    - `php artisan db:seed` (exit 0, seeded Dicky & Bagus)
+    - `php artisan test` (exit 0, 38 passed, 95 assertions)
+    - `curl.exe http://127.0.0.1:8000/register` (exit 0, HTTP 404 Not Found)
+    - `curl.exe http://127.0.0.1:8000/login` (exit 0, HTTP 200 OK)
+    - `curl.exe http://127.0.0.1:8000/dashboard` (exit 0, HTTP 302 redirect to /login)
+  - Browser/CLI yang benar-benar dijalankan + hasil:
+    - Scaffold digenerate di staging `D:\2026\ai-subdomain-guard-staging`, diinventarisasi, lalu file aplikasi disalin bersih tanpa `.git`, `.env`, `vendor`, `node_modules`, cache, atau overwrite dokumen repo. Folder staging dipertahankan menunggu persetujuan penghapusan.
+    - `.env` dibuat dari `.env.example` dan diabaikan git bersama `database/database.sqlite`.
+    - Registrasi publik (`/register`) dinonaktifkan di `config/fortify.php` dan link registrasi disembunyikan di `login.blade.php`. Teruji mengembalikan HTTP 404 pada unit/feature test dan request live HTTP.
+    - Akun operator Dicky & Bagus disiapkan via seeder tanpa hardcoded password di repo.
+    - Test suite bawaan + custom registration test berjalan 100% lulus (38/38 tests passed).
+  - Path bukti privat / ringkasan tersanitasi: Log turn dan ringkasan di atas.
+  - Blocker / skipped / alasan: Tidak ada blocker. Remote debugging Chrome tidak aktif saat invokasi browser agent, diverifikasi live melalui `curl.exe` dan Feature tests.
+  - Langkah berikutnya: Minta izin penghapusan folder staging `D:\2026\ai-subdomain-guard-staging`, lalu lanjut ke T03 (Model data target/scan/observasi/finding dan akses operator).
 
 ### T03 | TODO | Model data dan akses operator minimal
 - Depends: T02. Requirement: FR-01, PRD 8.

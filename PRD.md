@@ -127,9 +127,9 @@ Seluruh angka berikut **usulan batas konservatif awal**, bukan izin jaringan ata
 
 ### Stack
 
-Disepakati: Laravel 13; laptop Windows/Herd; PHP terbaru sesuai arahan. Agent laptop melaporkan PHP 8.6.0, Composer 2.11.2, Installer 5.33.0; perlu verifikasi di root proyek. Nomor installer bukan versi framework. Jangan downgrade atau mengganti framework diam-diam jika dependency gagal.
+Disepakati: Laravel 13 (`laravel/framework` v13.44.1); laptop Windows/Herd; PHP 8.6.0; Livewire Starter Kit resmi (`livewire/livewire` v4, `livewire/flux` v2); Tailwind CSS; database SQLite (`database/database.sqlite`); autentikasi sesi operator berbasis Fortify dengan registrasi publik dinonaktifkan.
 
-Usulan belum final: Blade, SQLite, satu worker database queue, HTTP client tanpa Playwright, autentikasi sesi. Sebelum scaffold, minta pilihan starter kit/lokasi/database sekali secara ringkas. Jika aplikasi sudah ada, jangan menimpa atau mengganti stack tanpa review. Source code aplikasi disarankan di root repo agar empat dokumen tetap konteks utama.
+Aplikasi berada di root repo agar dokumen PRD, TASKS, VERSIONS, dan AGENTS tetap menjadi konteks utama. Autentikasi sesi operator menggunakan seeder lokal tanpa password tersimpan di Git.
 
 ### Batas komponen (nama kelas dapat disesuaikan)
 
@@ -173,7 +173,7 @@ Definition of Done: code + tes relevan lulus + bukti browser/CLI nyata + review 
 
 ## 10. Keputusan terbuka dan blocker terlokalisasi
 
-- O-01 Lokasi laptop/starter kit/database: default usulan Blade + SQLite; konfirmasi sebelum scaffold, bukan alasan menunda membaca repo.
+- O-01 Lokasi laptop/starter kit/database: DISEPAKATI & TERIMPLEMENTASI (T02). Root repo, Laravel 13 + Livewire Starter Kit + Tailwind CSS + Flux UI + SQLite; registrasi publik dinonaktifkan (404), operator lokal Dicky & Bagus via seeder.
 - O-02 Lima host pilot, metode, laju, waktu, batas redirect dan izin bukti: memblokir pilot publik, tidak memblokir fixture.
 - O-03 Pengguna/review state/PDF detail: gunakan usulan PRD untuk diskusi M2; jangan klaim sudah diterima mentor.
 - O-04 AI/penerima Telegram/screenshot: memblokir integrasi eksternal terkait saja.
