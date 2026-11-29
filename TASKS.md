@@ -21,12 +21,38 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## M1: alur demo inti (kandidat v0.1.0)
 
-### T01 | TODO | Inventaris repo dan lingkungan laptop
+### T01 | DONE | Inventaris repo dan lingkungan laptop
 - Depends: tidak ada. Requirement: PRD 1, O-01.
 - Periksa remote/branch/status tanpa menimpa perubahan; fetch dokumen; catat source revision. Repo remote saat baseline hanya dokumen, tetapi laptop mungkin punya scaffold belum dipush.
 - Periksa PHP/Composer/Laravel installer/Git/Node dan manifest bila ada. Cek ekstensi terkait HTTP, TLS, DOM, mbstring dan database; versi installer tidak sama dengan framework.
 - Selesai bila laporan lingkungan, lokasi aktual dan konflik lokal diketahui. Jangan menginstal/menghapus global tanpa izin.
-- Bukti: belum ada.
+- Catatan dan bukti:
+  - Tanggal/waktu + zona: 2026-11-30 02:48:00 +07:00 (WIB)
+  - Status sebelumnya -> sekarang: TODO -> DONE
+  - Branch / commit sumber yang diuji: `feature/beranda-dan-crawler` @ `758a60a0681644362d9f7c67953faac9fca778e0`
+  - File yang berubah: `TASKS.md`
+  - Perintah tes/build + exit code:
+    - `git status` (exit 0)
+    - `git branch -vv` (exit 0)
+    - `git remote -v` (exit 0)
+    - `git fetch origin` (exit 0)
+    - `php -v` (exit 0)
+    - `composer --version` (exit 0)
+    - `laravel -v` (exit 0)
+    - `node -v` (exit 0)
+    - `npm -v` (exit 0)
+    - `php -m` (exit 0)
+    - `composer show laravel/framework --all` (exit 0)
+  - Browser/CLI yang benar-benar dijalankan + hasil:
+    - Repo lokal bersih, remote `origin` menunjuk `https://github.com/DickyAndrean07/ai-subdomain-guard.git`.
+    - Baseline commit `4850d45`, commit dokumen `758a60a` pada `origin/docs/prd-tasks-agent-context`.
+    - Branch fitur baru `feature/beranda-dan-crawler` dibuat langsung dari commit dokumen tersebut.
+    - Lingkungan laptop (Herd): PHP 8.6.0 (NTS x64, Zend OPcache), Composer 2.11.2, Laravel Installer 5.33.0, Node v26.13.0, npm 11.20.0.
+    - Ekstensi PHP aktif: curl, openssl, dom, mbstring, sqlite3, pdo_sqlite, pdo_mysql, fileinfo, gd, intl, json, xml, zip, dll.
+    - Ketersediaan framework: Packagist menyediakan rilis `laravel/framework` v13.x (terbaru v13.44.1). Belum ada manifest/scaffold di direktori proyek.
+  - Path bukti privat / ringkasan tersanitasi: Ringkasan di atas dan output CLI tercatat di log turn.
+  - Blocker / skipped / alasan: Tidak ada blocker pada T01. Pilihan scaffold (O-01) menunggu konfirmasi pengguna sebelum T02.
+  - Langkah berikutnya: Minta keputusan pengguna untuk O-01 (lokasi scaffold, starter kit/auth, dan database) sebelum menjalankan T02.
 
 ### T02 | TODO | Sepakati pilihan dasar dan scaffold aman
 - Depends: T01. Requirement: PRD 8, O-01.
