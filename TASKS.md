@@ -88,12 +88,41 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Blocker / skipped / alasan: Tidak ada blocker. Remote debugging Chrome tidak aktif saat invokasi browser agent, diverifikasi live melalui `curl.exe` dan Feature tests.
   - Langkah berikutnya: Minta izin penghapusan folder staging `D:\2026\ai-subdomain-guard-staging`, lalu lanjut ke T03 (Model data target/scan/observasi/finding dan akses operator).
 
-### T03 | TODO | Model data dan akses operator minimal
+### T03 | DONE | Model data dan akses operator minimal
 - Depends: T02. Requirement: FR-01, PRD 8.
 - Tulis skema minimal target/scan/observation/finding/occurrence, constraint dan indeks. Jangan buat seluruh tabel ekstensi opsional; review_events saat T12.
 - Sediakan login sesi dan provisioning operator lokal tanpa password default di repo; mutating actions dan evidence perlu auth/CSRF.
 - Tulis dan jalankan tes akses guest/operator serta constraint dasar. Selesai bila model mendukung riwayat immutable dan arsip target tanpa menghapus bukti.
-- Bukti: belum ada.
+- Catatan dan bukti:
+  - Tanggal/waktu + zona: 2026-11-30 07:36 +07:00 (WIB)
+  - Status sebelumnya -> sekarang: TODO -> DONE
+  - Branch / commit sumber yang diuji: `feature/beranda-dan-crawler` @ `dd4b545`
+  - File yang berubah (19 file, 834 baris):
+    - `app/Models/Target.php`, `Scan.php`, `Observation.php`, `Finding.php`, `FindingOccurrence.php`
+    - `database/migrations/` — 5 migration baru: targets, scans, observations, findings, finding_occurrences
+    - `database/factories/` — TargetFactory, ScanFactory, ObservationFactory, FindingFactory, FindingOccurrenceFactory
+    - `tests/Feature/Auth/OperatorLoginWorkflowTest.php` — uji alur login→dashboard→logout CLI nyata
+    - `tests/Unit/Models/TargetModelTest.php` — normalisasi host, unique, arsip, cascade
+    - `tests/Unit/Models/ScanObservationFindingTest.php` — unique per scan/identitas, deduplikasi occurrence
+    - `phpunit.xml` — APP_KEY test-only ditambahkan agar suite jalan tanpa `.env`
+  - Perintah tes + exit code:
+    - `php artisan migrate` (exit 0, 5 tabel baru)
+    - `php artisan test --filter=OperatorLoginWorkflowTest` (exit 0, 1/1 passed, 12 assertions)
+    - `php artisan test tests/Unit/Models/` (exit 0, 8/8 passed, 18 assertions)
+    - `php artisan test` full suite (exit 0, **47/47 passed, 125 assertions**)
+  - Browser/CLI yang benar-benar dijalankan + hasil:
+    - Alur HTTP live `curl.exe`: GET /login `HTTP 200`, POST /login `HTTP 302 → /dashboard`, GET /dashboard (autentikasi) `HTTP 200`, POST /logout `HTTP 302 → /`, GET /dashboard (setelah logout) `HTTP 302 → /login`.
+    - Link sign-up tidak ditemukan di HTML halaman `/login` (tidak ada teks "Sign up" atau "register").
+    - Upstream tracking branch fitur dilepas dari `origin/docs/prd-tasks-agent-context`. Kelak `git push` wajib disetel ke `origin/feature/beranda-dan-crawler` secara eksplisit setelah izin.
+  - Arsitektur skema yang diimplementasikan:
+    - `targets`: host unik lowercase, label, scope_notes, is_active; `restrictOnDelete` mencegah hapus target berdata.
+    - `scans`: FK ke targets + users, lifecycle status (queued/running/completed/partial/failed/cancelled), checker_version, configuration JSON, failure_reason.
+    - `observations`: unik per scan+identity, 2 identitas (regular_user, bot_simulated), URL/status/durasi/snippet/sinyal/error_type/is_truncated.
+    - `findings`: fingerprint per target+checker+kategori, severity, review_status (needs_review/confirmed/dismissed/resolved).
+    - `finding_occurrences`: unique(finding_id, scan_id) mencegah duplikasi retry; evidence terhubung ke scan dan observation.
+  - Path bukti privat / ringkasan tersanitasi: Ringkasan di atas; output CLI tercatat di log turn.
+  - Blocker / skipped / alasan: `APP_KEY` kosong setelah server restart menyebabkan 36 tes gagal; diperbaiki dengan `php artisan key:generate` dan dikunci di `phpunit.xml` sebagai testing key (bukan kunci produksi). `review_events` ditunda ke T12 sesuai PRD.
+  - Langkah berikutnya: T04 — CRUD target teruji (Livewire component, validasi host, arsip, dan tes browser).
 
 ### T04 | TODO | CRUD target teruji
 - Depends: T03. Requirement: FR-02, U01, U12.
