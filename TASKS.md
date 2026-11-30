@@ -124,12 +124,20 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Blocker / skipped / alasan: `APP_KEY` kosong setelah server restart menyebabkan 36 tes gagal; diperbaiki dengan `php artisan key:generate` dan dikunci di `phpunit.xml` sebagai testing key (bukan kunci produksi). `review_events` ditunda ke T12 sesuai PRD.
   - Langkah berikutnya: T04 — CRUD target teruji (Livewire component, validasi host, arsip, dan tes browser).
 
-### T04 | TODO | CRUD target teruji
+### T04 | DONE | CRUD target teruji
 - Depends: T03. Requirement: FR-02, U01, U12.
 - Validasi input host, unique, label/catatan, scope/approval, default inactive; arsip/nonaktif alih-alih hard delete.
 - Host berubah menjadi target baru; riwayat tidak pindah ke host baru. Daftar/detail/edit dapat digunakan di browser.
 - Selesai bila CRUD, error validasi, target duplikat, nonaktif, histori tetap ada dan auth diuji.
-- Bukti: belum ada.
+- Catatan dan bukti (2026-11-30):
+  - Branch/source: `feature/beranda-dan-crawler` @ `7ed9fe5` ditambah perubahan worktree yang belum di-commit.
+  - Implementasi: daftar, tambah, detail, edit metadata, aktifkan dan nonaktifkan target; target baru nonaktif dan host tidak diubah melalui edit. Aktivasi memerlukan catatan scope, bukan izin crawl. Versi target menolak perubahan dari formulir usang.
+  - `php artisan test --compact` (exit 0): 95 tes, 311 assertion lulus. Tes CSRF menjalankan pemeriksaan middleware sesungguhnya, termasuk request tanpa token dan token valid. Database tes SQLite in-memory; host sintetis, tanpa crawl publik. Tes interleaving memakai model basi, bukan proses paralel nyata.
+  - Pengguna melaporkan login, tambah, edit dan penolakan host duplikat berhasil di browser; logout manual tidak dikonfirmasi. Chrome headless/CDP dengan operator dan database sintetis terisolasi membuktikan aktivasi dan nonaktivasi: status Nonaktif -> Aktif -> Nonaktif. Request halaman nonlokal diblokir; tidak ada request nonlokal teramati di CDP. Tidak ada pemantauan jaringan tingkat sistem. Proses dan database uji sementara telah dihentikan/dihapus.
+  - `php artisan migrate:status` pada database demo sebelum perubahan T04 (exit 0): 10 migrasi berstatus Ran, batch 1 dan 2. Migrasi baru `2026_11_30_000001_add_version_to_targets_table` diuji pada database terisolasi, tetapi belum diterapkan ke database demo; perlu `php artisan migrate` sebelum memakai CRUD baru pada database tersebut.
+  - Audit keamanan: penyebab historis APP_KEY kosong setelah restart belum terbukti; saat diperiksa tidak kosong. Key PHPUnit dipaksa untuk pengujian; APP_ENV dan SQLite in-memory kini dipaksa dan dijaga pada TestCase. Cache konfigurasi nyata belum diuji.
+  - Koreksi catatan T02: seeder sebelumnya ternyata memakai fallback password statis. Fallback dihapus; kedua password environment wajib tersedia sebelum perubahan akun. Tes meliputi password hilang dan akun lama/baru. Seeder tidak dijalankan pada database demo saat audit; password yang mungkin pernah dipakai sebelumnya perlu ditinjau operator secara privat.
+  - Langkah berikutnya: terapkan migrasi non-destruktif pada database demo ketika siap, lalu T05 untuk fixture dan kebijakan jaringan. Aktivasi tidak menggantikan validasi izin, DNS/IP dan transport sebelum scan.
 
 ### T05 | TODO | Fixture dan kebijakan jaringan
 - Depends: T02. Requirement: PRD 7, U02-U08, U11.

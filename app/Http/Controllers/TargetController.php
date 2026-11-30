@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Target;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+class TargetController extends Controller
+{
+    public function index()
+    {
+        return view('targets.index', ['targets' => Target::orderBy('host')->get()]);
+    }
+
+    public function create()
+    {
+        return view('targets.form');
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'host' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/i'],
+            'label' => ['nullable', 'string', 'max:255'],
+            'scope_notes' => ['nullable', 'string', 'max:10000'],
+        ], ['host.regex' => 'Masukkan nama host yang valid tanpa skema, port, atau path.']);
+
+        $data['host'] = strtolower($data['host']);
+        Validator::make($data, ['host' => ['unique:targets,host']])->validate();
+        $data['is_active'] = false;
+        try {
+            $target = Target::create($data);
+        } catch (UniqueConstraintViolationException $exception) {
+            $connection = (new Target)->getConnection();
+            if ($exception->getConnectionName() !== $connection->getName()
+                || $connection->getDriverName() !== 'sqlite'
+                || ! str_ends_with($exception->getPrevious()?->getMessage() ?? '', 'UNIQUE constraint failed: targets.host')) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages(['host' => __('validation.unique', ['attribute' => 'host'])]);
+        }
+
+        return redirect()->route('targets.show', $target)->with('status', 'Target ditambahkan dalam keadaan nonaktif.');
+    }
+
+    public function show(Target $target)
+    {
+        return view('targets.show', compact('target'));
+    }
+
+    public function edit(Target $target)
+    {
+        return view('targets.form', compact('target'));
+    }
+
+    public function update(Request $request, Target $target)
+    {
+        $data = $request->validate([
+            'version' => ['required', 'integer', 'min:0'],
+            'label' => ['nullable', 'string', 'max:255'],
+            'scope_notes' => [$target->is_active ? 'required' : 'nullable', 'string', 'max:10000', 'regex:/\S/u'],
+        ], [
+            'scope_notes.required' => 'Catatan scope dan persetujuan wajib diisi untuk target aktif.',
+            'scope_notes.regex' => 'Catatan scope dan persetujuan tidak boleh hanya berisi spasi.',
+        ]);
+
+        $version = $data['version'];
+        unset($data['version']);
+        $query = Target::whereKey($target->id)->where('version', $version);
+        if (array_key_exists('scope_notes', $data) && ($data['scope_notes'] === null || $data['scope_notes'] === '')) {
+            $query->where('is_active', false);
+        }
+
+        if (! $query->update([...$data, 'version' => DB::raw('version + 1')])) {
+            throw ValidationException::withMessages(['version' => 'Target telah berubah. Muat ulang dan periksa kembali.']);
+        }
+
+        return redirect()->route('targets.show', $target)->with('status', 'Metadata target diperbarui.');
+    }
+
+    public function activate(Request $request, Target $target)
+    {
+        $version = $request->validate(['version' => ['required', 'integer', 'min:0']])['version'];
+        Validator::make(['scope_notes' => $target->scope_notes], [
+            'scope_notes' => ['required', 'string', 'regex:/\S/u'],
+        ], ['scope_notes.required' => 'Catatan scope dan persetujuan wajib diisi sebelum aktivasi.',
+            'scope_notes.regex' => 'Catatan scope dan persetujuan wajib diisi sebelum aktivasi.',
+        ])->validate();
+
+        if (! Target::whereKey($target->id)->where('version', $version)->where('is_active', false)->where('scope_notes', $target->scope_notes)->update(['is_active' => true, 'version' => DB::raw('version + 1')])) {
+            throw ValidationException::withMessages(['version' => 'Target telah berubah. Muat ulang dan periksa kembali.']);
+        }
+
+        return redirect()->route('targets.show', $target)->with('status', 'Target diaktifkan. Aktivasi bukan izin melakukan crawl.');
+    }
+
+    public function destroy(Request $request, Target $target)
+    {
+        $version = $request->validate(['version' => ['required', 'integer', 'min:0']])['version'];
+        if (! Target::whereKey($target->id)->where('version', $version)->where('is_active', true)->update(['is_active' => false, 'version' => DB::raw('version + 1')])) {
+            throw ValidationException::withMessages(['version' => 'Target telah berubah. Muat ulang dan periksa kembali.']);
+        }
+
+        return redirect()->route('targets.show', $target)->with('status', 'Target dinonaktifkan. Riwayat tetap tersimpan.');
+    }
+}

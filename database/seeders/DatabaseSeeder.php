@@ -16,11 +16,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $dickyPassword = env('OPERATOR_DICKY_PASSWORD');
+        $bagusPassword = env('OPERATOR_BAGUS_PASSWORD');
+
+        if (! is_string($dickyPassword) || trim($dickyPassword) === '' || ! is_string($bagusPassword) || trim($bagusPassword) === '') {
+            throw new \RuntimeException('Both operator password environment variables are required.');
+        }
+
         User::updateOrCreate(
             ['email' => 'dicky@diskominfo.local'],
             [
                 'name' => 'Dicky Andrean',
-                'password' => Hash::make(env('OPERATOR_DICKY_PASSWORD', 'password123')),
+                'password' => Hash::make($dickyPassword),
                 'email_verified_at' => now(),
             ]
         );
@@ -29,7 +36,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'bagus@diskominfo.local'],
             [
                 'name' => 'Bagus',
-                'password' => Hash::make(env('OPERATOR_BAGUS_PASSWORD', 'password123')),
+                'password' => Hash::make($bagusPassword),
                 'email_verified_at' => now(),
             ]
         );

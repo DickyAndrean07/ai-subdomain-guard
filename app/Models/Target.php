@@ -7,10 +7,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Target extends Model
 {
     use HasFactory;
+
+    protected $attributes = [
+        'version' => 0,
+    ];
 
     protected $fillable = [
         'host',
@@ -61,13 +66,28 @@ class Target extends Model
 
     public function archive(): bool
     {
-        $this->is_active = false;
-        return $this->save();
+        $updated = static::whereKey($this->id)->where('version', $this->version)
+            ->where('is_active', true)->update(['is_active' => false, 'version' => DB::raw('version + 1')]);
+        if ($updated) {
+            $this->refresh();
+        }
+
+        return (bool) $updated;
     }
 
     public function activate(): bool
     {
-        $this->is_active = true;
-        return $this->save();
+        if (! is_string($this->scope_notes) || preg_match('/\S/u', $this->scope_notes) !== 1) {
+            return false;
+        }
+
+        $updated = static::whereKey($this->id)->where('version', $this->version)
+            ->where('is_active', false)->where('scope_notes', $this->scope_notes)
+            ->update(['is_active' => true, 'version' => DB::raw('version + 1')]);
+        if ($updated) {
+            $this->refresh();
+        }
+
+        return (bool) $updated;
     }
 }
