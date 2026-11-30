@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Network\FixtureTransport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(FixtureTransport::class, function ($app): FixtureTransport {
+            return new FixtureTransport(
+                $app['config']->get('fixture-transport.host'),
+                $app['config']->get('fixture-transport.port'),
+                $app['config']->get('fixture-transport.path'),
+            );
+        });
     }
 
     /**

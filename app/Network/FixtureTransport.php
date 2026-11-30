@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Network;
+
+use InvalidArgumentException;
+use RuntimeException;
+
+/** A single, explicitly configured loopback endpoint. Public transport is not implemented. */
+final class FixtureTransport
+{
+    private const USER_AGENTS = [
+        'regular_user' => 'AI-Subdomain-Guard-Fixture/1.0 (regular visitor)',
+        'bot_simulated' => 'AI-Subdomain-Guard-Fixture/1.0 (Googlebot simulation; not Googlebot)',
+    ];
+
+    private string $url;
+
+    public function __construct(
+        ?string $host,
+        int|string|null $port,
+        ?string $path,
+        private int $maxBytes = 2097152,
+        private int $connectTimeout = 5,
+        private int $timeout = 15,
+    ) {
+        $this->assertEnvironment();
+        if (! in_array($host, ['127.0.0.1', '::1'], true)
+            || ! is_numeric($port) || ! preg_match('/^[0-9]+$/D', (string) $port)
+            || (int) $port < 1 || (int) $port > 65535
+            || $path === null || ! preg_match('~^/(?:[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*)?$~D', $path)
+            || $maxBytes < 1 || $maxBytes > 2097152
+            || $connectTimeout < 1 || $connectTimeout > 5
+            || $timeout < 1 || $timeout > 15 || $connectTimeout > $timeout) {
+            throw new InvalidArgumentException('Invalid fixture transport configuration.');
+        }
+
+        $this->url = 'http://'.($host === '::1' ? '[::1]' : $host).':'.(int) $port.$path;
+    }
+
+    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null} */
+    public function fetch(string $mode, string $url, string $identity): array
+    {
+        $this->assertEnvironment();
+        if ($mode !== 'fixture' || $url !== $this->url || ! isset(self::USER_AGENTS[$identity])) {
+            throw new InvalidArgumentException('Only the configured fixture endpoint and fixed identities are permitted; public transport is blocked.');
+        }
+        $userAgent = self::USER_AGENTS[$identity];
+
+        $curl = curl_init($this->url);
+        if ($curl === false) {
+            throw new RuntimeException('Could not initialize fixture transport.');
+        }
+
+        $body = '';
+        $truncated = false;
+        $headerBytes = 0;
+        $headersTooLarge = false;
+        $location = null;
+        curl_setopt_array($curl, [
+            CURLOPT_PROXY => '',
+            CURLOPT_NOPROXY => '*',
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXREDIRS => 0,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP,
+            CURLOPT_CONNECTTIMEOUT => $this->connectTimeout,
+            CURLOPT_TIMEOUT => $this->timeout,
+            CURLOPT_HTTPGET => true,
+            CURLOPT_USERAGENT => $userAgent,
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $header) use (&$headerBytes, &$headersTooLarge, &$location): int {
+                $headerBytes += strlen($header);
+                if ($headerBytes > 65536) {
+                    $headersTooLarge = true;
+
+                    return 0;
+                }
+
+                if (strncasecmp($header, 'HTTP/', 5) === 0) {
+                    $location = null;
+                } elseif (strncasecmp($header, 'Location:', 9) === 0) {
+                    // Presence only: safely retaining a useful destination is deferred to T06.
+                    $location = '[redacted]';
+                }
+
+                return strlen($header);
+            },
+            CURLOPT_WRITEFUNCTION => function ($handle, string $chunk) use (&$body, &$truncated): int {
+                $remaining = $this->maxBytes - strlen($body);
+                if (strlen($chunk) > $remaining) {
+                    $body .= substr($chunk, 0, $remaining);
+                    $truncated = true;
+
+                    return 0;
+                }
+                $body .= $chunk;
+
+                return strlen($chunk);
+            },
+        ]);
+
+        $success = curl_exec($curl);
+        $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $error = $truncated ? 'body_limit' : ($headersTooLarge ? 'header_limit' : ($success === false ? 'curl_'.curl_errno($curl) : null));
+
+        return ['status' => $status ?: null, 'body' => $body, 'truncated' => $truncated, 'error' => $error, 'user_agent' => $userAgent, 'location' => $location];
+    }
+
+    private function assertEnvironment(): void
+    {
+        if (! app()->environment('local', 'testing')) {
+            throw new RuntimeException('Fixture transport is restricted to local and testing environments.');
+        }
+    }
+}

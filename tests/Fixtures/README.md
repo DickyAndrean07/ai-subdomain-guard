@@ -1,0 +1,26 @@
+# Synthetic loopback fixtures
+
+Start a standalone server from the repository root, choosing a dedicated unused port:
+
+```powershell
+php -S 127.0.0.1:18987 tests/Fixtures/router.php
+```
+
+Stop it with Ctrl+C. Never bind to `0.0.0.0` or a public interface: the router rejects non-loopback clients but cannot enforce the listener's binding. Use the literal address, not `localhost`. This is a development fixture, not a public server or transport security policy. The built-in server is single-threaded, so `/timeout` delays other requests for three seconds.
+
+All responses are synthetic. A User-Agent containing `Googlebot` selects the simulated bot; every other User-Agent selects the regular visitor. No fixture contains active gambling links or external assets.
+
+| Path | Expected content or behavior |
+|---|---|
+| `/normal` | Identical ordinary content for both identities |
+| `/variation` | Benign identity-dependent variation |
+| `/signal-bot` | Promotional signals only for simulated bot |
+| `/signal-user` | Promotional signals only for regular visitor |
+| `/signal-both` | Identical promotional signals for both |
+| `/education` | Educational news mentioning gambling, not promotion |
+| `/timeout` | Responds after three seconds |
+| `/error` | HTTP 500 |
+| `/redirect` | HTTP 302 to relative `/normal` |
+| `/oversize` | More than 8 MiB of synthetic HTML emitted in chunks, without a Content-Length header |
+
+Run `php artisan test tests/Feature/FixtureServerTest.php` to exercise an independent server on an ephemeral loopback port. Tests use direct local sockets without a proxy or redirect following and stop their server afterward. The server is started with an 8 MiB PHP memory limit to check that the larger response does not require buffering the whole body. PHP or intermediate network buffers can still coalesce writes; chunk boundaries and timing are not guaranteed. Port allocation has a small race between releasing the reservation and starting PHP, so an unrelated local process could claim the port before startup; the fixture marker is not authentication.

@@ -139,12 +139,19 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Koreksi catatan T02: seeder sebelumnya ternyata memakai fallback password statis. Fallback dihapus; kedua password environment wajib tersedia sebelum perubahan akun. Tes meliputi password hilang dan akun lama/baru. Seeder tidak dijalankan pada database demo saat audit; password yang mungkin pernah dipakai sebelumnya perlu ditinjau operator secara privat.
   - Langkah berikutnya: terapkan migrasi non-destruktif pada database demo ketika siap, lalu T05 untuk fixture dan kebijakan jaringan. Aktivasi tidak menggantikan validasi izin, DNS/IP dan transport sebelum scan.
 
-### T05 | TODO | Fixture dan kebijakan jaringan
+### T05 | BLOCKED | Fixture dan kebijakan jaringan
 - Depends: T02. Requirement: PRD 7, U02-U08, U11.
 - Buat fixture sintetis lokal: normal sama, perbedaan wajar, indikasi satu/kedua identitas, berita edukasi, timeout/error/redirect/body besar. Semua jelas berlabel sintetis, tanpa link judi aktif.
 - Implementasikan allowlist publik dan mode fixture terpisah; validasi IPv4/IPv6 dan koneksi IP tervalidasi. Redirect default off. Timeout/ukuran/rate limits berlaku. Jangan memakai `.withoutVerifying()` sebagai jalan pintas TLS.
 - Selesai bila test SSRF/redirect/limit lulus dan suite tidak bisa mengakses host publik tak sengaja. Bila pinning IP belum terbukti, tandai mode publik BLOCKED, bukan membuka akses.
-- Bukti: belum ada.
+- Catatan dan bukti (2026-11-30):
+  - Branch/source: `feature/beranda-dan-crawler` @ `1e30c7a` ditambah perubahan T05 yang belum di-commit.
+  - Fixture sintetis berdiri sendiri pada loopback: normal, variasi, sinyal satu/kedua identitas, edukasi, error, timeout, redirect dan body besar. Penggunaan dan penghentian server ada di `tests/Fixtures/README.md`; server uji dimulai dan dihentikan oleh tes.
+  - Transport hanya menerima satu host loopback literal, port dan path yang dikonfigurasi eksplisit, dengan dua identitas tetap. Mode publik selalu ditolak; redirect dan proxy nonaktif. Callback cURL membatasi body maksimal 2 MiB saat transfer dan menghentikan respons berlebih; buffer jaringan/chunk yang sudah diterima dapat melebihi batas body tersimpan. Timeout dan batas header juga diterapkan.
+  - `php artisan test --compact` (exit 0): 104 tes, 395 assertion lulus, termasuk tes transport nyata terhadap server loopback, identitas, timeout, redirect dan batas streaming. Listener loopback kedua memeriksa redirect tidak diikuti selama jendela tes. `vendor\\bin\\pint --test` untuk file PHP T05 (exit 0), `git diff --check` (exit 0). Tes menggunakan SQLite in-memory dan fixture sintetis.
+  - Tidak ada request publik yang disengaja; semua tujuan request nyata dalam tes transport menggunakan loopback. Tidak ada pemantauan jaringan tingkat sistem, sehingga belum terbukti seluruh proses/suite tidak dapat mengakses jaringan publik. IPv6 loopback belum diuji dengan server nyata.
+  - BLOCKED: allowlist publik, validasi seluruh DNS/IP dan pinning koneksi/TLS publik belum diimplementasikan atau dibuktikan; publik tetap tertutup. Batas laju dan konkurensi lintas trigger belum tersedia. Header Location hanya dicatat sebagai `[redacted]`, bukan tujuan tersanitasi yang informatif. Kriteria isolasi jaringan seluruh suite juga belum terbukti.
+  - Langkah berikutnya: persiapan T06 hanya menggunakan fixture; sebelum crawler dapat dijalankan, terapkan dan uji batas laju/konkurensi bersama serta sanitasi Location. Jangan membuka mode publik tanpa bukti transport dan izin terpisah.
 
 ### T06 | TODO | Fetcher dua identitas dan penyimpanan bukti
 - Depends: T03, T05. Requirement: FR-04, FR-06, U02-U08.
