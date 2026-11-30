@@ -14,6 +14,7 @@ class Target extends Model
     use HasFactory;
 
     protected $attributes = [
+        'is_active' => false,
         'version' => 0,
     ];
 

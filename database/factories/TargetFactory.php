@@ -12,10 +12,10 @@ class TargetFactory extends Factory
     public function definition(): array
     {
         return [
-            'host' => 'layanan-' . fake()->unique()->slug() . '.gresikkab.go.id',
-            'label' => 'Dinas ' . fake()->words(2, true),
+            'host' => 'layanan-'.fake()->unique()->slug().'.gresikkab.go.id',
+            'label' => 'Dinas '.fake()->words(2, true),
             'scope_notes' => 'Persetujuan pilot M1',
-            'is_active' => true,
+            'is_active' => false,
         ];
     }
 
