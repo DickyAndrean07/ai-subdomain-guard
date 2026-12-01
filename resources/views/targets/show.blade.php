@@ -5,11 +5,29 @@
         <p>Aktivasi adalah status administrasi, bukan izin melakukan crawl. Pemeriksaan memerlukan persetujuan dan kebijakan jaringan terpisah.</p>
         @error('scope_notes') <p role="alert">{{ $message }} <a class="underline" href="{{ route('targets.edit', $target) }}">Edit catatan scope</a></p> @enderror
         @error('version') <p role="alert">{{ $message }}</p> @enderror
+        @error('scan') <p role="alert">{{ $message }}</p> @enderror
         <dl class="space-y-4">
             <div><dt>Status</dt><dd>{{ $target->is_active ? 'Aktif' : 'Nonaktif' }}</dd></div>
             <div><dt>Nama</dt><dd>{{ $target->label ?: '-' }}</dd></div>
             <div><dt>Catatan scope dan persetujuan</dt><dd class="whitespace-pre-wrap">{{ $target->scope_notes ?: '-' }}</dd></div>
         </dl>
+        <section class="space-y-2 rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="fixture-scan-heading">
+            <h2 id="fixture-scan-heading" class="font-semibold">Pemeriksaan fixture sintetis</h2>
+            <p>Mode ini memeriksa endpoint loopback yang dikonfigurasi, bukan host {{ $target->host }} dan bukan situs publik.</p>
+            @if ($latestScan)
+                <p>Scan terakhir #{{ $latestScan->id }}: <strong>{{ $latestScan->status }}</strong></p>
+            @else
+                <p>Belum ada scan untuk target ini.</p>
+            @endif
+            @if ($target->is_active)
+                <form method="POST" action="{{ route('targets.scans.fixture', $target) }}">
+                    @csrf
+                    <button type="submit" class="rounded border border-zinc-400 px-4 py-2">Antrekan scan fixture</button>
+                </form>
+            @else
+                <p>Aktifkan target sebelum menjadwalkan scan fixture.</p>
+            @endif
+        </section>
         <div class="flex flex-wrap items-center gap-4">
             <a class="underline" href="{{ route('targets.edit', $target) }}">Edit metadata</a>
             <a class="underline" href="{{ route('targets.index') }}">Daftar target</a>

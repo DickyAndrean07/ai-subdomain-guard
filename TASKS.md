@@ -14,8 +14,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate transport fixture T05-fixture, dan T06 tercatat DONE; T05-publik tetap BLOCKED. T07 dan task berikutnya belum dimulai.
-- Source yang diuji: `4f9eb0e`; pembaruan bukti dan status masih di worktree. Belum ada versi aplikasi dirilis.
+- T01-T04, gate transport fixture T05-fixture, T06, dan T07 tercatat DONE; T05-publik tetap BLOCKED. T08 dan task berikutnya belum dimulai.
+- Source yang diuji: `653526f` ditambah implementasi T07 di worktree. Belum ada versi aplikasi dirilis.
 - Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -187,13 +187,25 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 - Pemeriksaan route runtime baca-saja: `php artisan route:list --json` (exit 0) tidak memuat route aplikasi untuk scan/observation/evidence. Perintah terpisah `route:list --path=observation --json`, `--path=evidence`, dan `--path=scan` masing-masing exit 0 dengan hasil `[]`. Route framework generik `storage/{path}` tersedia, tetapi tidak ditemukan route aplikasi atau penerbit URL yang menghubungkannya ke evidence. Ini bukti registrasi route saat ini, bukan uji akses HTTP, otorisasi atau browser; kewajiban tersebut tetap T09.
 - Status DONE ditetapkan setelah persetujuan batas T06/T09 dan review diff. Bukti tes lokal: fokus T06 47 tes/316 assertion dan suite 156 tes/701 assertion, keduanya exit 0. Risiko timeout historis dan keterbatasan isolasi jaringan tingkat sistem tetap berlaku. T05-publik tetap BLOCKED.
 
-### T07 | TODO | Orkestrasi, manual trigger, dan idempotensi
+### T07 | DONE | Orkestrasi, manual trigger, dan idempotensi
 - Depends: T04, T06. Requirement: FR-03, U09.
 - Implementasikan orchestrator fixture-only yang sama untuk command dan tombol manual; state lifecycle, failure cleanup dan batas durasi tidak boleh diduplikasi di controller/command.
 - Terapkan dan uji tepat dua request per scan, jeda yang disepakati, serta lock atomik lintas proses untuk pemicu manual dan command. Uji benturan manual-scheduler baru dilakukan di T10 setelah scheduler tersedia; jangan mengklaimnya lulus pada T07.
 - Jika queue dipilih, dokumentasikan worker; retry tidak menggandakan occurrence dan nonaktifkan target dihormati tepat sebelum fetch.
 - Selesai bila browser memicu scan fixture, job nyata diproses, double-click/overlap ditolak aman, tidak ada scan stuck tanpa status error.
-- Bukti: belum ada.
+- Bukti 2026-12-02, branch `feature/beranda-dan-crawler`, source `653526f` ditambah worktree T07:
+  - RED: `php artisan test --compact tests/Feature/FixtureScanDispatchTest.php tests/Feature/FixtureScanJobTest.php` exit 1, 9 tes gagal karena route, dispatcher, command, dan orchestrator belum ada. Setelah implementasi, fokus akhir exit 0: 12 tes, 63 assertion.
+  - Invariant atomik memakai partial unique index SQLite untuk satu status `queued/running` per target. Tes dua proses/koneksi dengan transaksi bersaing menghasilkan konflik SQLSTATE `23000`; status terminal membuka slot baru. Dispatcher memetakan konflik aplikasi menjadi penolakan normal tanpa scan/job kedua.
+  - Job database dipublikasikan lewat callback `DB::afterCommit`; tes membuktikan tabel jobs kosong selama transaksi scan dan berisi job setelah commit. Klaim `queued -> running` memakai conditional update; pemrosesan ulang job tidak fetch ulang. Job timeout/exception dan target yang dinonaktifkan sebelum proses berakhir pada status terminal.
+  - Recorder T07 melakukan maksimal dua request dengan urutan regular_user lalu bot_simulated dan jeda produksi tepat dua detik memakai `Illuminate\Support\Sleep`, yang di-fake pada tes. Kegagalan transport satu identitas disimpan dan identitas lain tetap diproses; retry memakai scan baru tanpa mengubah bukti lama.
+  - Auth/CSRF/target nonaktif, tombol, command `scan:fixture`, double trigger, lifecycle completed/partial/failed/cancelled, exception, dan preservasi retry diuji. Tes CSRF mengaktifkan middleware nyata dan membuktikan request tanpa token mendapat HTTP 419.
+  - `php artisan test --compact tests/Feature/TargetCrudTest.php tests/Feature/FixtureObservationRecorderTest.php tests/Feature/FixtureEvidenceTest.php tests/Feature/FixtureTransportContractTest.php tests/Feature/FixtureTransportIntegrationTest.php tests/Feature/FixtureTransportBindingTest.php` exit 0: 87 tes, 471 assertion. Suite akhir `php artisan test --compact` exit 0: 169 tes, 773 assertion.
+  - `php artisan test --compact tests/Feature/DatabaseQueueWorkerTest.php` exit 0: 1 tes, 9 assertion. Proses nyata melakukan migrate pada SQLite sementara, queue command setelah commit, worker database `--once`, dua request ke fixture IPv4 loopback, lalu membuktikan status completed, dua observation, jobs kosong, dan failed_jobs kosong. Percobaan pertama mencapai seluruh assertion tetapi cleanup Windows gagal melepas handle sesaat; cleanup diperbaiki dengan penutupan handle dan retry terbatas.
+  - Smoke Chrome headless/CDP terautentikasi pada database sementara dan fixture loopback: login, detail target, klik tombol scan, worker nyata, reload status completed, dua request, dan tidak ada exception browser. Bukti privat: `storage/app/private/verification/t07-browser-1796146247683.png`; script privat di lokasi sama dan diabaikan Git. Dua percobaan awal gagal sebelum scan karena path PHP dan email verification pada data sementara, lalu diperbaiki dan proses dibersihkan.
+  - `vendor\bin\pint --test` exit 0; `npm run build` exit 0 (peringatan opsional `fontaine`, build berhasil). `git diff --check` exit 0. PHPStan awal kehabisan batas 128 MiB; ulang `--memory-limit=512M` berjalan tetapi full repo exit 1 dengan 53 temuan lama terutama generic model/return type. Fokus file T07 menyisakan dua temuan null-safe DOM lama pada recorder T06; null-safety dipertahankan agar HTML tanpa elemen tidak fatal.
+  - Database demo dipreflight dengan 0 scan aktif dan 0 target duplikat, lalu dibackup melalui SQLite backup API ke `storage/app/private/verification/demo-backup-20261202-t07.sqlite` tanpa menghapus backup lama; backup `integrity_check=ok`. Migrasi T07 diterapkan sebagai batch 5. Sesudahnya `integrity_check=ok`, `foreign_key_check` kosong, index unique+partial tersedia, dan jumlah users/targets/scans/observations/findings/occurrences sama dengan backup.
+  - Tidak ada crawl publik atau monitoring jaringan tingkat sistem. Fixture, aplikasi, worker, dan Chrome smoke telah dihentikan. Collision dengan scheduler tetap T10; tampilan detail evidence, serialisasi privat, dan escaping browser tetap T09 sesuai pembagian yang disetujui.
+  - Demo: jalankan fixture sesuai `tests/Fixtures/README.md`, web app, lalu `php artisan queue:work database --queue=scans --tries=1 --timeout=50`; hentikan tiap proses dengan Ctrl+C. Laptop dan ketiga proses harus tetap hidup.
 
 ### T08 | TODO | Analisis respons dan deduplikasi temuan
 - Depends: T06, T07. Requirement: FR-05, FR-06, U02-U06.

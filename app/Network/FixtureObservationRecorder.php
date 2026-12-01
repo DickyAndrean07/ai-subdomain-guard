@@ -6,6 +6,7 @@ namespace App\Network;
 
 use App\Models\Scan;
 use DOMDocument;
+use Illuminate\Support\Sleep;
 use LogicException;
 
 /** Internal fixture-only evidence collection; triggering and locking belong to T07. */
@@ -15,15 +16,21 @@ final class FixtureObservationRecorder
 
     public function record(Scan $scan): void
     {
-        if (($scan->configuration['mode'] ?? null) !== 'fixture') {
+        $configuration = $scan->configuration;
+        if (! is_array($configuration) || ($configuration['mode'] ?? null) !== 'fixture') {
             throw new LogicException('Scan must be explicitly marked as fixture.');
         }
         if ($scan->observations()->exists()) {
             throw new LogicException('Scan already has observations.');
         }
 
+        $delay = $configuration['request_delay_seconds'] ?? null;
+        if ($delay !== null && $delay !== 2) {
+            throw new LogicException('Fixture request delay must be exactly two seconds.');
+        }
+
         $url = $this->transport->url();
-        foreach (['regular_user', 'bot_simulated'] as $identity) {
+        foreach (['regular_user', 'bot_simulated'] as $index => $identity) {
             $time = now()->utc();
             $start = hrtime(true);
             $response = $this->transport->fetch('fixture', $url, $identity);
@@ -70,6 +77,9 @@ final class FixtureObservationRecorder
                 'error_type' => $response['error'],
                 'is_truncated' => $response['truncated'],
             ]);
+            if ($index === 0 && $delay !== null) {
+                Sleep::for($delay)->seconds();
+            }
         }
     }
 }

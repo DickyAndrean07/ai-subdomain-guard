@@ -14,10 +14,10 @@ Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `4f9eb0e` pada `feature/beranda-dan-crawler` ditambah pembaruan bukti di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
+| Source saat snapshot | `653526f` pada `feature/beranda-dan-crawler` ditambah implementasi T07 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
 | Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
-| Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, serta transport fixture tersedia di source; ini bukan gate M1 atau rilis |
-| Status task | T01-T04, gate T05-fixture dan T06 tercatat DONE; T05-publik BLOCKED, T07-T11 TODO |
+| Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, transport fixture, serta trigger manual/command dengan database queue tersedia; ini bukan gate M1 atau rilis |
+| Status task | T01-T04, gate T05-fixture, T06, dan T07 tercatat DONE; T05-publik BLOCKED, T08-T11 TODO |
 | Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
 | Batas jaringan | Transport hanya fixture loopback terkonfigurasi; mode publik diblokir. Allowlist, validasi DNS/IP dan pinning TLS publik serta batas laju/konkurensi lintas trigger belum terbukti atau tersedia |
 | Pilot publik/AI/PDF | Tidak ada bukti pilot publik; AI dan PDF belum diimplementasikan menurut task terkait |
@@ -70,7 +70,9 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 - Added: judul dan cuplikan teks fixture yang dibatasi, dengan perlindungan untuk respons tidak lengkap; riwayat parsial dipertahankan dan retry sebagai scan baru direncanakan untuk T07.
 - Verified: dua migrasi pending direhearsal pada salinan lalu diterapkan ke database demo setelah backup dan gate integritas; data lama dan relasi cocok dengan backup. Tes fokus T06 dan suite in-memory lulus; ini bukan rilis atau bukti transport publik.
 - Changed: batas T06/T09 disepakati. Akses evidence terotorisasi, pemilihan field serialisasi, escaping dan browser security test tetap wajib di T09; belum tersedia atau teruji.
-- Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T06 di TASKS.
+- Added: orchestrator fixture-only, tombol dan command pemicu bersama, database queue after-commit, lifecycle scan, jeda dua detik, serta partial unique index untuk mencegah scan aktif tumpang tindih per target.
+- Verified: konflik transaksi SQLite lintas proses, worker database queue nyata, dua request fixture loopback, retry sebagai scan baru, suite 169 tes/773 assertion, build, dan smoke Chrome terautentikasi. Mode publik tetap diblokir; scheduler collision tetap T10 dan detail evidence tetap T09.
+- Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T07 di TASKS.
 
 ## Prosedur memperbarui versi
 

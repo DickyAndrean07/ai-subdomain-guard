@@ -8,6 +8,14 @@ php -S 127.0.0.1:18987 tests/Fixtures/router.php
 
 Stop it with Ctrl+C. Never bind to `0.0.0.0` or a public interface: the router rejects non-loopback clients but cannot enforce the listener's binding. Use the literal address, not `localhost`. This is a development fixture, not a public server or transport security policy. The built-in server is single-threaded, so `/timeout` delays other requests for three seconds.
 
+Set `FIXTURE_TRANSPORT_HOST=127.0.0.1`, `FIXTURE_TRANSPORT_PORT=18987`, and one listed path such as `FIXTURE_TRANSPORT_PATH=/normal` in the local `.env`. Keep `QUEUE_CONNECTION=database`, then process queued scans in a separate terminal:
+
+```powershell
+php artisan queue:work database --queue=scans --tries=1 --timeout=50
+```
+
+The web server, fixture server, and queue worker must all remain running during the demo. Stop each process with Ctrl+C. A queued scan does not run while the worker or laptop is stopped. The worker performs only the configured loopback fixture requests; public transport remains blocked.
+
 All responses are synthetic. A User-Agent containing `Googlebot` selects the simulated bot; every other User-Agent selects the regular visitor. No fixture contains active gambling links or external assets.
 
 | Path | Expected content or behavior |

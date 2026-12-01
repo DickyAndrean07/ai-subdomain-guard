@@ -50,7 +50,10 @@ class TargetController extends Controller
 
     public function show(Target $target)
     {
-        return view('targets.show', compact('target'));
+        return view('targets.show', [
+            'target' => $target,
+            'latestScan' => $target->scans()->latest()->first(),
+        ]);
     }
 
     public function edit(Target $target)

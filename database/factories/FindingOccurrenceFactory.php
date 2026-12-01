@@ -4,7 +4,6 @@ namespace Database\Factories;
 
 use App\Models\Finding;
 use App\Models\FindingOccurrence;
-use App\Models\Observation;
 use App\Models\Scan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
