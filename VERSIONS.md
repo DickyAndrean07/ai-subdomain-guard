@@ -14,10 +14,10 @@ Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `dc918fc` pada `feature/beranda-dan-crawler` ditambah perubahan T06 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
+| Source saat snapshot | `4f9eb0e` pada `feature/beranda-dan-crawler` ditambah pembaruan bukti di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
 | Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
 | Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, serta transport fixture tersedia di source; ini bukan gate M1 atau rilis |
-| Status task | T01-T04 dan gate T05-fixture tercatat DONE; T05-publik BLOCKED, T06 IN_PROGRESS, T07-T11 TODO |
+| Status task | T01-T04, gate T05-fixture dan T06 tercatat DONE; T05-publik BLOCKED, T07-T11 TODO |
 | Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
 | Batas jaringan | Transport hanya fixture loopback terkonfigurasi; mode publik diblokir. Allowlist, validasi DNS/IP dan pinning TLS publik serta batas laju/konkurensi lintas trigger belum terbukti atau tersedia |
 | Pilot publik/AI/PDF | Tidak ada bukti pilot publik; AI dan PDF belum diimplementasikan menurut task terkait |
@@ -66,8 +66,10 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 - Added: model, migrasi dan factory target, scan, observation, finding dan occurrence (`dd4b545`); pengelolaan target dan status aktif/nonaktif (`372880f`, `dead342`).
 - Added: fixture sintetis dan transport terbatas ke endpoint loopback yang dikonfigurasi, dengan dua identitas tetap, redirect nonaktif, timeout dan batas body (`5554d01`). Transport ini bukan crawler lengkap dan tidak membuka akses publik.
 - Changed: sanitasi Location sebagai data teks, dengan redirect tetap tidak diikuti; gate fixture dan publik dipisahkan dalam TASKS (`dc918fc`), bukan rilis.
-- Added: recorder internal fixture dengan dua observasi dan migrasi metadata User-Agent/redirect; T06 masih IN_PROGRESS dan belum menjadi pemicu scan operasional.
+- Added: recorder internal fixture dengan dua observasi dan migrasi metadata User-Agent/redirect; T06 DONE untuk fetch/persistensi fixture, tetapi belum menjadi pemicu scan operasional.
 - Added: judul dan cuplikan teks fixture yang dibatasi, dengan perlindungan untuk respons tidak lengkap; riwayat parsial dipertahankan dan retry sebagai scan baru direncanakan untuk T07.
+- Verified: dua migrasi pending direhearsal pada salinan lalu diterapkan ke database demo setelah backup dan gate integritas; data lama dan relasi cocok dengan backup. Tes fokus T06 dan suite in-memory lulus; ini bukan rilis atau bukti transport publik.
+- Changed: batas T06/T09 disepakati. Akses evidence terotorisasi, pemilihan field serialisasi, escaping dan browser security test tetap wajib di T09; belum tersedia atau teruji.
 - Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T06 di TASKS.
 
 ## Prosedur memperbarui versi

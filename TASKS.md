@@ -14,8 +14,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04 tercatat DONE. Gate transport fixture T05-fixture DONE; T05-publik tetap BLOCKED. T06 IN_PROGRESS khusus fixture; task berikutnya belum selesai.
-- Source yang diuji: `5554d01` ditambah perubahan worktree T05-fixture dan T06; belum ada versi aplikasi dirilis.
+- T01-T04, gate transport fixture T05-fixture, dan T06 tercatat DONE; T05-publik tetap BLOCKED. T07 dan task berikutnya belum dimulai.
+- Source yang diuji: `4f9eb0e`; pembaruan bukti dan status masih di worktree. Belum ada versi aplikasi dirilis.
 - Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -166,11 +166,11 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 #### T05-publik | BLOCKED | Gate keamanan transport publik
 - Riwayat BLOCKED T05 di atas tetap berlaku. Allowlist host literal, validasi semua DNS IPv4/IPv6, pinning IP dengan Host/SNI dan verifikasi TLS, batas transport, serta bukti isolasi dan SSRF publik belum selesai. Mode publik tetap ditolak; O-02 dan izin spesifik tetap diperlukan sebelum request publik.
 
-### T06 | IN_PROGRESS | Fetcher dua identitas dan penyimpanan bukti
+### T06 | DONE | Fetcher dua identitas dan penyimpanan bukti
 - Depends: T03, T05-fixture DONE. Scope T06 hanya fixture; T05-publik tetap BLOCKED dan tidak menjadi izin atau kemampuan crawl publik. Requirement: FR-04, FR-06, U02-U08.
 - Satu URL beranda, dua User-Agent tercatat, konfigurasi sebanding, state cookie terpisah.
-- Simpan respons dan kegagalan dengan status/URL/time/error/truncation; evidence escaped dan privat. Simpan selected text/metadata, bukan dump cookie/secret.
-- Selesai bila request fixture nyata (server terpisah) dan fake HTTP unit/feature tests membuktikan dua observasi tersimpan; kegagalan satu identitas tetap menyimpan hasil lainnya.
+- Simpan respons dan kegagalan dengan status/URL/time/error/truncation serta selected text/metadata terbatas, bukan dump body, cookie, secret atau header sensitif. Teks remote tetap data tidak tepercaya; akses privat, pemilihan field serialisasi dan escaping saat ditampilkan menjadi acceptance T09, bukan dihapus dari proyek.
+- Selesai bila request fixture nyata (server terpisah) dan fake unit/feature tests membuktikan dua observasi tersimpan, kegagalan satu identitas tetap menyimpan hasil lainnya, evidence parsial tidak ditimpa, dan retry scan lama tidak membuat duplikat.
 - Bukti 2026-12-01: `feature/beranda-dan-crawler` @ `5554d01` ditambah worktree T05/T06. Recorder internal hanya menggunakan transport fixture dan mensyaratkan konfigurasi scan `mode=fixture`; belum ada tombol, command atau scheduler. Migrasi nullable `user_agent` dan `redirect_location` diuji pada SQLite in-memory, belum diterapkan pada database demo.
 - `php artisan test --compact tests/Feature/FixtureObservationRecorderTest.php` (exit 0): 5 tes, 78 assertion. Fake dan server IPv4 loopback terpisah membuktikan dua observasi tersimpan ketika kedua respons berhasil dan ketika salah satu gagal; User-Agent aktual dibandingkan dengan request nyata. Pemanggilan ulang setelah ada observasi ditolak tanpa request baru. Server tes dihentikan oleh cleanup.
 - `php artisan test --compact` (exit 0): 132 tes, 573 assertion. Timeout historis T05 tidak terulang pada run ini, tetapi penyebabnya belum diketahui. Tidak ada monitoring jaringan tingkat sistem atau bukti IPv6 nyata; tidak ada crawl publik yang disengaja.
@@ -178,12 +178,19 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 - Lanjutan 2026-12-01: source `dc918fc` ditambah perubahan worktree. Respons fixture HTML UTF-8 lengkap dengan Content-Type eksplisit dan tunggal diekstrak tanpa jaringan: judul maksimal 200 karakter dan teks body maksimal 1.000 karakter, dari input maksimal 256 KiB. Script/style dan atribut tidak disimpan; teks tersembunyi dalam body tetap dapat tercakup. Bukti ini hanya cuplikan, bukan salinan lengkap konteks/metadata atau analisis sinyal. Respons ber-error, terpotong, encoding/type tidak didukung, deklarasi entity/DOCTYPE eksternal, atau body terlalu besar tidak diekstrak; observasi jaringan tetap disimpan. Nilai tersimpan tetap data tidak tepercaya dan harus di-escape saat ditampilkan.
 - `php artisan test --compact` (exit 0): 156 tes, 701 assertion; termasuk HTTP sintetis pada server IPv4 loopback terpisah, dua observasi dan cuplikan, serta fake exception pada request kedua setelah observasi pertama tersimpan. Tidak ada crawl publik yang disengaja; tidak ada monitoring jaringan tingkat sistem. Server tes dihentikan oleh cleanup. Timeout fixture besar sebelumnya tidak terulang, tetapi tetap risiko belum terjelaskan, bukan bukti suite pasti stabil.
 - Keputusan retry: recorder menolak pemanggilan ulang scan yang sudah memiliki observasi, termasuk satu observasi parsial, sebelum request baru. Bukti pertama tetap utuh; retry kelak harus membuat scan baru dan mempertahankan scan lama. Implementasi lifecycle, recovery, pembatasan dan lock tetap T07; tidak ada klaim aman untuk pemicu paralel sekarang.
-- T06 tetap IN_PROGRESS: akses/tampilan evidence privat terotorisasi dan escaping belum dibuktikan; belum ada trigger operasional. Migrasi T06 belum diterapkan ke database demo. T05-publik tetap BLOCKED.
+- Status sebelumnya masih IN_PROGRESS karena batas T06/T09 belum disepakati dan migrasi saat itu belum diterapkan ke database demo; lihat verifikasi dan keputusan terbaru berikut. T05-publik tetap BLOCKED.
+- Verifikasi database demo 2026-12-01 pada source `4f9eb0e`: backup SQLite konsisten dibuat lewat `SQLite3::backup` dan dipertahankan di `storage/app/private/verification/demo-backup-20261201-isolated.sqlite` (diabaikan Git). Dua migrasi pending direhearsal pada salinan terisolasi, lalu diterapkan ke demo dengan `php artisan migrate --no-interaction` (exit 0). `migrate:status` sesudahnya (exit 0) mencatat keduanya batch 4. `integrity_check` bernilai `ok`, `foreign_key_check` kosong, hash data lama dan relasi cocok dengan backup; target ID 1 tetap aktif, ID 2 tetap nonaktif, pengguna ID 1 dan 2 tetap ada. Default target baru `false` hanya diuji pada salinan dalam transaksi yang dibatalkan. Tidak ada `migrate:fresh`, rollback atau restore.
+- Verifikasi test database sebelum suite: tes bootstrap privat awal exit 1 karena assertion mengharuskan URL `null`, sementara runtime memberi string kosong; output tetap menunjukkan `testing`, SQLite `:memory:`, DB URL tidak terisi dan `PRAGMA main` tanpa file. Setelah assertion menerima kedua representasi kosong, perintah yang sama exit 0 (1 tes, 5 assertion). Tes privat dan backup diabaikan Git; database demo tidak dipakai tes.
+- `php artisan test --compact tests/Feature/FixtureObservationRecorderTest.php tests/Feature/FixtureEvidenceTest.php tests/Feature/FixtureTransportContractTest.php tests/Feature/FixtureTransportIntegrationTest.php tests/Feature/FixtureTransportBindingTest.php` (exit 0): 47 tes, 316 assertion.
+- `php artisan test --compact` (exit 0): 156 tes, 701 assertion. Timeout fixture besar historis tidak terulang pada run ini, tetapi penyebab awal tetap belum diketahui dan stabilitas tidak diklaim pasti. Tidak ada crawl publik yang disengaja atau monitoring jaringan tingkat sistem.
+- Penilaian acceptance yang disepakati: dua observasi fixture, dua identitas/User-Agent, judul dan cuplikan terbatas, kegagalan satu request, serta preservasi riwayat parsial dan penolakan duplikat telah dibuktikan. Lifecycle, trigger, batas dua request, jeda dan lock bukan bagian T06 dan belum dimulai.
+- Pemeriksaan route runtime baca-saja: `php artisan route:list --json` (exit 0) tidak memuat route aplikasi untuk scan/observation/evidence. Perintah terpisah `route:list --path=observation --json`, `--path=evidence`, dan `--path=scan` masing-masing exit 0 dengan hasil `[]`. Route framework generik `storage/{path}` tersedia, tetapi tidak ditemukan route aplikasi atau penerbit URL yang menghubungkannya ke evidence. Ini bukti registrasi route saat ini, bukan uji akses HTTP, otorisasi atau browser; kewajiban tersebut tetap T09.
+- Status DONE ditetapkan setelah persetujuan batas T06/T09 dan review diff. Bukti tes lokal: fokus T06 47 tes/316 assertion dan suite 156 tes/701 assertion, keduanya exit 0. Risiko timeout historis dan keterbatasan isolasi jaringan tingkat sistem tetap berlaku. T05-publik tetap BLOCKED.
 
 ### T07 | TODO | Orkestrasi, manual trigger, dan idempotensi
 - Depends: T04, T06. Requirement: FR-03, U09.
-- Implementasikan service/job yang dipakai command dan tombol; state lifecycle, lock per target lintas trigger, failure cleanup dan batas durasi.
-- Terapkan dan uji batas dua request per scan serta jeda; buktikan lock bersama tombol manual dan scheduler setelah kedua pemicu tersedia. Tidak ada klaim integrasi sebelum itu.
+- Implementasikan orchestrator fixture-only yang sama untuk command dan tombol manual; state lifecycle, failure cleanup dan batas durasi tidak boleh diduplikasi di controller/command.
+- Terapkan dan uji tepat dua request per scan, jeda yang disepakati, serta lock atomik lintas proses untuk pemicu manual dan command. Uji benturan manual-scheduler baru dilakukan di T10 setelah scheduler tersedia; jangan mengklaimnya lulus pada T07.
 - Jika queue dipilih, dokumentasikan worker; retry tidak menggandakan occurrence dan nonaktifkan target dihormati tepat sebelum fetch.
 - Selesai bila browser memicu scan fixture, job nyata diproses, double-click/overlap ditolak aman, tidak ada scan stuck tanpa status error.
 - Bukti: belum ada.
@@ -199,8 +206,9 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 ### T09 | TODO | Riwayat dan detail bukti di browser
 - Depends: T07, T08. Requirement: FR-06, U11-U12.
 - Tampilkan riwayat, status job vs penilaian konten secara terpisah, bukti kedua klien, alasan flag/error/truncation.
-- Empty/loading/error, akses keyboard, auth, HTML escaping; tidak ada iframe/asset remote. Tidak ada tombol fitur yang belum berjalan.
-- Selesai bila alur tambah target fixture → scan → detail hasil benar-benar diklik dan tidak ada console error terkait implementasi.
+- Route dan halaman evidence wajib terotorisasi dan privat. Pilih field response/serialisasi secara eksplisit; jangan mengembalikan model `Observation` atau relasinya langsung sebagai JSON. Jangan menerbitkan signed URL evidence tanpa desain akses yang diuji.
+- Empty/loading/error, akses keyboard, HTML escaping untuk semua teks remote, tidak ada raw HTML, iframe atau asset remote. Uji feature guest/operator dan browser dengan judul/cuplik berbahaya untuk membuktikan teks tampil inert, tidak dieksekusi, dan tidak ada console error terkait implementasi.
+- Selesai bila alur tambah target fixture → scan → detail hasil benar-benar diklik; akses tanpa sesi ditolak, field privat tidak bocor, dan konten remote berbahaya tetap escaped.
 - Bukti: belum ada.
 
 ### T10 | TODO | Scheduler lokal
