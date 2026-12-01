@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use RuntimeException;
 
 /** A single, explicitly configured loopback endpoint. Public transport is not implemented. */
-final class FixtureTransport
+final class FixtureTransport implements FixtureFetcher
 {
     private const USER_AGENTS = [
         'regular_user' => 'AI-Subdomain-Guard-Fixture/1.0 (regular visitor)',
@@ -37,6 +37,11 @@ final class FixtureTransport
         }
 
         $this->url = 'http://'.($host === '::1' ? '[::1]' : $host).':'.(int) $port.$path;
+    }
+
+    public function url(): string
+    {
+        return $this->url;
     }
 
     /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null} */
@@ -79,8 +84,7 @@ final class FixtureTransport
                 if (strncasecmp($header, 'HTTP/', 5) === 0) {
                     $location = null;
                 } elseif (strncasecmp($header, 'Location:', 9) === 0) {
-                    // Presence only: safely retaining a useful destination is deferred to T06.
-                    $location = '[redacted]';
+                    $location = self::sanitizeLocation(substr($header, 9));
                 }
 
                 return strlen($header);
@@ -104,6 +108,30 @@ final class FixtureTransport
         $error = $truncated ? 'body_limit' : ($headersTooLarge ? 'header_limit' : ($success === false ? 'curl_'.curl_errno($curl) : null));
 
         return ['status' => $status ?: null, 'body' => $body, 'truncated' => $truncated, 'error' => $error, 'user_agent' => $userAgent, 'location' => $location];
+    }
+
+    private static function sanitizeLocation(string $value): string
+    {
+        $value = trim($value, " \t\r\n");
+        if ($value === '' || preg_match('/[\x00-\x20\x7f\\\\]/', $value)) {
+            return '[redacted]';
+        }
+
+        if (str_starts_with($value, '/') && ! str_starts_with($value, '//')) {
+            return preg_split('/[?#]/', $value, 2)[0];
+        }
+
+        if (! filter_var($value, FILTER_VALIDATE_URL)) {
+            return '[redacted]';
+        }
+        $parts = parse_url($value);
+        if ($parts === false || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || empty($parts['host'])) {
+            return '[redacted]';
+        }
+
+        return $parts['scheme'].'://'.$parts['host']
+            .(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .($parts['path'] ?? '');
     }
 
     private function assertEnvironment(): void

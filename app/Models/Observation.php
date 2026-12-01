@@ -15,6 +15,8 @@ class Observation extends Model
         'scan_id',
         'identity',
         'requested_url',
+        'user_agent',
+        'redirect_location',
         'request_time',
         'response_status',
         'duration_ms',

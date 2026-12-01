@@ -1,6 +1,6 @@
 # Versions: AI Subdomain Guard
 
-Diperbarui: 2026-11-30. **Belum ada versi aplikasi yang dirilis atau diverifikasi.**
+Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
 
 ## Perbedaan istilah
 
@@ -14,13 +14,13 @@ Diperbarui: 2026-11-30. **Belum ada versi aplikasi yang dirilis atau diverifikas
 
 | Area | Bukti / status |
 |---|---|
-| Baseline repo | `4850d45`, dokumen proposal/presentasi; belum aplikasi Laravel |
-| Konteks baru | PRD.md, TASKS.md, VERSIONS.md, AGENTS.md disusun sebagai baseline dokumentasi |
-| Laptop | Agent laptop melaporkan PHP 8.6.0, Composer 2.11.2, Laravel Installer 5.33.0; agent implementasi wajib memeriksa ulang di proyek |
-| Framework aplikasi | Laravel 13 diminta mentor, belum dibuktikan melalui composer/artisan di repo |
-| Starter kit/database/lokasi | Usulan Blade/SQLite; belum dipilih secara eksplisit |
-| Tes aplikasi/build/browser | Belum dijalankan karena repo belum berisi aplikasi |
-| Pilot publik/AI/PDF | Belum dilaksanakan |
+| Source saat snapshot | `5554d01` pada `feature/beranda-dan-crawler` ditambah perubahan T05-fixture dan T06 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
+| Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
+| Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, serta transport fixture tersedia di source; ini bukan gate M1 atau rilis |
+| Status task | T01-T04 dan gate T05-fixture tercatat DONE; T05-publik BLOCKED, T06 IN_PROGRESS, T07-T11 TODO |
+| Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
+| Batas jaringan | Transport hanya fixture loopback terkonfigurasi; mode publik diblokir. Allowlist, validasi DNS/IP dan pinning TLS publik serta batas laju/konkurensi lintas trigger belum terbukti atau tersedia |
+| Pilot publik/AI/PDF | Tidak ada bukti pilot publik; AI dan PDF belum diimplementasikan menurut task terkait |
 | Rilis terakhir | Tidak ada |
 
 ## Roadmap (semuanya PLANNED, bukan janji rilis)
@@ -57,12 +57,17 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ## Changelog nyata
 
-### Unreleased: dokumentasi
+### Unreleased
 
 - Added: PRD lengkap yang memisahkan arahan mentor, usulan engineering, pilot berizin, dan batas pengujian.
 - Added: task tracker berdependensi dengan acceptance criteria dan kolom bukti.
-- Added: panduan agent dan roadmap versi yang tidak mengklaim implementasi.
-- Tidak ada source aplikasi, dependency install, migration, crawl, atau perubahan deployment dalam perubahan dokumentasi ini.
+- Added: panduan agent dan roadmap versi yang membedakan rencana dari rilis.
+- Added: scaffold Laravel 13 dengan Livewire, SQLite dan autentikasi operator; registrasi publik dinonaktifkan (`ddd5f2f`).
+- Added: model, migrasi dan factory target, scan, observation, finding dan occurrence (`dd4b545`); pengelolaan target dan status aktif/nonaktif (`372880f`, `dead342`).
+- Added: fixture sintetis dan transport terbatas ke endpoint loopback yang dikonfigurasi, dengan dua identitas tetap, redirect nonaktif, timeout dan batas body (`5554d01`). Transport ini bukan crawler lengkap dan tidak membuka akses publik.
+- Changed: sanitasi Location sebagai data teks, dengan redirect tetap tidak diikuti; gate fixture dan publik dipisahkan dalam TASKS. Perubahan ini masih di worktree, bukan rilis.
+- Added: recorder internal fixture dengan dua observasi dan migrasi metadata User-Agent/redirect; T06 masih IN_PROGRESS dan belum menjadi pemicu scan operasional.
+- Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T05 di TASKS.
 
 ## Prosedur memperbarui versi
 

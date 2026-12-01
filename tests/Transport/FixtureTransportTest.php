@@ -93,9 +93,11 @@ try {
     putenv('no_proxy=');
     $normal = $transport->fetch('fixture', $url, 'regular_user');
     check($normal['status'] === 200 && $normal['body'] === 'OK' && ! $normal['truncated'] && $normal['error'] === null && $normal['location'] === null, 'Normal response, interim headers or proxy bypass failed');
-    foreach (['redirect', 'sensitive redirect'] as $case) {
+    $locations = [];
+    foreach (['redirect' => '/target', 'sensitive redirect' => '/secret'] as $case => $path) {
         $redirect = $transport->fetch('fixture', $url, 'regular_user');
-        check($redirect['status'] === 302 && $redirect['error'] === null && $redirect['location'] === '[redacted]', $case.' was not safely recorded');
+        check($redirect['status'] === 302 && $redirect['error'] === null, $case.' response failed');
+        $locations[$case] = [$redirect['location'], 'http://127.0.0.1:'.$listenerPort.$path];
         $read = [$listener];
         $write = null;
         $except = null;
@@ -110,6 +112,9 @@ try {
     $large = $transport->fetch('fixture', $url, 'regular_user');
     check($large['status'] === 200 && $large['body'] === str_repeat('x', 16) && $large['truncated'] && $large['error'] === 'body_limit' && microtime(true) - $start < 3, 'Streaming limit failed to stop before the delayed remainder');
     echo "Loopback checks passed: normal, proxy bypass, redirect, streaming limit, timeout\n";
+    foreach ($locations as $case => [$actual, $expected]) {
+        check($actual === $expected, $case.' was not safely recorded');
+    }
 } finally {
     foreach ($pipes as $pipe) {
         fclose($pipe);

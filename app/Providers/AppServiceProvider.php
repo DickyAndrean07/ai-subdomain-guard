@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Network\FixtureFetcher;
 use App\Network\FixtureTransport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
                 $app['config']->get('fixture-transport.path'),
             );
         });
+        $this->app->bind(FixtureFetcher::class, FixtureTransport::class);
     }
 
     /**

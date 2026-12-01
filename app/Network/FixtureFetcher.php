@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Network;
+
+interface FixtureFetcher
+{
+    public function url(): string;
+
+    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null} */
+    public function fetch(string $mode, string $url, string $identity): array;
+}

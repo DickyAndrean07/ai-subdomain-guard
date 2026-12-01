@@ -58,9 +58,10 @@ test('transport checks the real synthetic router using fixed identities and exac
             }
             if ($path === '/redirect') {
                 expect($user['body'])->toContain('Redirect sintetis')->not->toContain('Layanan publik sintetis');
-                expect($user['location'])->toBe('[redacted]');
+                $redirectLocation = $user['location'];
             }
         }
+        expect($redirectLocation)->toBe('/normal');
     } finally {
         $server->stop();
     }

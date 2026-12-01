@@ -1,21 +1,21 @@
 # Task tracker: AI Subdomain Guard
 
-Diperbarui: 2026-11-30 | Baseline source: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-01 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
 ## Status dan tata cara
 
 - `TODO`: belum dikerjakan; `IN_PROGRESS`: satu task aktif; `BLOCKED`: ada blocker spesifik; `REVIEW`: implementasi tersedia tetapi belum lolos bukti/review; `DONE`: semua acceptance criteria task terbukti.
-- Semua task implementasi di bawah **TODO**. Runtime laptop yang dilaporkan bekerja bukan bukti scaffold/test aplikasi.
+- Status dan bukti tiap task tercatat di bawah; runtime saja bukan bukti implementasi atau pengujian.
 - Isi status, tanggal, branch/commit, bukti perintah dan hasil aktual pada setiap task. Tidak boleh mencentang selesai dari rencana atau file kode saja.
 - Jangan mengubah scope/acceptance criteria untuk menyembunyikan kegagalan. Tulis blocker dan dampaknya. Satu task boleh dipecah menjadi subtask ber-ID konsisten.
 - Kerja tim Dicky + Bagus tanpa pembagian modul individual yang dikunci. Simpan kontribusi nyata dan hasil uji, bukan klaim peran untuk artikel.
 
 ## Snapshot
 
-- Dokumen kebutuhan dan tracker disiapkan; belum ada versi aplikasi dirilis.
-- Berikutnya: **T01**, setelah itu konfirmasi O-01 pada PRD sebelum T02.
+- T01-T04 tercatat DONE. Gate transport fixture T05-fixture DONE; T05-publik tetap BLOCKED. T06 IN_PROGRESS khusus fixture; task berikutnya belum selesai.
+- Source yang diuji: `5554d01` ditambah perubahan worktree T05-fixture dan T06; belum ada versi aplikasi dirilis.
 - Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -153,16 +153,33 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - BLOCKED: allowlist publik, validasi seluruh DNS/IP dan pinning koneksi/TLS publik belum diimplementasikan atau dibuktikan; publik tetap tertutup. Batas laju dan konkurensi lintas trigger belum tersedia. Header Location hanya dicatat sebagai `[redacted]`, bukan tujuan tersanitasi yang informatif. Kriteria isolasi jaringan seluruh suite juga belum terbukti.
   - Langkah berikutnya: persiapan T06 hanya menggunakan fixture; sebelum crawler dapat dijalankan, terapkan dan uji batas laju/konkurensi bersama serta sanitasi Location. Jangan membuka mode publik tanpa bukti transport dan izin terpisah.
 
-### T06 | TODO | Fetcher dua identitas dan penyimpanan bukti
-- Depends: T03, T05. Requirement: FR-04, FR-06, U02-U08.
+#### T05-fixture | DONE | Gate transport fixture lokal
+- Gate ini hanya mencakup endpoint loopback terkonfigurasi, dua identitas tetap, penolakan tujuan lain, batas body/header/timeout dan Location sebagai teks tersanitasi tanpa mengikuti redirect. Ini bukan bukti crawler lengkap, isolasi jaringan seluruh suite, atau keamanan publik.
+- Bukti 2026-12-01: `feature/beranda-dan-crawler` @ `5554d01` ditambah perubahan worktree pada `app/Network/FixtureTransport.php` dan tes fixture. HTTP server dan listener sintetis memakai IPv4 loopback; tidak ada crawl publik yang disengaja. Server tes dihentikan oleh cleanup tes.
+- `php artisan test --compact tests/Feature/FixtureTransportContractTest.php tests/Feature/FixtureTransportIntegrationTest.php tests/Feature/FixtureTransportBindingTest.php` (exit 0): 13 tes, 89 assertion sebelum penambahan kasus batas tepat.
+- `php artisan test --compact tests/Feature/FixtureTransportContractTest.php` (exit 0): 10 tes, 53 assertion, termasuk body 127/128/129 byte dan header 65536/65537 byte.
+- `php artisan test --compact` (exit 0): 127 tes, 495 assertion; SQLite in-memory dan fixture sintetis. Percobaan sebelumnya gagal pada timeout pembacaan fixture besar (`FixtureServerTest`); tes tersebut lulus saat dijalankan sendiri (1 tes, 27 assertion), kemudian suite lulus dua kali. Penyebab timeout awal belum terbukti.
+- Risiko timeout belum terjelaskan dan suite tidak dapat diklaim pasti stabil. Ringkasan output tool kegagalan awal disimpan di `storage/app/private/verification/t05-fixture-timeout.txt` (diabaikan Git); ini salinan output sesi, bukan log runner mentah. Investigasi jika terulang; jangan menaikkan timeout tanpa diagnosis.
+- Tes menggunakan listener kedua untuk memeriksa redirect tidak diikuti selama jendela observasi; Location mempertahankan path atau URL HTTP(S) tanpa userinfo/query/fragment dan menolak karakter kontrol/format tidak valid. Tidak ada tampilan atau tautan aktif Location yang dibuat. Bukti penolakan tujuan sebelum koneksi juga menggunakan fake cURL.
+- Batas: IPv6 loopback nyata dan isolasi jaringan tingkat sistem seluruh suite belum dibuktikan; buffer jaringan dapat melebihi body yang disimpan. Batas dua request per scan, jeda dan lock lintas tombol/scheduler belum diimplementasikan atau diuji: implementasi dan verifikasi integrasinya di T07 sebelum crawler dapat dipicu.
+
+#### T05-publik | BLOCKED | Gate keamanan transport publik
+- Riwayat BLOCKED T05 di atas tetap berlaku. Allowlist host literal, validasi semua DNS IPv4/IPv6, pinning IP dengan Host/SNI dan verifikasi TLS, batas transport, serta bukti isolasi dan SSRF publik belum selesai. Mode publik tetap ditolak; O-02 dan izin spesifik tetap diperlukan sebelum request publik.
+
+### T06 | IN_PROGRESS | Fetcher dua identitas dan penyimpanan bukti
+- Depends: T03, T05-fixture DONE. Scope T06 hanya fixture; T05-publik tetap BLOCKED dan tidak menjadi izin atau kemampuan crawl publik. Requirement: FR-04, FR-06, U02-U08.
 - Satu URL beranda, dua User-Agent tercatat, konfigurasi sebanding, state cookie terpisah.
 - Simpan respons dan kegagalan dengan status/URL/time/error/truncation; evidence escaped dan privat. Simpan selected text/metadata, bukan dump cookie/secret.
 - Selesai bila request fixture nyata (server terpisah) dan fake HTTP unit/feature tests membuktikan dua observasi tersimpan; kegagalan satu identitas tetap menyimpan hasil lainnya.
-- Bukti: belum ada.
+- Bukti 2026-12-01: `feature/beranda-dan-crawler` @ `5554d01` ditambah worktree T05/T06. Recorder internal hanya menggunakan transport fixture dan mensyaratkan konfigurasi scan `mode=fixture`; belum ada tombol, command atau scheduler. Migrasi nullable `user_agent` dan `redirect_location` diuji pada SQLite in-memory, belum diterapkan pada database demo.
+- `php artisan test --compact tests/Feature/FixtureObservationRecorderTest.php` (exit 0): 5 tes, 78 assertion. Fake dan server IPv4 loopback terpisah membuktikan dua observasi tersimpan ketika kedua respons berhasil dan ketika salah satu gagal; User-Agent aktual dibandingkan dengan request nyata. Pemanggilan ulang setelah ada observasi ditolak tanpa request baru. Server tes dihentikan oleh cleanup.
+- `php artisan test --compact` (exit 0): 132 tes, 573 assertion. Timeout historis T05 tidak terulang pada run ini, tetapi penyebabnya belum diketahui. Tidak ada monitoring jaringan tingkat sistem atau bukti IPv6 nyata; tidak ada crawl publik yang disengaja.
+- Masih IN_PROGRESS: cuplikan teks/metadata konten belum disimpan; belum ada tampilan evidence privat/escaped; kegagalan exception di luar respons error cURL, retry setelah persistensi parsial dan lifecycle scan belum dibuktikan. Batas dua request/jeda dan lock lintas pemicu tetap T07; recorder belum aman diekspos sebagai pemicu operasional.
 
 ### T07 | TODO | Orkestrasi, manual trigger, dan idempotensi
 - Depends: T04, T06. Requirement: FR-03, U09.
 - Implementasikan service/job yang dipakai command dan tombol; state lifecycle, lock per target lintas trigger, failure cleanup dan batas durasi.
+- Terapkan dan uji batas dua request per scan serta jeda; buktikan lock bersama tombol manual dan scheduler setelah kedua pemicu tersedia. Tidak ada klaim integrasi sebelum itu.
 - Jika queue dipilih, dokumentasikan worker; retry tidak menggandakan occurrence dan nonaktifkan target dihormati tepat sebelum fetch.
 - Selesai bila browser memicu scan fixture, job nyata diproses, double-click/overlap ditolak aman, tidak ada scan stuck tanpa status error.
 - Bukti: belum ada.
