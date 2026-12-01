@@ -18,13 +18,12 @@ final class ReportController extends Controller
     public function index(Request $request): View
     {
         $filter = ReportFilter::fromRequest($request);
-
-        $dataset = $this->reports->dataset($filter);
+        $dataset = $this->reports->summary($filter);
 
         return view('reports.index', [
             'dataset' => $dataset,
-            'findingsPage' => $dataset['findings']->forPage(max(1, (int) $request->integer('findings_page', 1)), 50),
-            'occurrencesPage' => $dataset['occurrences']->forPage(max(1, (int) $request->integer('occurrences_page', 1)), 100),
+            'findingsPage' => $this->reports->paginateFindings($filter, 50, max(1, (int) $request->integer('findings_page', 1))),
+            'occurrencesPage' => $this->reports->paginateOccurrences($filter, 100, max(1, (int) $request->integer('occurrences_page', 1))),
             'filter' => $filter,
             'limits' => config('reports.limits'),
         ]);
@@ -33,17 +32,19 @@ final class ReportController extends Controller
     public function pdf(Request $request): StreamedResponse|RedirectResponse
     {
         $filter = ReportFilter::fromRequest($request);
-        $dataset = $this->reports->dataset($filter);
+        $summary = $this->reports->summary($filter);
         $limits = config('reports.limits');
         $renderLimits = config('reports.pdf_render_limits');
 
-        if ($dataset['metrics']['new_findings'] > $limits['findings'] || $dataset['metrics']['occurrences'] > $limits['occurrences']) {
+        if ($summary['metrics']['new_findings'] > $limits['findings'] || $summary['metrics']['occurrences'] > $limits['occurrences']) {
             return back()->withErrors(['report' => 'PDF melebihi batas provisional dataset. Persempit periode atau filter sebelum mengunduh.']);
         }
 
-        if ($dataset['metrics']['new_findings'] > $renderLimits['findings'] || $dataset['metrics']['evidence'] > $renderLimits['evidence']) {
+        if ($summary['metrics']['new_findings'] > $renderLimits['findings'] || $summary['metrics']['evidence'] > $renderLimits['evidence']) {
             return back()->withErrors(['report' => 'PDF melebihi batas renderer lokal yang telah dibuktikan. Tidak ada baris yang dipotong; persempit filter.']);
         }
+
+        $dataset = $this->reports->dataset($filter, $summary);
 
         return Response::streamDownload(function () use ($dataset, $filter): void {
             echo Pdf::loadView('reports.pdf', [

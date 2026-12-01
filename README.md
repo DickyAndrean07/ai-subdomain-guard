@@ -73,7 +73,7 @@ Setelah login operator, buka `/reports`. Filter tanggal menggunakan WIB; query l
 
 Tautan `Unduh PDF` menghasilkan laporan privat tanpa resource remote. PDF menggunakan data fixture lokal, bukan hasil crawl publik. Evidence tanpa relasi `finding_occurrences.observation_id` tidak dipasangkan secara tebakan.
 
-Batas dataset laporan masih provisional: 31 hari, 1.000 findings, dan 5.000 occurrences. Rendering besar ditolak sebelum pemotongan atau kehabisan memori; persempit filter bila pesan batas muncul. Benchmark terisolasi dijalankan dengan:
+Batas dataset laporan masih provisional: 31 hari, 1.000 findings, dan 5.000 occurrences. Batas renderer yang terbukti saat ini terpisah: 20 findings dan 25 evidence. Rendering di atas batas ditolak sebelum pemotongan atau hydration besar; persempit filter bila pesan batas muncul. Benchmark terisolasi dijalankan dengan:
 
 ```powershell
 php artisan test --compact tests/Feature/ReportBenchmarkTest.php

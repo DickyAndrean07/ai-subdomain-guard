@@ -6,7 +6,10 @@ use App\Models\Observation;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Models\User;
+use App\Reports\ReportFilter;
+use App\Reports\ScanReportQuery;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 it('requires an authenticated operator for reports', function (): void {
     $this->get(route('reports.index'))->assertRedirect(route('login'));
@@ -83,6 +86,59 @@ it('uses the observation foreign key and does not invent evidence links', functi
         ->assertSee('0');
 });
 
+it('counts an old finding occurrence in-period without counting it as a new finding', function (): void {
+    $user = User::factory()->create();
+    $target = Target::factory()->create();
+    $scan = Scan::factory()->create([
+        'target_id' => $target->id,
+        'started_at' => CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC'),
+    ]);
+    $finding = Finding::factory()->create([
+        'target_id' => $target->id,
+        'first_seen_at' => CarbonImmutable::parse('2026-11-30 02:00:00', 'UTC'),
+        'category' => 'suspicious_content',
+        'review_status' => 'needs_review',
+    ]);
+    FindingOccurrence::factory()->create(['finding_id' => $finding->id, 'scan_id' => $scan->id]);
+
+    $this->actingAs($user)
+        ->get(route('reports.index', [
+            'from' => '2026-12-02',
+            'to' => '2026-12-02',
+            'target_id' => $target->id,
+            'category' => 'suspicious_content',
+            'review_status' => 'needs_review',
+        ]))
+        ->assertOk()
+        ->assertSee('<dd class="text-2xl font-semibold">1</dd>', false)
+        ->assertSee('<dd class="text-2xl font-semibold">0</dd>', false)
+        ->assertSee('<dd class="text-2xl font-semibold">1</dd>', false);
+});
+
+it('paginates findings in the database query instead of slicing a hydrated collection', function (): void {
+    $target = Target::factory()->create();
+    Finding::factory()->count(60)->create([
+        'target_id' => $target->id,
+        'first_seen_at' => CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC'),
+    ]);
+
+    $queryLog = [];
+    DB::listen(static function ($query) use (&$queryLog): void {
+        $queryLog[] = strtolower($query->sql);
+    });
+
+    $filter = ReportFilter::fromValidated([
+        'from' => '2026-12-02',
+        'to' => '2026-12-02',
+        'target_id' => $target->id,
+    ]);
+    $page = app(ScanReportQuery::class)->paginateFindings($filter, 50, 2);
+
+    expect($page->total())->toBe(60)
+        ->and($page->count())->toBe(10)
+        ->and(collect($queryLog)->contains(fn (string $sql): bool => str_contains($sql, 'limit 50 offset 50')))->toBeTrue();
+});
+
 it('uses an inclusive start and exclusive next-day boundary in WIB', function (): void {
     $user = User::factory()->create();
     $target = Target::factory()->create();
@@ -154,7 +210,11 @@ it('generates a private pdf from the canonical dataset with secure dompdf settin
     $path = tempnam(sys_get_temp_dir(), 't13-pdf-');
     file_put_contents($path, $pdf);
     exec('pdfinfo '.escapeshellarg($path), $info, $exitCode);
-    @unlink($path);
+    if (getenv('T13_KEEP_PDF') !== '1') {
+        @unlink($path);
+    } else {
+        fwrite(STDERR, "T13 preview PDF: {$path}\n");
+    }
     expect($exitCode)->toBe(0)
         ->and(implode("\n", $info))->toContain('Pages:');
 });
@@ -172,4 +232,86 @@ it('rejects a pdf over the provisional findings limit without truncating it', fu
         ->get(route('reports.pdf', ['from' => '2026-12-02', 'to' => '2026-12-02']))
         ->assertRedirect(route('reports.index'))
         ->assertSessionHasErrors('report');
+});
+
+it('checks pdf limits before hydrating report rows', function (): void {
+    config()->set('reports.limits.findings', 0);
+    $target = Target::factory()->create();
+    Finding::factory()->create([
+        'target_id' => $target->id,
+        'first_seen_at' => CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC'),
+    ]);
+    $queries = [];
+    DB::listen(static function ($query) use (&$queries): void {
+        $queries[] = strtolower($query->sql);
+    });
+
+    $this->actingAs(User::factory()->create())
+        ->from(route('reports.index'))
+        ->get(route('reports.pdf', ['from' => '2026-12-02', 'to' => '2026-12-02']))
+        ->assertRedirect(route('reports.index'));
+
+    expect(collect($queries)->contains(fn (string $sql): bool => str_contains($sql, 'select "findings"."id", "findings"."target_id"')))->toBeFalse();
+});
+
+it('renders a pdf at the accepted renderer boundary', function (): void {
+    $user = User::factory()->create();
+    $target = Target::factory()->create();
+    $timestamp = CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC');
+    $findings = Finding::factory()->count(20)->create([
+        'target_id' => $target->id,
+        'first_seen_at' => $timestamp,
+    ]);
+
+    foreach (range(0, 24) as $index) {
+        $scan = Scan::factory()->create(['target_id' => $target->id, 'started_at' => $timestamp]);
+        $observation = Observation::factory()->create(['scan_id' => $scan->id, 'selected_text_snippet' => 'fixture evidence '.$index]);
+        FindingOccurrence::factory()->create([
+            'finding_id' => $findings[$index % 20]->id,
+            'scan_id' => $scan->id,
+            'observation_id' => $observation->id,
+        ]);
+    }
+
+    $renderStart = microtime(true);
+    $response = $this->actingAs($user)->get(route('reports.pdf', ['from' => '2026-12-02', 'to' => '2026-12-02']));
+    $response->assertOk();
+    $pdf = (string) $response->streamedContent();
+    $path = tempnam(sys_get_temp_dir(), 't13-boundary-');
+    file_put_contents($path, $pdf);
+    exec('pdfinfo '.escapeshellarg($path), $info, $exitCode);
+    @unlink($path);
+    preg_match('/Pages:\s+(\d+)/', implode("\n", $info), $pages);
+    fwrite(STDERR, sprintf(
+        "T13 renderer boundary: render_ms=%.2f peak_memory_bytes=%d pdf_bytes=%d pages=%d\n",
+        (microtime(true) - $renderStart) * 1000,
+        memory_get_peak_usage(true),
+        strlen($pdf),
+        (int) ($pages[1] ?? 0),
+    ));
+
+    expect($exitCode)->toBe(0)
+        ->and(implode("\n", $info))->toContain('Pages:');
+});
+
+it('prints the active filters and effective limits in the trusted pdf template', function (): void {
+    $filter = ReportFilter::fromValidated([
+        'from' => '2026-12-02',
+        'to' => '2026-12-02',
+        'target_id' => Target::factory()->create()->id,
+        'category' => 'suspicious_content',
+        'review_status' => 'needs_review',
+    ]);
+    $summary = app(ScanReportQuery::class)->summary($filter);
+    $html = view('reports.pdf', [
+        'dataset' => app(ScanReportQuery::class)->dataset($filter, $summary),
+        'filter' => $filter,
+        'printedAt' => CarbonImmutable::now('UTC'),
+    ])->render();
+
+    expect($html)->toContain('2026-12-02')
+        ->and($html)->toContain('Asia/Jakarta')
+        ->and($html)->toContain('suspicious_content')
+        ->and($html)->toContain('needs_review')
+        ->and($html)->toContain('20 findings / 25 evidence');
 });
