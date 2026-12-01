@@ -9,5 +9,6 @@ return [
     'pdf_render_limits' => [
         'findings' => 20,
         'evidence' => 25,
+        'occurrences' => 25,
     ],
 ];

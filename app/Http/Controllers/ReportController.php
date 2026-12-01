@@ -40,7 +40,9 @@ final class ReportController extends Controller
             return back()->withErrors(['report' => 'PDF melebihi batas provisional dataset. Persempit periode atau filter sebelum mengunduh.']);
         }
 
-        if ($summary['metrics']['new_findings'] > $renderLimits['findings'] || $summary['metrics']['evidence'] > $renderLimits['evidence']) {
+        if ($summary['metrics']['new_findings'] > $renderLimits['findings']
+            || $summary['metrics']['evidence'] > $renderLimits['evidence']
+            || $summary['metrics']['occurrences'] > $renderLimits['occurrences']) {
             return back()->withErrors(['report' => 'PDF melebihi batas renderer lokal yang telah dibuktikan. Tidak ada baris yang dipotong; persempit filter.']);
         }
 

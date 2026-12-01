@@ -73,10 +73,10 @@ Setelah login operator, buka `/reports`. Filter tanggal menggunakan WIB; query l
 
 Tautan `Unduh PDF` menghasilkan laporan privat tanpa resource remote. PDF menggunakan data fixture lokal, bukan hasil crawl publik. Evidence tanpa relasi `finding_occurrences.observation_id` tidak dipasangkan secara tebakan.
 
-Batas dataset laporan masih provisional: 31 hari, 1.000 findings, dan 5.000 occurrences. Batas renderer yang terbukti saat ini terpisah: 20 findings dan 25 evidence. Rendering di atas batas ditolak sebelum pemotongan atau hydration besar; persempit filter bila pesan batas muncul. Benchmark terisolasi dijalankan dengan:
+Batas dataset laporan masih provisional: 31 hari, 1.000 findings, dan 5.000 occurrences. Batas renderer yang terbukti saat ini terpisah: 20 findings, 25 occurrences, dan 25 evidence. Rendering di atas batas ditolak sebelum pemotongan atau hydration besar; persempit filter bila pesan batas muncul. Benchmark terisolasi dijalankan dengan:
 
 ```powershell
 php artisan test --compact tests/Feature/ReportBenchmarkTest.php
 ```
 
-Validasi PDF aktual pada gate memakai `pdfinfo` yang sudah tersedia secara lokal. Tidak ada alat PDF tambahan yang dipasang.
+PDF menampilkan lifecycle scan, finding, occurrence, ringkasan status review saat ini, dan evidence yang benar-benar terhubung lewat `observation_id`. Occurrence tanpa observation tetap dihitung pada tabel occurrence dan ditandai `Tidak terhubung`; tidak ada riwayat `review_event` individual yang diklaim di PDF ini. Validasi PDF aktual pada gate memakai `pdfinfo` yang sudah tersedia secara lokal; Chrome accessibility text dan print preview lokal juga diperiksa. `pdftotext`/qpdf tidak tersedia dan tidak ada alat PDF tambahan yang dipasang.

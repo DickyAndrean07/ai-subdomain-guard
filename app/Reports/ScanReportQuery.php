@@ -49,7 +49,7 @@ final class ScanReportQuery
             'findings.id', 'findings.target_id', 'findings.category', 'findings.severity',
             'findings.review_status', 'findings.first_seen_at', 'findings.last_seen_at',
         ])->with('target:id,host')->orderBy('findings.id')->get();
-        $evidence = $this->evidence($filter)->select([
+        $occurrences = $this->occurrences($filter)->select([
             'finding_occurrences.id', 'finding_occurrences.finding_id', 'finding_occurrences.scan_id',
             'finding_occurrences.observation_id', 'finding_occurrences.evidence_snippet',
         ])->with([
@@ -57,11 +57,12 @@ final class ScanReportQuery
             'scan:id,target_id,started_at,status,trigger',
             'observation:id,scan_id,identity,html_title,selected_text_snippet,analysis_status,analysis_reason',
         ])->orderBy('finding_occurrences.id')->get();
+        $evidence = $occurrences->filter(static fn (FindingOccurrence $occurrence): bool => $occurrence->observation !== null)->values();
 
         return [
             ...$summary,
             'findings' => $findings,
-            'occurrences' => $evidence,
+            'occurrences' => $occurrences,
             'evidence' => $evidence,
         ];
     }
@@ -140,11 +141,5 @@ final class ScanReportQuery
                     ->when($filter->targetIds !== [], fn (Builder $query): Builder => $query->whereIn('target_id', $filter->targetIds));
             })
             ->whereIn('finding_occurrences.finding_id', $this->occurrenceFindings($filter)->select('findings.id'));
-    }
-
-    /** @return Builder<FindingOccurrence> */
-    private function evidence(ReportFilter $filter): Builder
-    {
-        return $this->occurrences($filter)->whereNotNull('finding_occurrences.observation_id');
     }
 }

@@ -89,6 +89,11 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 - Corrected: Query occurrence T13 kini terpisah dari query temuan baru; occurrence memakai `scans.started_at` dan filter target/kategori/status tanpa syarat `findings.first_seen_at` berada di periode. Pagination layar memakai query database dan PDF melakukan count guard sebelum hydration.
 - Verified: Dataset limit tetap 31 hari/1.000 findings/5.000 occurrences; renderer limit direvisi menjadi 20 findings/25 evidence setelah benchmark. Boundary PDF sukses (`render_ms=653.31`, `106,954,752` peak bytes, `33,583` bytes, 3 halaman), dataset maksimum ditolak terukur, dan tes filter/limit/pagination/old finding lulus. Fokus corrective 13 tes/59 assertion, regression suite rerun lulus 207 tes/978 assertion setelah timeout historis fixture oversize pada percobaan pertama, Pint, build, PHPStan terarah 0 temuan, parser `pdfinfo`, dan print preview Chrome lokal lulus. PHPStan penuh tetap 49 temuan legacy. Tidak ada database demo, crawl publik, atau klaim pilot publik.
 
+### T13 corrective follow-up (2026-12-02)
+
+- PDF sekarang memiliki tabel occurrence terpisah berdasarkan schema nyata; occurrence tanpa `observation_id` tetap dihitung dan ditandai tidak terhubung. Ringkasan audit hanya status review saat ini, tanpa klaim riwayat `review_event` individual.
+- Renderer limit yang berlaku: 20 findings, 25 occurrences, 25 evidence; dataset limit provisional: 31 hari, 1.000 findings, 5.000 occurrences. Boundary PDF lulus dengan `render_ms=720.18`, peak `111,149,056` bytes, `37,664` bytes, 4 halaman. Suite 208 tes/984 assertion lulus; `pdftotext` tidak tersedia, sedangkan `pdfinfo`, object-token check, dan Chrome print preview lokal lulus.
+
 ## Prosedur memperbarui versi
 
 1. Perbarui status TASKS dari bukti nyata; jangan memindahkan semua task ke DONE saat menulis kode.

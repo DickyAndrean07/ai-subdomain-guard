@@ -313,5 +313,37 @@ it('prints the active filters and effective limits in the trusted pdf template',
         ->and($html)->toContain('Asia/Jakarta')
         ->and($html)->toContain('suspicious_content')
         ->and($html)->toContain('needs_review')
-        ->and($html)->toContain('20 findings / 25 evidence');
+        ->and($html)->toContain('20 findings / 25 occurrences / 25 evidence');
+});
+
+it('renders an occurrence table separately from evidence when observation is absent', function (): void {
+    $target = Target::factory()->create();
+    $scan = Scan::factory()->create([
+        'target_id' => $target->id,
+        'started_at' => CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC'),
+    ]);
+    $finding = Finding::factory()->create([
+        'target_id' => $target->id,
+        'first_seen_at' => CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC'),
+    ]);
+    FindingOccurrence::factory()->create([
+        'finding_id' => $finding->id,
+        'scan_id' => $scan->id,
+        'observation_id' => null,
+        'evidence_snippet' => 'Stored occurrence snippet',
+    ]);
+    $filter = ReportFilter::fromValidated(['from' => '2026-12-02', 'to' => '2026-12-02']);
+    $summary = app(ScanReportQuery::class)->summary($filter);
+    $html = view('reports.pdf', [
+        'dataset' => app(ScanReportQuery::class)->dataset($filter, $summary),
+        'filter' => $filter,
+        'printedAt' => CarbonImmutable::now('UTC'),
+    ])->render();
+
+    expect($summary['metrics']['occurrences'])->toBe(1)
+        ->and($summary['metrics']['evidence'])->toBe(0)
+        ->and($html)->toContain('Occurrence')
+        ->and($html)->toContain('Tidak terhubung')
+        ->and($html)->toContain('Stored occurrence snippet')
+        ->and($html)->toContain('Tidak ada evidence terhubung');
 });
