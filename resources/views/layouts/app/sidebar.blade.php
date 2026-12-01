@@ -18,6 +18,12 @@
                     <flux:sidebar.item icon="globe-alt" :href="route('targets.index')" :current="request()->routeIs('targets.*')">
                         Target
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="clipboard-document-list" :href="route('scans.index')" :current="request()->routeIs('scans.*')">
+                        Riwayat scan
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="document-chart-bar" :href="route('reports.index')" :current="request()->routeIs('reports.*')">
+                        Laporan
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

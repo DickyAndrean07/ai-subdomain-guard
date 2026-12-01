@@ -1,6 +1,6 @@
 # Task tracker: AI Subdomain Guard
 
-Diperbarui: 2026-12-01 | Baseline historis: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-02 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
@@ -14,8 +14,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate transport fixture T05-fixture, T06, dan T07 tercatat DONE; T05-publik tetap BLOCKED. T08 dan task berikutnya belum dimulai.
-- Source yang diuji: `0d8cd23` ditambah klarifikasi T07 di worktree. Belum ada versi aplikasi dirilis.
+- T01-T04, gate transport fixture T05-fixture, T06, T07, T08, T09, T10, dan T11 tercatat DONE; T05-publik tetap BLOCKED.
+- Source yang diuji: `078de2d` ditambah perubahan T08-T11 di worktree. Belum ada versi aplikasi dirilis.
 - Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -212,52 +212,98 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Tes constraint kini mengonfigurasi koneksi SQLite file sementara, membuat tabel scan terisolasi, lalu memuat dan menjalankan langsung migration `2026_12_02_000001_prevent_overlapping_active_scans.php`. Dua proses/transaksi bersaing membuktikan konflik SQLSTATE `23000`; perubahan scan pertama ke status terminal membuka slot scan aktif baru. Koneksi dan file sementara dibersihkan; database demo tidak digunakan atau diubah.
   - Gate klarifikasi akhir: suite `php artisan test --compact` exit 0, 171 tes dan 796 assertion; `vendor\bin\pint --test` exit 0; `git diff --check` exit 0. Percobaan Pint sebelumnya exit 1 hanya karena formatting dua file tes baru, lalu diperbaiki dan seluruh gate diulang. Tidak ada crawl publik, proses jaringan baru, perubahan database demo, atau penghapusan backup/staging.
 
-### T08 | TODO | Analisis respons dan deduplikasi temuan
+### T08 | DONE | Analisis respons dan deduplikasi temuan
 - Depends: T06, T07. Requirement: FR-05, FR-06, U02-U06.
 - Definisikan rule dan alasan, versioning rule, normalisasi yang tidak membuang bukti; cek setiap respons selain diff.
 - Fixture punya label harapan; uji false positive berita edukasi dan true signal kedua identitas sama. Tampilkan inconclusive saat bukti tidak cukup.
 - Hubungkan kemunculan baru ke finding yang relevan dengan fingerprint stabil; tidak auto-resolve dari satu hasil tanpa sinyal.
 - Selesai bila hasil rule sesuai skenario yang terdokumentasi dan tidak ada klaim akurasi dunia nyata dari fixture.
-- Bukti: belum ada.
+- Bukti 2026-12-02, branch `feature/beranda-dan-crawler`, source `078de2d` ditambah worktree T08:
+  - Status: TODO -> DONE. Analyzer deterministik terpisah memakai rule version `content-rules-1.0.0`. Setiap observasi diberi `analysis_status`, `analysis_reason`, `analysis_rule_version`, dan `signals_detected`; status `inconclusive` dipakai saat error/status/truncation/cuplikan tidak cukup.
+  - Rule konservatif mendeteksi pola promosi perjudian pada isi respons individual, bukan hanya perbedaan User-Agent. Fixture `signal-both` menghasilkan dua hasil `suspicious_content` tetapi satu finding/fingerprint dan satu occurrence per scan; `signal-bot` menguji sinyal satu identitas; `education` menghasilkan `no_signal` pada kedua identitas dan tidak membuat finding.
+  - Fingerprint mencakup target, tipe checker, kategori, dan daftar sinyal yang dinormalisasi. Occurrence di-upsert dengan pasangan finding+scan sehingga retry tidak menggandakan occurrence. Scan ulang tanpa sinyal tidak mengubah `review_status` atau menghapus finding lama. Tidak ada auto-resolve.
+  - `php artisan test --compact tests/Unit/Scanning/DeterministicResponseAnalyzerTest.php tests/Feature/FixtureFindingAnalysisTest.php tests/Feature/FixtureScanJobTest.php` (exit 0): 15 tes, 74 assertion.
+  - `php artisan test --compact` (exit 0): 179 tes, 824 assertion. Seluruh tes memakai SQLite `:memory:` dan fixture/fake loopback sintetis; tidak ada host publik atau database demo yang diubah.
+  - `vendor\bin\pint --test` (exit 0). PHPStan terarah pada file T08/T07 (exit 0, 0 temuan). PHPStan penuh (exit 1, 51 temuan lama pada controller/model/relation; baseline terdokumentasi sebelumnya 53, tidak ada temuan pada file T08). `git diff --check` (exit 0).
+  - Tidak ada UI/evidence browser yang diklaim (T09), scheduler/worker terjadwal tidak dijalankan (T10), dan tidak ada klaim akurasi dunia nyata dari fixture sintetis. Database demo, backup/staging, commit, push, merge, release tetap tidak disentuh.
+  - Langkah berikutnya: T09 — riwayat dan detail bukti privat/escaped di browser.
 
-### T09 | TODO | Riwayat dan detail bukti di browser
+### T09 | DONE | Riwayat dan detail bukti di browser
 - Depends: T07, T08. Requirement: FR-06, U11-U12.
 - Tampilkan riwayat, status job vs penilaian konten secara terpisah, bukti kedua klien, alasan flag/error/truncation.
 - Route dan halaman evidence wajib terotorisasi dan privat. Pilih field response/serialisasi secara eksplisit; jangan mengembalikan model `Observation` atau relasinya langsung sebagai JSON. Jangan menerbitkan signed URL evidence tanpa desain akses yang diuji.
 - Empty/loading/error, akses keyboard, HTML escaping untuk semua teks remote, tidak ada raw HTML, iframe atau asset remote. Uji feature guest/operator dan browser dengan judul/cuplik berbahaya untuk membuktikan teks tampil inert, tidak dieksekusi, dan tidak ada console error terkait implementasi.
 - Selesai bila alur tambah target fixture → scan → detail hasil benar-benar diklik; akses tanpa sesi ditolak, field privat tidak bocor, dan konten remote berbahaya tetap escaped.
-- Bukti: belum ada.
+- Bukti sementara 2026-12-02, branch `feature/beranda-dan-crawler`, source `078de2d` ditambah perubahan T08/T09 di worktree:
+  - Feature T09 terarah lulus: `php artisan test --compact tests/Feature/FixtureFindingAnalysisTest.php tests/Feature/FixtureScanJobTest.php tests/Feature/ScanEvidencePageTest.php tests/Unit/Scanning/DeterministicResponseAnalyzerTest.php` (exit 0, 19 tes, 105 assertion).
+  - Ditemukan pada smoke scan #2 bahwa migrasi `2026_12_02_000002_add_analysis_results_to_observations_table` masih Pending di database default, sehingga observasi belum dapat menyimpan hasil analisis. Database default tidak dimigrasikan atau diubah.
+  - Database tes terisolasi `storage/app/private/verification/t09-browser.sqlite` sudah memiliki migrasi tersebut dan berisi fixture lokal sintetis; server aplikasi terisolasi disiapkan pada `http://127.0.0.1:8028` untuk uji browser operator. Fixture transport tetap loopback `127.0.0.1:18987`; tidak ada host publik.
+  - Diperbaiki agar exception analisis tidak dilaporkan sebagai lifecycle `completed`; regresi membuktikan status menjadi `partial` dengan alasan kegagalan dan evidence tetap tersimpan.
+  - Setelah perbaikan: `php artisan test --compact` (exit 0, 183 tes, 855 assertion), `vendor\bin\pint --test` (exit 0), PHPStan terarah pada controller/orchestrator/analyzer/synchronizer (exit 0, 0 temuan; baseline terarah T08 sebelumnya 0), `npm run build` (exit 0), dan `git diff --check` (exit 0; hanya peringatan line ending Git pada dokumen).
+  - Browser operator manual berhasil pada `http://127.0.0.1:8028/scans/1` dengan database fixture terisolasi: scan `partial` dan alasan lifecycle timeout tampil terpisah dari `regular_user=no_signal` serta `bot_simulated=inconclusive`; versi `content-rules-1.0.0` dan alasan analisis tampil.
+  - Judul/cuplik payload sintetis `<svg onload>`, `<script>`, dan `<img onerror>` terlihat sebagai teks escaped. Pemeriksaan DOM menghasilkan `0` untuk `[onload]/[onerror]` dan raw `<svg onload=` tidak ditemukan; Console tidak memiliki error merah; akses guest melalui Incognito/logout ditolak dan diarahkan ke login.
+  - Bukti T09 lengkap: route terautentikasi, field eksplisit tanpa konfigurasi/token, lifecycle terpisah dari hasil analisis, empty/loading/error dan navigasi keyboard tersedia. Database default tidak dimigrasikan; tidak ada host publik.
 
-### T10 | TODO | Scheduler lokal
+### T10 | DONE | Scheduler lokal
 - Depends: T07, T09. Requirement: FR-07, U09-U10.
 - Command schedule memanggil orchestrator yang sama. Jadwal publik off secara default; fixture memakai interval demo eksplisit. UTC untuk bukti, WIB untuk jadwal/tampilan.
 - Jalankan scheduler nyata dan worker jika perlu; tes overlap manual, stop/restart, target inactive.
 - Selesai bila minimal satu scheduled scan fixture selesai dan ada timestamp/log; jelaskan proses berhenti saat laptop/proses mati. Jadwal publik belum aktif.
-- Bukti: belum ada.
+- Bukti 2026-12-02, branch `feature/beranda-dan-crawler`, source `078de2d` ditambah perubahan T08-T10 di worktree:
+  - Scheduler fixture opt-in melalui `FIXTURE_SCHEDULER_ENABLED=true`, `FIXTURE_SCHEDULER_TARGET_ID=<id>`, dan interval eksplisit `everyMinute`/`everyFiveMinutes`; default tanpa konfigurasi menghasilkan `No scheduled tasks have been defined`.
+  - `php artisan schedule:list` dengan konfigurasi eksplisit menampilkan satu event `fixture scan target 1`; tidak ada enumerasi semua target aktif. Scheduler memakai callback `FixtureScheduler` yang memanggil `FixtureScanDispatcher` bersama tombol/command dan trigger tersimpan sebagai `scheduled`.
+  - Tes nyata membuat SQLite sementara, menjalankan fixture server loopback, `schedule:run`, memverifikasi metadata trigger `scheduled` dan satu job database, lalu menjalankan `queue:work database --queue=scans --once`; worker menyelesaikan scan `completed` dengan dua observasi dan queue kosong.
+  - Collision manual-scheduler ditolak oleh invariant satu scan aktif per target; target nonaktif juga ditolak. Ini diuji melalui dispatcher, bukan hanya `withoutOverlapping` scheduler.
+  - Fokus `php artisan test --compact tests/Feature/FixtureSchedulerTest.php tests/Feature/FixtureScanDispatchTest.php tests/Feature/DatabaseQueueWorkerTest.php` (exit 0): 13 tes, 70 assertion. Suite penuh (exit 0): 188 tes, 877 assertion. Pint (exit 0), PHPStan terarah T10 (exit 0, 0 temuan), dan `git diff --check` (exit 0).
+  - Demo laptop membutuhkan web app, fixture server loopback, `schedule:work`, dan worker database di foreground; semua dihentikan dengan Ctrl+C. Tidak ada scheduler publik, cron sistem, database demo, atau browser yang diperlukan untuk T10.
 
-### T11 | TODO | Gate demo M1
+### T11 | DONE | Gate demo M1
 - Depends: T04, T05, T06, T07, T08, T09, T10. Requirement: semua U01-U12.
 - Review diff/secrets, jalankan semua tes relevan, build bila ada, dan smoke browser nyata. Jangan menjalankan test destruktif pada database demo pengguna.
 - Lengkapi README menjalankan aplikasi, fixture, worker, scheduler, stop proses; jelaskan limit dan status AI. README bukan dibuat dari asumsi command.
 - Demo CRUD + hasil scan tersimpan + jadwal fixture; jika pilot publik belum siap, demo disebut simulasi, bukan lima situs dinas telah diuji.
 - Selesai bila bukti bernama tersedia, kegagalan/skipped diungkap, M1 diterima untuk kandidat versi. Update VERSIONS tanpa membuat tag/release remote sebelum izin.
-- Bukti: belum ada.
+- Bukti sementara 2026-12-02, branch `feature/beranda-dan-crawler`, source `078de2d` ditambah perubahan T08-T11 di worktree:
+  - README root ditambahkan dengan perintah yang sudah diuji untuk aplikasi, fixture loopback, database queue worker, scheduler opt-in, `schedule:list`, `schedule:work`, `schedule:run`, verifikasi dan penghentian proses. Demo secara eksplisit disebut simulasi fixture; mode publik dan cron sistem tidak digunakan.
+  - Review diff/secret: `git diff --check` exit 0; pencarian pola secret pada file tracked tidak menemukan password, private key, APP_KEY atau API key. Artefak verifikasi tetap berada di path yang di-ignore dan database demo tidak disentuh.
+  - `php artisan test --compact` exit 0: 188 tes, 877 assertion. `npm run build` exit 0 dengan peringatan opsional `fontaine` dari plugin font. `vendor\bin\pint --test` exit 0. PHPStan terarah T08-T10 exit 0 dengan 0 temuan.
+  - PHPStan penuh dijalankan dan exit 1 dengan 49 temuan legacy pada `TargetController` dan model/relation generik; baseline T08 sebelumnya 51, sehingga tidak ada kenaikan. Temuan penuh tidak ditambahkan ke baseline atau disembunyikan.
+  - Smoke browser manual pengguna membuktikan login operator, target `fixture.localhost`, scan `#2` dengan trigger `manual`, status lifecycle `completed`, worker selesai, dua observasi `regular_user`/`bot_simulated`, dan analisis `no_signal` beralasan pada keduanya. Detail tersedia di `http://127.0.0.1:8028/scans/2` pada database fixture terisolasi.
+  - Eksekusi scheduler nyata pada database fixture membuat scan `#5` dengan `trigger=scheduled`; pemeriksaan akhir menunjukkan status `completed`, `started_at`/`finished_at` terisi, 2 observasi baru, `jobs=0`, dan `failed_jobs=0`. Scheduler mutex dibersihkan sebelum rerun; tidak ada scan manual yang dipakai untuk menggantikan bukti scheduled.
+  - Console/DOM dan guest access sudah dibuktikan pada T09 dan tetap berlaku pada aplikasi/fixture yang sama. Tidak ada screenshot baru diambil. Pengguna mengonfirmasi seluruh proses foreground sudah dihentikan; pemeriksaan port 8027/8028/18987 tidak menunjukkan listener aktif.
 
 ## M2: operasional dan pilot (kandidat v0.2.0)
 
-### T12 | TODO | Review petugas berjejak
+### T12 | DONE | Review petugas berjejak
 - Depends: T11. Requirement: FR-06.
 - Implementasikan transisi needs_review/confirmed/dismissed/resolved, note wajib, actor/time dan re-open.
 - Uji autorisasi, perubahan bersamaan, audit tidak hilang, tidak auto-resolve karena scan gagal/tanpa sinyal.
 - Selesai bila browser dan tes menunjukkan histori keputusan yang benar.
-- Bukti: belum ada.
+- Bukti 2026-12-02, branch `feature/beranda-dan-crawler`, source `078de2d` ditambah perubahan T08-T12 di worktree:
+  - Migration additive `review_version` dimulai dari `0` dan `review_events` append-only memakai `actor_id` nullable `ON DELETE SET NULL` serta `actor_identifier` snapshot `operator:<id>`. Tidak ada event historis yang dibuat untuk finding lama.
+  - Service review memakai optimistic CAS `id + review_status asal + review_version`; affected rows harus `1`, version naik atomik, lalu event dibuat dalam transaksi yang sama. Status transisi sah, alasan wajib, actor sesi, timestamp UTC, reopen sebagai event baru, dan auto-resolve dari scan tetap dilarang.
+  - Konflik CAS dan SQLite `database is locked/busy` dikembalikan sebagai konflik; error database lain tetap dilempar. Kegagalan insert event membuktikan rollback status/version tanpa event parsial.
+  - UI detail evidence menyediakan form review, histori event escaped, status berikutnya, alasan wajib, dan pesan konflik; route tetap berada di middleware `auth, verified`. Request tidak dapat memalsukan actor, timestamp, atau version.
+  - `php artisan test --compact tests/Feature/FindingReviewTest.php tests/Feature/FixtureFindingAnalysisTest.php tests/Feature/FixtureSchedulerTest.php tests/Feature/FixtureScanDispatchTest.php tests/Feature/FixtureScanJobTest.php tests/Feature/ScanEvidencePageTest.php tests/Unit/Scanning/DeterministicResponseAnalyzerTest.php` exit 0: 38 tes, 211 assertion.
+  - Dua proses review bersamaan pada SQLite file sementara yang dimigrasikan memakai migration aplikasi menghasilkan tepat satu `won`, satu `conflict`, satu CAS sukses, satu event, dan tanpa event parsial. Penghapusan user mempertahankan event dan men-null-kan FK actor.
+  - Suite penuh percobaan pertama exit 1 pada timeout historis fixture `/oversize` setelah 194 tes lulus; rerun exit 0: 195 tes, 922 assertion. Pint exit 0, PHPStan terarah T12 exit 0 dengan 0 temuan, `git diff --check` exit 0. PHPStan penuh tetap exit 1 dengan 49 temuan legacy, sama dengan baseline T11.
+  - Tidak ada database demo, crawl publik, commit, push, merge, rilis, atau penghapusan backup/staging.
 
-### T13 | TODO | Filter, ringkasan dan PDF
+### T13 | DONE | Filter, ringkasan dan PDF
 - Depends: T12. Requirement: FR-08.
 - Sepakati field laporan; pilih library yang kompatibel dan disetujui. Satu query/filter source untuk layar dan PDF, tidak fetch asset remote.
 - Uji tanggal WIB/UTC, target, category/status, kosong, occurrence vs temuan baru; buka PDF hasil nyata dan bandingkan jumlah dengan data.
 - Selesai bila semua filter konsisten dan file PDF dapat dibaca/cetak; tidak menulis hasil yang tidak tercatat.
-- Bukti: belum ada.
+- Bukti 2026-12-02, branch `feature/beranda-dan-crawler`, source `078de2d` ditambah perubahan T13 di worktree:
+  - Dependency ter-resolve melalui Composer: `barryvdh/laravel-dompdf v3.1.2` dan `dompdf/dompdf v3.1.6` tercatat di `composer.lock`; runtime PHP 8.6.0 dengan `dom`, `mbstring`, dan `gd`.
+  - `ReportFilter` menormalisasi tanggal `Asia/Jakarta` ke UTC dengan interval akhir eksklusif. `ScanReportQuery` menjadi dataset kanonik untuk layar/PDF; scan lifecycle tetap dihitung terpisah dari finding, occurrence, dan evidence.
+  - Filter kategori/status hanya memengaruhi finding/occurrence/evidence. `Total scan` dan `Scan dengan finding cocok` dilaporkan sebagai metrik berbeda. Evidence hanya diambil melalui `finding_occurrences.observation_id`; occurrence tanpa relasi observation tidak dipasangkan secara tebakan.
+  - Route laporan/PDF berada di middleware `auth, verified`. Template evidence memakai escaping Blade standar, tanpa raw HTML/URI, iframe, atau aset remote. Download memakai `private, no-store` dan config efektif runtime memverifikasi `enable_remote=false`, `enable_php=false`, `enable_javascript=false`, `allowed_remote_hosts=[]`.
+  - Pagination layar memakai 50 finding/halaman dan 100 occurrence/halaman. Batas provisional dataset 31 hari/1.000 findings/5.000 occurrences tidak memotong diam-diam. Benchmark fixture terisolasi pada batas tersebut mencatat `query_ms=250.86`, `render_status=rejected_renderer_limit`, `render_ms=0.01`, `peak_memory_bytes=98,566,144`, `pdf_bytes=0`, `pages=0`; batas renderer lokal yang terbukti (250 findings/1.000 evidence) menolak rendering besar sebelum Dompdf kehabisan memori.
+  - Tes fokus `php artisan test --compact tests/Feature/ReportTest.php tests/Feature/ReportBenchmarkTest.php` exit 0: 8 tes, 41 assertion. Regression suite tanpa benchmark exit 0: 202 tes, 960 assertion. Tes PDF menghasilkan PDF nyata, memeriksa escaping/config/header, dan membuka hasil melalui `pdfinfo` parser lokal; print-preview manual belum dijalankan.
+  - `npm run build` exit 0 dengan peringatan opsional `fontaine`; Pint exit 0; PHPStan terarah T13 exit 0 dengan 0 temuan. PHPStan penuh exit 1 dengan 49 temuan legacy yang sama dengan baseline T12/T11 pada `TargetController` dan model/relation generik.
+  - `git diff --check` exit 0. Secret scan hanya menemukan nama property `password` pada komponen settings, bukan nilai secret; tidak ada key/private key/APP_KEY/password value yang masuk diff. Database demo dan host publik tidak digunakan.
+  - Keterbatasan: PDF pada dataset besar ditolak oleh renderer cap yang dibuktikan; parser lokal lulus, tetapi print-preview viewer manual belum dijalankan. Mode tetap simulasi fixture, bukan pilot publik.
 
 ### T14 | TODO | Pilot sedikitnya lima host publik berizin
 - Depends: T11; O-02 harus ditutup. Requirement: PRD 3, 7, 9.

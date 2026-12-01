@@ -1,6 +1,6 @@
 # Versions: AI Subdomain Guard
 
-Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
+Diperbarui: 2026-12-02. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
 
 ## Perbedaan istilah
 
@@ -14,10 +14,10 @@ Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `0d8cd23` pada `feature/beranda-dan-crawler` ditambah klarifikasi T07 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
+| Source saat snapshot | `078de2d` pada `feature/beranda-dan-crawler` ditambah perubahan T08-T12 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
 | Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
 | Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, transport fixture, serta trigger manual/command dengan database queue tersedia; ini bukan gate M1 atau rilis |
-| Status task | T01-T04, gate T05-fixture, T06, dan T07 tercatat DONE; T05-publik BLOCKED, T08-T11 TODO |
+| Status task | T01-T04, gate T05-fixture, T06, T07, T08, T09, T10, T11, dan T12 tercatat DONE; T05-publik BLOCKED |
 | Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
 | Batas jaringan | Transport hanya fixture loopback terkonfigurasi; mode publik diblokir. Allowlist, validasi DNS/IP dan pinning TLS publik serta batas laju/konkurensi lintas trigger belum terbukti atau tersedia |
 | Pilot publik/AI/PDF | Tidak ada bukti pilot publik; AI dan PDF belum diimplementasikan menurut task terkait |
@@ -75,6 +75,18 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 - Changed: exception transport fixture diisolasi per identitas menjadi observasi aman tanpa pesan mentah; identitas kedua tetap dicoba setelah exception pertama. Kegagalan persistensi tidak diklasifikasikan sebagai error transport.
 - Verified: migration partial unique index T07 yang sebenarnya dijalankan pada SQLite file sementara dan diuji dengan transaksi bersaing; status terminal membuka slot baru. Gate klarifikasi lulus dengan 24 tes fokus/158 assertion dan suite 171 tes/796 assertion, Pint, serta diff check. Database demo tidak digunakan pada tes klarifikasi.
 - Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T07 di TASKS.
+- Added: T08 analyzer deterministik fixture-only dengan rule version `content-rules-1.0.0`, alasan per observasi, klasifikasi `suspicious_content`/`no_signal`/`inconclusive`, fingerprint stabil, dan occurrence idempotent; tidak ada auto-resolve atau klaim akurasi dunia nyata.
+- Verified: T08 fokus 15 tes/74 assertion dan suite 179 tes/824 assertion lulus; Pint lulus; PHPStan terarah T08 lulus tanpa temuan. PHPStan penuh masih exit 1 dengan 51 temuan baseline controller/model/relation; T09 UI dan T10 scheduler belum dikerjakan.
+- Changed: exception analisis pada orchestrator kini tidak dapat menghasilkan lifecycle `completed`; evidence yang sudah tersimpan tetap dipertahankan sebagai scan `partial` dengan alasan kegagalan.
+- Verified: T09 fokus 19 tes/105 assertion dan suite penuh 183 tes/855 assertion lulus; Pint, build frontend, PHPStan terarah (0 temuan, sama dengan baseline terarah T08), dan diff check lulus. Database default tidak dimigrasikan; database fixture terisolasi `storage/app/private/verification/t09-browser.sqlite` sudah memiliki migrasi T08. Browser operator pada port 8028 membuktikan lifecycle/analisis terpisah, payload evidence escaped, DOM inert, Console tanpa error merah, dan guest access ditolak.
+- Added: T10 scheduler fixture lokal opt-in dengan target dan interval eksplisit; callback memakai `FixtureScanDispatcher` yang sama dengan trigger manual, mencatat trigger `scheduled`, dan memasukkan job ke database queue. Default scheduler tetap nonaktif; tidak ada pemilihan implisit semua target aktif.
+- Verified: T10 fokus 13 tes/70 assertion dan suite penuh 188 tes/877 assertion lulus; Pint dan PHPStan terarah lulus tanpa temuan. `schedule:list` default kosong, konfigurasi eksplisit menampilkan satu target fixture, dan scheduler nyata→worker loopback menyelesaikan satu scan scheduled. Collision manual-scheduler serta target nonaktif ditolak oleh dispatcher/invariant. Tidak ada cron sistem, crawl publik, atau database demo.
+- Added: T11 README demo lokal yang hanya mendokumentasikan perintah fixture loopback, aplikasi, worker database, scheduler opt-in, verifikasi, dan penghentian proses yang sudah diuji; mode publik tetap simulasi dan tidak ada klaim lima situs publik.
+- Verified: Gate CLI T11 lulus dengan suite 188 tes/877 assertion, build frontend, Pint, diff check, dan PHPStan terarah 0 temuan. PHPStan penuh exit 1 dengan 49 temuan legacy, turun dari baseline terdokumentasi 51 tanpa temuan baru pada T08-T10. Review secret tracked bersih. Smoke browser manual membuktikan scan `manual` completed dengan dua observasi dan analisis `no_signal`; scheduler nyata menghasilkan scan `#5` `scheduled/completed` dengan queue dan failed queue kosong. Console/DOM dan guest access berasal dari bukti T09; pengguna mengonfirmasi proses foreground berhenti dan pemeriksaan port tidak menunjukkan listener aktif.
+- Added: T12 review petugas berjejak dengan optimistic CAS SQLite, version awal `0`, transisi tervalidasi, alasan wajib, actor snapshot nonrahasia, event append-only, reopen, dan FK actor `ON DELETE SET NULL`. Tidak ada auto-resolve atau backfill event historis.
+- Verified: T12 fokus 38 tes/211 assertion lulus, termasuk dua proses bersaing pada SQLite file dengan satu CAS winner dan satu conflict tanpa event parsial. Suite penuh rerun lulus 195 tes/922 assertion setelah timeout historis fixture oversize pada percobaan pertama; Pint, PHPStan terarah 0 temuan, dan diff check lulus. PHPStan penuh tetap 49 temuan legacy, sama dengan baseline T11.
+- Added: T13 laporan operator terautentikasi dengan filter kanonik target/kategori/status/periode WIB, metrik scan-versus-finding/occurrence/evidence, pagination layar, dan PDF privat tanpa resource remote. Evidence hanya mengikuti FK `finding_occurrences.observation_id` dan tetap escaped.
+- Verified: Composer mengunci `barryvdh/laravel-dompdf v3.1.2` dan `dompdf/dompdf v3.1.6`; config efektif remote/PHP/JavaScript disabled dan host remote kosong. T13 fokus 8 tes/41 assertion, regression suite 202 tes/960 assertion, benchmark batas 1.000 finding/5.000 occurrence dengan penolakan renderer yang terukur, build, Pint, PHPStan terarah 0 temuan, parser PDF `pdfinfo`, dan diff check lulus. PHPStan penuh tetap 49 temuan legacy; print-preview manual belum dilakukan. Tidak ada database demo, crawl publik, commit/push sebelumnya, atau klaim pilot publik.
 
 ## Prosedur memperbarui versi
 

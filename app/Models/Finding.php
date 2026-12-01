@@ -20,6 +20,7 @@ class Finding extends Model
         'fingerprint',
         'severity',
         'review_status',
+        'review_version',
         'first_seen_at',
         'last_seen_at',
         'resolution_notes',
@@ -30,6 +31,7 @@ class Finding extends Model
         return [
             'first_seen_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'review_version' => 'integer',
         ];
     }
 
@@ -41,6 +43,12 @@ class Finding extends Model
     public function occurrences(): HasMany
     {
         return $this->hasMany(FindingOccurrence::class);
+    }
+
+    /** @return HasMany<ReviewEvent, $this> */
+    public function reviewEvents(): HasMany
+    {
+        return $this->hasMany(ReviewEvent::class);
     }
 
     public function scans(): BelongsToMany

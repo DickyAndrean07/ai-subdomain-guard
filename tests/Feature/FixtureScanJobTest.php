@@ -172,6 +172,32 @@ test('persistence exception is not stored as a transport error', function () {
         ->and($scan->observations()->count())->toBe(0);
 });
 
+test('analysis failure does not report a completed scan', function () {
+    Sleep::fake();
+    $fetcher = orchestrationFetcher([fixtureResponse(), fixtureResponse()]);
+    app()->instance(FixtureFetcher::class, $fetcher);
+    Observation::updating(function (Observation $observation): void {
+        if (array_key_exists('analysis_status', $observation->getDirty())) {
+            throw new RuntimeException('synthetic analysis failure');
+        }
+    });
+    $scan = Scan::factory()->create([
+        'target_id' => Target::factory()->create(['is_active' => true]),
+        'status' => 'queued', 'started_at' => null, 'finished_at' => null,
+        'configuration' => ['mode' => 'fixture', 'request_delay_seconds' => 2],
+    ]);
+
+    try {
+        app(FixtureScanOrchestrator::class)->run($scan->id);
+    } finally {
+        Observation::flushEventListeners();
+    }
+
+    expect($scan->fresh()->status)->toBe('partial')
+        ->and($scan->fresh()->failure_reason)->toBe('Pemeriksaan fixture berhenti sebelum seluruh respons selesai.')
+        ->and($scan->observations()->count())->toBe(2);
+});
+
 test('retry uses a new scan and preserves evidence from the terminal scan', function () {
     Sleep::fake();
     $firstFetcher = orchestrationFetcher([fixtureResponse(), fixtureResponse()]);

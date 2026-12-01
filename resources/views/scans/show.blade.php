@@ -1,0 +1,121 @@
+<x-layouts::app title="Detail scan">
+    <div class="space-y-6 p-4" aria-labelledby="scan-detail-heading">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h1 id="scan-detail-heading" class="text-2xl font-semibold">Detail scan #{{ $scan['id'] }}</h1>
+                <p class="mt-1">Target: {{ $scan['target_host'] }}</p>
+            </div>
+            <a class="rounded border border-zinc-400 px-3 py-2 underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ route('scans.index') }}">Kembali ke riwayat</a>
+        </div>
+
+        <p id="scan-detail-loading" class="sr-only" aria-live="polite">Memuat detail evidence...</p>
+        @if ($errorMessage)
+            <p class="rounded border border-red-400 p-4" role="alert">{{ $errorMessage }}</p>
+        @endif
+
+        <section class="rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="lifecycle-heading">
+            <h2 id="lifecycle-heading" class="font-semibold">Status lifecycle</h2>
+            <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+                <div><dt class="font-medium">Status</dt><dd>{{ $scan['status'] }}</dd></div>
+                <div><dt class="font-medium">Pemicu</dt><dd>{{ $scan['trigger'] }}</dd></div>
+                <div><dt class="font-medium">Mulai</dt><dd>{{ $scan['started_at'] ?? 'Belum dimulai' }}</dd></div>
+                <div><dt class="font-medium">Selesai</dt><dd>{{ $scan['finished_at'] ?? 'Belum selesai' }}</dd></div>
+                <div><dt class="font-medium">Versi pemeriksa</dt><dd>{{ $scan['checker_version'] }}</dd></div>
+                @if ($scan['failure_reason'])
+                    <div><dt class="font-medium">Alasan lifecycle</dt><dd>{{ $scan['failure_reason'] }}</dd></div>
+                @endif
+            </dl>
+        </section>
+
+        <section class="space-y-4" aria-labelledby="evidence-heading">
+            <div>
+                <h2 id="evidence-heading" class="text-xl font-semibold">Evidence dua identitas</h2>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">Judul dan cuplikan ditampilkan sebagai teks tersanitasi dari evidence tersimpan.</p>
+            </div>
+            @forelse ($observations as $observation)
+                <article class="space-y-3 rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="observation-{{ $loop->index }}-heading">
+                    <h3 id="observation-{{ $loop->index }}-heading" class="font-semibold">{{ $observation['identity'] }}</h3>
+                    <dl class="grid gap-3 sm:grid-cols-2">
+                        <div><dt class="font-medium">URL diminta</dt><dd class="break-all">{{ $observation['requested_url'] }}</dd></div>
+                        <div><dt class="font-medium">Waktu</dt><dd>{{ $observation['request_time'] ?? 'Tidak tersedia' }}</dd></div>
+                        <div><dt class="font-medium">HTTP status</dt><dd>{{ $observation['response_status'] ?? 'Tidak tersedia' }}</dd></div>
+                        <div><dt class="font-medium">Durasi</dt><dd>{{ $observation['duration_ms'] !== null ? $observation['duration_ms'].' ms' : 'Tidak tersedia' }}</dd></div>
+                        <div><dt class="font-medium">Error</dt><dd>{{ $observation['error_type'] ?? 'Tidak ada' }}</dd></div>
+                        <div><dt class="font-medium">Terpotong</dt><dd>{{ $observation['is_truncated'] ? 'Ya' : 'Tidak' }}</dd></div>
+                    </dl>
+                    <div class="space-y-2">
+                        <h4 class="font-medium">Hasil analisis konten</h4>
+                        <p>Status: <strong>{{ $observation['analysis_status'] ?? 'Belum dianalisis' }}</strong></p>
+                        <p>Versi aturan: {{ $observation['analysis_rule_version'] ?? 'Tidak tersedia' }}</p>
+                        <p>Alasan: {{ $observation['analysis_reason'] ?? 'Tidak tersedia' }}</p>
+                    </div>
+                    <div class="space-y-2">
+                        <h4 class="font-medium">Judul</h4>
+                        <p class="break-words">{{ $observation['html_title'] ?? 'Tidak tersedia' }}</p>
+                        <h4 class="font-medium">Cuplikan</h4>
+                        <p class="break-words whitespace-pre-wrap">{{ $observation['selected_text_snippet'] ?? 'Tidak tersedia' }}</p>
+                    </div>
+                </article>
+            @empty
+                <p class="rounded border border-zinc-300 p-4" role="status">Belum ada evidence pada scan ini.</p>
+            @endforelse
+        </section>
+
+        <section class="space-y-3" aria-labelledby="finding-heading">
+            <h2 id="finding-heading" class="text-xl font-semibold">Temuan terhubung</h2>
+            @forelse ($occurrences as $occurrence)
+                <article class="rounded border border-zinc-300 p-4 dark:border-zinc-700">
+                    <p>Kategori: {{ $occurrence['category'] ?? 'Tidak tersedia' }} · Review: {{ $occurrence['review_status'] ?? 'Tidak tersedia' }} · Severity: {{ $occurrence['severity'] ?? 'Tidak tersedia' }}</p>
+                    <p class="mt-2 break-words">{{ $occurrence['evidence_snippet'] ?? 'Tidak tersedia' }}</p>
+                    @if ($occurrence['finding_id'])
+                        <div class="mt-4 space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-600">
+                            <h3 class="font-medium">Review petugas</h3>
+                            @if (session('status'))
+                                <p role="status">{{ session('status') }}</p>
+                            @endif
+                            @error('review')
+                                <p role="alert">{{ $message }}</p>
+                            @enderror
+                            <form method="POST" action="{{ route('findings.review', $occurrence['finding_id']) }}" class="space-y-3">
+                                @csrf
+                                <div>
+                                    <label for="review-status-{{ $loop->index }}" class="block font-medium">Status berikutnya</label>
+                                    <select id="review-status-{{ $loop->index }}" name="to_status" class="rounded border border-zinc-400 bg-transparent p-2">
+                                        @if ($occurrence['review_status'] === 'needs_review')
+                                            <option value="confirmed">confirmed</option>
+                                            <option value="dismissed">dismissed</option>
+                                        @elseif ($occurrence['review_status'] === 'confirmed')
+                                            <option value="resolved">resolved</option>
+                                            <option value="needs_review">reopen</option>
+                                        @else
+                                            <option value="needs_review">reopen</option>
+                                        @endif
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="review-note-{{ $loop->index }}" class="block font-medium">Alasan wajib</label>
+                                    <textarea id="review-note-{{ $loop->index }}" name="note" required maxlength="2000" rows="3" class="w-full rounded border border-zinc-400 bg-transparent p-2"></textarea>
+                                </div>
+                                <button type="submit" class="rounded border border-zinc-400 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2">Simpan review</button>
+                            </form>
+                            @if ($occurrence['review_events'])
+                                <ol class="space-y-2" aria-label="Riwayat review">
+                                    @foreach ($occurrence['review_events'] as $event)
+                                        <li class="rounded border border-zinc-200 p-2 dark:border-zinc-600">
+                                            <p>{{ $event['from_status'] }} → {{ $event['to_status'] }} · {{ $event['actor_identifier'] }} · {{ $event['created_at'] }}</p>
+                                            <p class="whitespace-pre-wrap break-words">{{ $event['note'] }}</p>
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            @else
+                                <p role="status">Belum ada riwayat review; finding lama tidak diberi event historis otomatis.</p>
+                            @endif
+                        </div>
+                    @endif
+                </article>
+            @empty
+                <p class="rounded border border-zinc-300 p-4" role="status">Tidak ada temuan terhubung pada scan ini.</p>
+            @endforelse
+        </section>
+    </div>
+</x-layouts::app>

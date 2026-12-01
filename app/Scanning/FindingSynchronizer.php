@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Scanning;
+
+use App\Models\Finding;
+use App\Models\FindingOccurrence;
+use App\Models\Observation;
+use App\Models\Scan;
+use Illuminate\Support\Facades\DB;
+
+final class FindingSynchronizer
+{
+    public function __construct(private DeterministicResponseAnalyzer $analyzer) {}
+
+    public function analyze(Scan $scan): void
+    {
+        $scan->update(['checker_version' => DeterministicResponseAnalyzer::VERSION]);
+        /** @var list<array{0: Observation, 1: array{status:string,reason:string,signals:list<string>,rule_version:string}}> $suspicious */
+        $suspicious = [];
+
+        foreach ($scan->observations()->get() as $observation) {
+            $result = $this->analyzer->analyze([
+                'response_status' => $observation->getAttribute('response_status') === null
+                    ? null
+                    : (int) $observation->getAttribute('response_status'),
+                'error_type' => $observation->getAttribute('error_type') === null
+                    ? null
+                    : (string) $observation->getAttribute('error_type'),
+                'is_truncated' => (bool) $observation->getAttribute('is_truncated'),
+                'html_title' => $observation->getAttribute('html_title') === null
+                    ? null
+                    : (string) $observation->getAttribute('html_title'),
+                'selected_text_snippet' => $observation->getAttribute('selected_text_snippet') === null
+                    ? null
+                    : (string) $observation->getAttribute('selected_text_snippet'),
+            ]);
+            $observation->update([
+                'analysis_status' => $result['status'],
+                'analysis_reason' => $result['reason'],
+                'analysis_rule_version' => $result['rule_version'],
+                'signals_detected' => $result['signals'],
+            ]);
+            if ($result['status'] === 'suspicious_content') {
+                $suspicious[] = [$observation, $result];
+            }
+        }
+
+        if ($suspicious === []) {
+            return;
+        }
+
+        $signals = array_values(array_unique(array_merge(...array_map(
+            static fn (array $item): array => $item[1]['signals'],
+            $suspicious,
+        ))));
+        sort($signals);
+        $category = 'suspicious_content';
+        $fingerprint = hash('sha256', json_encode([
+            'target_id' => $scan->target_id,
+            'checker_type' => 'judol',
+            'category' => $category,
+            'signals' => $signals,
+        ], JSON_THROW_ON_ERROR));
+        $seenAt = $scan->finished_at ?? now()->utc();
+
+        DB::transaction(function () use ($scan, $suspicious, $signals, $category, $fingerprint, $seenAt): void {
+            $finding = Finding::query()->firstOrCreate(
+                ['target_id' => $scan->target_id, 'fingerprint' => $fingerprint],
+                [
+                    'checker_type' => 'judol',
+                    'category' => $category,
+                    'severity' => 'medium',
+                    'review_status' => 'needs_review',
+                    'first_seen_at' => $seenAt,
+                    'last_seen_at' => $seenAt,
+                ],
+            );
+            $finding->update(['last_seen_at' => $seenAt]);
+            $evidence = collect($suspicious)->map(function (array $item) use ($signals): string {
+                /** @var Observation $observation */
+                $observation = $item[0];
+
+                return $observation->identity.': '.implode(', ', $signals).'. '.($observation->analysis_reason ?? '');
+            })->implode(' | ');
+            $firstObservation = $suspicious[0][0];
+            FindingOccurrence::query()->updateOrCreate(
+                ['finding_id' => $finding->id, 'scan_id' => $scan->id],
+                [
+                    'observation_id' => $firstObservation->getKey(),
+                    'evidence_snippet' => $evidence,
+                ],
+            );
+        });
+    }
+}

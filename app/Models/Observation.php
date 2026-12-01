@@ -24,6 +24,9 @@ class Observation extends Model
         'html_title',
         'selected_text_snippet',
         'signals_detected',
+        'analysis_status',
+        'analysis_reason',
+        'analysis_rule_version',
         'error_type',
         'is_truncated',
     ];
@@ -35,6 +38,8 @@ class Observation extends Model
             'response_status' => 'integer',
             'duration_ms' => 'integer',
             'signals_detected' => 'array',
+            'analysis_status' => 'string',
+            'analysis_rule_version' => 'string',
             'is_truncated' => 'boolean',
         ];
     }

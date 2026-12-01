@@ -16,6 +16,25 @@ php artisan queue:work database --queue=scans --tries=1 --timeout=50
 
 The web server, fixture server, and queue worker must all remain running during the demo. Stop each process with Ctrl+C. A queued scan does not run while the worker or laptop is stopped. The worker performs only the configured loopback fixture requests; public transport remains blocked.
 
+## Scheduler fixture opt-in
+
+Scheduler tidak aktif secara default dan tidak memilih semua target aktif. Untuk demo lokal, isi `.env` dengan target fixture yang dipilih dan interval eksplisit:
+
+```dotenv
+FIXTURE_SCHEDULER_ENABLED=true
+FIXTURE_SCHEDULER_TARGET_ID=123
+FIXTURE_SCHEDULER_INTERVAL=everyMinute
+```
+
+Ganti `123` dengan ID target fixture yang memang dipilih. Periksa jadwal dengan `php artisan schedule:list`, lalu jalankan proses foreground berikut di terminal terpisah:
+
+```powershell
+php artisan schedule:work
+php artisan queue:work database --queue=scans --tries=1 --timeout=50
+```
+
+`schedule:work` hanya memasukkan scan fixture terjadwal ke database queue; worker tetap wajib hidup untuk memprosesnya. Untuk satu tick yang due, `php artisan schedule:run` dapat dipakai sebagai smoke test. Hentikan scheduler dan worker dengan Ctrl+C; jangan memasang cron sistem untuk demo ini. Target nonaktif atau target yang sudah memiliki scan `queued/running` ditolak oleh dispatcher dan invariant database.
+
 All responses are synthetic. A User-Agent containing `Googlebot` selects the simulated bot; every other User-Agent selects the regular visitor. No fixture contains active gambling links or external assets.
 
 | Path | Expected content or behavior |

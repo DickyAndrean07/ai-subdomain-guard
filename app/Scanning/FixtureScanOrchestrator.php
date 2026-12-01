@@ -11,7 +11,10 @@ use Throwable;
 
 final class FixtureScanOrchestrator
 {
-    public function __construct(private FixtureObservationRecorder $recorder) {}
+    public function __construct(
+        private FixtureObservationRecorder $recorder,
+        private ?FindingSynchronizer $findingSynchronizer = null,
+    ) {}
 
     public function run(int $scanId): void
     {
@@ -45,6 +48,7 @@ final class FixtureScanOrchestrator
         $scan = Scan::query()->findOrFail($scanId);
         try {
             $this->recorder->record($scan);
+            ($this->findingSynchronizer ?? app(FindingSynchronizer::class))->analyze($scan->fresh());
             $this->finish($scan, null);
         } catch (Throwable) {
             $this->finish($scan, 'Pemeriksaan fixture berhenti sebelum seluruh respons selesai.');
@@ -55,9 +59,11 @@ final class FixtureScanOrchestrator
     {
         $successful = $scan->observations()->whereNull('error_type')->count();
         $total = $scan->observations()->count();
-        $status = $successful === 2 && $total === 2
+        $status = $failureReason !== null
+            ? ($successful > 0 ? 'partial' : 'failed')
+            : ($successful === 2 && $total === 2
             ? 'completed'
-            : ($successful > 0 ? 'partial' : 'failed');
+            : ($successful > 0 ? 'partial' : 'failed'));
 
         Scan::query()->whereKey($scan->id)->where('status', 'running')->update([
             'status' => $status,
