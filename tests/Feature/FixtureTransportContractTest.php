@@ -96,3 +96,24 @@ test('header limit handles the exact boundary', function (int $size, ?string $er
         expect($result['error'])->toBe($error);
     });
 })->with([[65536, null], [65537, 'header_limit']]);
+
+test('content type is restricted to a single final strict html utf8 header', function (string $headers, ?string $expected) {
+    withRawFixtureResponse($headers."Content-Length: 0\r\nConnection: close\r\n\r\n", function (array $result) use ($expected) {
+        expect($result['error'])->toBeNull()->and($result['content_type'])->toBe($expected);
+    });
+})->with([
+    'normalized' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n", 'text/html; charset=utf-8'],
+    'case quotes and whitespace' => ["HTTP/1.1 200 OK\r\ncontent-type: \tTEXT/HTML \t;\tCHARSET = \"UTF-8\" \t\r\n", 'text/html; charset=utf-8'],
+    'missing' => ["HTTP/1.1 200 OK\r\n", null],
+    'non html' => ["HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n", null],
+    'missing charset' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n", null],
+    'extra parameter' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8; x=y\r\n", null],
+    'control character' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\x01\r\n", null],
+    'vertical whitespace' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html;\x0bcharset=utf-8\r\n", null],
+    'duplicate valid' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Type: text/html; charset=utf-8\r\n", null],
+    'invalid then valid' => ["HTTP/1.1 200 OK\r\nContent-Type: invalid\r\nContent-Type: text/html; charset=utf-8\r\n", null],
+    'valid then invalid' => ["HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Type: invalid\r\n", null],
+    'interim discarded' => ["HTTP/1.1 100 Continue\r\nContent-Type: text/html; charset=utf-8\r\n\r\nHTTP/1.1 200 OK\r\n", null],
+    'final after interim duplicates' => ["HTTP/1.1 100 Continue\r\nContent-Type: invalid\r\nContent-Type: invalid\r\n\r\nHTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n", 'text/html; charset=utf-8'],
+    'final duplicates after interim' => ["HTTP/1.1 100 Continue\r\nContent-Type: text/html; charset=utf-8\r\n\r\nHTTP/1.1 200 OK\r\nContent-Type: invalid\r\nContent-Type: text/html; charset=utf-8\r\n", null],
+]);

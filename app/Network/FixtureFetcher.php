@@ -8,6 +8,6 @@ interface FixtureFetcher
 {
     public function url(): string;
 
-    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null} */
+    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null, content_type: string|null} */
     public function fetch(string $mode, string $url, string $identity): array;
 }

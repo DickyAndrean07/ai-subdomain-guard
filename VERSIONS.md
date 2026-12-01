@@ -14,7 +14,7 @@ Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `5554d01` pada `feature/beranda-dan-crawler` ditambah perubahan T05-fixture dan T06 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
+| Source saat snapshot | `dc918fc` pada `feature/beranda-dan-crawler` ditambah perubahan T06 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
 | Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
 | Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, serta transport fixture tersedia di source; ini bukan gate M1 atau rilis |
 | Status task | T01-T04 dan gate T05-fixture tercatat DONE; T05-publik BLOCKED, T06 IN_PROGRESS, T07-T11 TODO |
@@ -65,9 +65,10 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 - Added: scaffold Laravel 13 dengan Livewire, SQLite dan autentikasi operator; registrasi publik dinonaktifkan (`ddd5f2f`).
 - Added: model, migrasi dan factory target, scan, observation, finding dan occurrence (`dd4b545`); pengelolaan target dan status aktif/nonaktif (`372880f`, `dead342`).
 - Added: fixture sintetis dan transport terbatas ke endpoint loopback yang dikonfigurasi, dengan dua identitas tetap, redirect nonaktif, timeout dan batas body (`5554d01`). Transport ini bukan crawler lengkap dan tidak membuka akses publik.
-- Changed: sanitasi Location sebagai data teks, dengan redirect tetap tidak diikuti; gate fixture dan publik dipisahkan dalam TASKS. Perubahan ini masih di worktree, bukan rilis.
+- Changed: sanitasi Location sebagai data teks, dengan redirect tetap tidak diikuti; gate fixture dan publik dipisahkan dalam TASKS (`dc918fc`), bukan rilis.
 - Added: recorder internal fixture dengan dua observasi dan migrasi metadata User-Agent/redirect; T06 masih IN_PROGRESS dan belum menjadi pemicu scan operasional.
-- Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T05 di TASKS.
+- Added: judul dan cuplikan teks fixture yang dibatasi, dengan perlindungan untuk respons tidak lengkap; riwayat parsial dipertahankan dan retry sebagai scan baru direncanakan untuk T07.
+- Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T06 di TASKS.
 
 ## Prosedur memperbarui versi
 

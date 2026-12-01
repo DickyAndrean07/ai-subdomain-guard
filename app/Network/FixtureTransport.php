@@ -44,7 +44,7 @@ final class FixtureTransport implements FixtureFetcher
         return $this->url;
     }
 
-    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null} */
+    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null, content_type: string|null} */
     public function fetch(string $mode, string $url, string $identity): array
     {
         $this->assertEnvironment();
@@ -63,6 +63,8 @@ final class FixtureTransport implements FixtureFetcher
         $headerBytes = 0;
         $headersTooLarge = false;
         $location = null;
+        $contentType = null;
+        $contentTypeCount = 0;
         curl_setopt_array($curl, [
             CURLOPT_PROXY => '',
             CURLOPT_NOPROXY => '*',
@@ -73,7 +75,7 @@ final class FixtureTransport implements FixtureFetcher
             CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_HTTPGET => true,
             CURLOPT_USERAGENT => $userAgent,
-            CURLOPT_HEADERFUNCTION => static function ($handle, string $header) use (&$headerBytes, &$headersTooLarge, &$location): int {
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $header) use (&$headerBytes, &$headersTooLarge, &$location, &$contentType, &$contentTypeCount): int {
                 $headerBytes += strlen($header);
                 if ($headerBytes > 65536) {
                     $headersTooLarge = true;
@@ -83,8 +85,14 @@ final class FixtureTransport implements FixtureFetcher
 
                 if (strncasecmp($header, 'HTTP/', 5) === 0) {
                     $location = null;
+                    $contentType = null;
+                    $contentTypeCount = 0;
                 } elseif (strncasecmp($header, 'Location:', 9) === 0) {
                     $location = self::sanitizeLocation(substr($header, 9));
+                } elseif (strncasecmp($header, 'Content-Type:', 13) === 0) {
+                    $contentTypeCount++;
+                    $contentType = $contentTypeCount === 1 && preg_match('/\A[ \t]*text\/html[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8")[ \t]*\r?\n\z/iD', substr($header, 13))
+                        ? 'text/html; charset=utf-8' : null;
                 }
 
                 return strlen($header);
@@ -107,7 +115,7 @@ final class FixtureTransport implements FixtureFetcher
         $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $error = $truncated ? 'body_limit' : ($headersTooLarge ? 'header_limit' : ($success === false ? 'curl_'.curl_errno($curl) : null));
 
-        return ['status' => $status ?: null, 'body' => $body, 'truncated' => $truncated, 'error' => $error, 'user_agent' => $userAgent, 'location' => $location];
+        return ['status' => $status ?: null, 'body' => $body, 'truncated' => $truncated, 'error' => $error, 'user_agent' => $userAgent, 'location' => $location, 'content_type' => $contentType];
     }
 
     private static function sanitizeLocation(string $value): string
