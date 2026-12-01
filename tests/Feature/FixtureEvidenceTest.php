@@ -76,7 +76,7 @@ test('fixture text includes hidden content without retaining attributes', functi
         ->and($observation->selected_text_snippet)->toContain('Hidden text')->not->toContain('data-secret', 'private');
 });
 
-test('partial recording rejects retry before fetch and preserves the first observation', function () {
+test('second transport exception is recorded safely and preserves the first observation', function () {
     $fetcher = new class implements FixtureFetcher
     {
         public int $calls = 0;
@@ -99,15 +99,18 @@ test('partial recording rejects retry before fetch and preserves the first obser
     };
     $scan = Scan::factory()->create(['configuration' => ['mode' => 'fixture']]);
     $recorder = new FixtureObservationRecorder($fetcher);
-    expect(fn () => $recorder->record($scan))->toThrow(RuntimeException::class, 'Synthetic second fetch failure');
-    $original = $scan->observations()->get()->map->getAttributes()->all();
-    expect($original)->toHaveCount(1)->and($original[0]['identity'])->toBe('regular_user')
+    $recorder->record($scan);
+    $original = $scan->observations()->orderBy('id')->get()->map->getAttributes()->all();
+    expect($original)->toHaveCount(2)->and($original[0]['identity'])->toBe('regular_user')
         ->and($original[0]['html_title'])->toBe('First')
-        ->and($original[0]['selected_text_snippet'])->toContain('First evidence');
+        ->and($original[0]['selected_text_snippet'])->toContain('First evidence')
+        ->and($original[1]['identity'])->toBe('bot_simulated')
+        ->and($original[1]['error_type'])->toBe('transport_exception')
+        ->and(json_encode($original[1]))->not->toContain('Synthetic second fetch failure');
 
     expect(fn () => $recorder->record($scan))->toThrow(LogicException::class);
     expect($fetcher->calls)->toBe(2)
-        ->and($scan->observations()->get()->map->getAttributes()->all())->toBe($original);
+        ->and($scan->observations()->orderBy('id')->get()->map->getAttributes()->all())->toBe($original);
 });
 
 test('real loopback responses expose content type and persist evidence for both identities', function () {

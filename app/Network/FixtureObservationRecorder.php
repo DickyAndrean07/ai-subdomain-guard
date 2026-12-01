@@ -8,6 +8,7 @@ use App\Models\Scan;
 use DOMDocument;
 use Illuminate\Support\Sleep;
 use LogicException;
+use Throwable;
 
 /** Internal fixture-only evidence collection; triggering and locking belong to T07. */
 final class FixtureObservationRecorder
@@ -33,7 +34,19 @@ final class FixtureObservationRecorder
         foreach (['regular_user', 'bot_simulated'] as $index => $identity) {
             $time = now()->utc();
             $start = hrtime(true);
-            $response = $this->transport->fetch('fixture', $url, $identity);
+            try {
+                $response = $this->transport->fetch('fixture', $url, $identity);
+            } catch (Throwable) {
+                $response = [
+                    'status' => null,
+                    'body' => '',
+                    'truncated' => false,
+                    'error' => 'transport_exception',
+                    'user_agent' => null,
+                    'location' => null,
+                    'content_type' => null,
+                ];
+            }
             $title = null;
             $snippet = null;
             $body = $response['body'];

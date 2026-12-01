@@ -4,10 +4,12 @@ use App\Jobs\RunFixtureScan;
 use App\Models\Target;
 use App\Models\User;
 use App\Scanning\FixtureScanDispatcher;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
 
 test('manual fixture scan is authorized and dispatched after commit', function () {
@@ -108,9 +110,26 @@ test('fixture command uses the same dispatcher and queues the same job', functio
 test('sqlite partial unique index resolves competing transactions and terminal status releases the slot', function () {
     $path = tempnam(sys_get_temp_dir(), 'scan-lock-');
     expect($path)->not->toBeFalse();
+    $defaultConnection = DB::getDefaultConnection();
+    config()->set('database.connections.scan_constraint', [
+        'driver' => 'sqlite',
+        'database' => $path,
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+        'busy_timeout' => 5000,
+    ]);
+    DB::purge('scan_constraint');
+    DB::setDefaultConnection('scan_constraint');
+    Schema::create('scans', function (Blueprint $table): void {
+        $table->id();
+        $table->unsignedBigInteger('target_id');
+        $table->string('status');
+    });
+    $migration = require database_path('migrations/2026_12_02_000001_prevent_overlapping_active_scans.php');
+    $migration->up();
     $connection = new PDO('sqlite:'.$path, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
-    $connection->exec('CREATE TABLE scans (id INTEGER PRIMARY KEY, target_id INTEGER NOT NULL, status TEXT NOT NULL)');
-    $connection->exec("CREATE UNIQUE INDEX scans_one_active_per_target ON scans (target_id) WHERE status IN ('queued', 'running')");
+    $index = $connection->query("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'scans_one_active_per_target'")->fetchColumn();
+    expect($index)->toContain("WHERE status IN ('queued', 'running')");
     $code = <<<'PHP'
     $pdo = new PDO('sqlite:'.$argv[1], options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
     $pdo->beginTransaction();
@@ -147,6 +166,18 @@ test('sqlite partial unique index resolves competing transactions and terminal s
     } finally {
         $competitor->stop();
         $connection = null;
-        @unlink($path);
+        DB::setDefaultConnection($defaultConnection);
+        DB::purge('scan_constraint');
+        for ($attempt = 0; $attempt < 20 && is_file($path); $attempt++) {
+            set_error_handler(static fn () => true);
+            try {
+                unlink($path);
+            } finally {
+                restore_error_handler();
+            }
+            if (is_file($path)) {
+                usleep(50000);
+            }
+        }
     }
 });

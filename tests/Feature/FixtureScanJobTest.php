@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Observation;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Network\FixtureFetcher;
@@ -83,6 +84,50 @@ test('one identity failure is stored and the other identity is still requested',
         ->and($scan->observations()->whereNull('error_type')->count())->toBe(1);
 });
 
+test('transport exception is isolated to its identity and the scan remains partial', function (string $throwingIdentity) {
+    Sleep::fake();
+    $fetcher = new class($throwingIdentity) implements FixtureFetcher
+    {
+        public array $calls = [];
+
+        public function __construct(private string $throwingIdentity) {}
+
+        public function url(): string
+        {
+            return 'http://127.0.0.1:18987/normal';
+        }
+
+        public function fetch(string $mode, string $url, string $identity): array
+        {
+            $this->calls[] = $identity;
+            if ($identity === $this->throwingIdentity) {
+                throw new RuntimeException('SECRET transport detail must not persist');
+            }
+
+            return fixtureResponse();
+        }
+    };
+    app()->instance(FixtureFetcher::class, $fetcher);
+    $scan = Scan::factory()->create([
+        'target_id' => Target::factory()->create(['is_active' => true]),
+        'status' => 'queued', 'started_at' => null, 'finished_at' => null,
+        'configuration' => ['mode' => 'fixture', 'request_delay_seconds' => 2],
+    ]);
+
+    app(FixtureScanOrchestrator::class)->run($scan->id);
+
+    $observations = $scan->observations()->get()->keyBy('identity');
+    expect($fetcher->calls)->toBe(['regular_user', 'bot_simulated'])
+        ->and($observations)->toHaveCount(2)
+        ->and($observations[$throwingIdentity]->error_type)->toBe('transport_exception')
+        ->and($observations[$throwingIdentity]->response_status)->toBeNull()
+        ->and($observations[$throwingIdentity]->user_agent)->toBeNull()
+        ->and(json_encode($observations[$throwingIdentity]->getAttributes()))->not->toContain('SECRET')
+        ->and($scan->fresh()->status)->toBe('partial')
+        ->and($scan->fresh()->failure_reason)->toBeNull();
+    Sleep::assertSequence([Sleep::for(2)->seconds()]);
+})->with(['first identity' => 'regular_user', 'second identity' => 'bot_simulated']);
+
 test('target disabled before processing is cancelled without fetching', function () {
     Sleep::fake();
     $fetcher = orchestrationFetcher([fixtureResponse(), fixtureResponse()]);
@@ -102,19 +147,8 @@ test('target disabled before processing is cancelled without fetching', function
     Sleep::assertNeverSlept();
 });
 
-test('unexpected recorder failure finalizes the scan instead of leaving it running', function () {
-    $fetcher = new class implements FixtureFetcher
-    {
-        public function url(): string
-        {
-            return 'http://127.0.0.1:18987/normal';
-        }
-
-        public function fetch(string $mode, string $url, string $identity): array
-        {
-            throw new RuntimeException('Synthetic secret exception');
-        }
-    };
+test('persistence exception is not stored as a transport error', function () {
+    $fetcher = orchestrationFetcher([fixtureResponse(), fixtureResponse()]);
     app()->instance(FixtureFetcher::class, $fetcher);
     $scan = Scan::factory()->create([
         'target_id' => Target::factory()->create(['is_active' => true]),
@@ -122,11 +156,19 @@ test('unexpected recorder failure finalizes the scan instead of leaving it runni
         'configuration' => ['mode' => 'fixture', 'request_delay_seconds' => 2],
     ]);
 
-    app(FixtureScanOrchestrator::class)->run($scan->id);
+    Observation::creating(function (): void {
+        throw new RuntimeException('Synthetic persistence failure');
+    });
+    try {
+        app(FixtureScanOrchestrator::class)->run($scan->id);
+    } finally {
+        Observation::flushEventListeners();
+    }
 
     expect($scan->fresh()->status)->toBe('failed')
         ->and($scan->fresh()->finished_at)->not->toBeNull()
-        ->and($scan->fresh()->failure_reason)->not->toContain('secret')
+        ->and($scan->fresh()->failure_reason)->toBe('Pemeriksaan fixture berhenti sebelum seluruh respons selesai.')
+        ->and($fetcher->calls)->toHaveCount(1)
         ->and($scan->observations()->count())->toBe(0);
 });
 

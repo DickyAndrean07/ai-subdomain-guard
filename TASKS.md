@@ -15,7 +15,7 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 ## Snapshot
 
 - T01-T04, gate transport fixture T05-fixture, T06, dan T07 tercatat DONE; T05-publik tetap BLOCKED. T08 dan task berikutnya belum dimulai.
-- Source yang diuji: `653526f` ditambah implementasi T07 di worktree. Belum ada versi aplikasi dirilis.
+- Source yang diuji: `0d8cd23` ditambah klarifikasi T07 di worktree. Belum ada versi aplikasi dirilis.
 - Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -206,6 +206,11 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Database demo dipreflight dengan 0 scan aktif dan 0 target duplikat, lalu dibackup melalui SQLite backup API ke `storage/app/private/verification/demo-backup-20261202-t07.sqlite` tanpa menghapus backup lama; backup `integrity_check=ok`. Migrasi T07 diterapkan sebagai batch 5. Sesudahnya `integrity_check=ok`, `foreign_key_check` kosong, index unique+partial tersedia, dan jumlah users/targets/scans/observations/findings/occurrences sama dengan backup.
   - Tidak ada crawl publik atau monitoring jaringan tingkat sistem. Fixture, aplikasi, worker, dan Chrome smoke telah dihentikan. Collision dengan scheduler tetap T10; tampilan detail evidence, serialisasi privat, dan escaping browser tetap T09 sesuai pembagian yang disetujui.
   - Demo: jalankan fixture sesuai `tests/Fixtures/README.md`, web app, lalu `php artisan queue:work database --queue=scans --tries=1 --timeout=50`; hentikan tiap proses dengan Ctrl+C. Laptop dan ketiga proses harus tetap hidup.
+  - Klarifikasi 2026-12-02 pada source `0d8cd23` ditambah worktree: exception dari `FixtureFetcher::fetch()` ditangani per identitas. Sistem menyimpan observasi dengan `error_type=transport_exception` tanpa pesan exception, tetap menjalankan jeda dua detik setelah identitas pertama, lalu mencoba identitas berikutnya. Exception pada ekstraksi/persistensi berada di luar catch transport dan tidak menghasilkan observasi transport palsu.
+  - RED klarifikasi: tes fokus exit 1 dengan 24 tes, 21 lulus, dua kegagalan dan satu error yang membuktikan exception identitas pertama menghentikan loop serta exception identitas kedua tidak disimpan. GREEN akhir: `php artisan test --compact tests/Feature/FixtureScanJobTest.php tests/Feature/FixtureEvidenceTest.php tests/Feature/FixtureScanDispatchTest.php` exit 0, 24 tes dan 158 assertion.
+  - Kedua urutan exception diuji: regular_user exception lalu bot_simulated sukses, serta regular_user sukses lalu bot_simulated exception. Keduanya menghasilkan dua observasi, satu error aman dan satu sukses, lifecycle `partial`, bukti sukses tetap utuh, tepat satu jeda dua detik, dan tidak ada pesan exception mentah tersimpan. Exception persistensi sintetis menghasilkan status gagal generik, nol observasi transport palsu, dan request berikutnya tidak dijalankan.
+  - Tes constraint kini mengonfigurasi koneksi SQLite file sementara, membuat tabel scan terisolasi, lalu memuat dan menjalankan langsung migration `2026_12_02_000001_prevent_overlapping_active_scans.php`. Dua proses/transaksi bersaing membuktikan konflik SQLSTATE `23000`; perubahan scan pertama ke status terminal membuka slot scan aktif baru. Koneksi dan file sementara dibersihkan; database demo tidak digunakan atau diubah.
+  - Gate klarifikasi akhir: suite `php artisan test --compact` exit 0, 171 tes dan 796 assertion; `vendor\bin\pint --test` exit 0; `git diff --check` exit 0. Percobaan Pint sebelumnya exit 1 hanya karena formatting dua file tes baru, lalu diperbaiki dan seluruh gate diulang. Tidak ada crawl publik, proses jaringan baru, perubahan database demo, atau penghapusan backup/staging.
 
 ### T08 | TODO | Analisis respons dan deduplikasi temuan
 - Depends: T06, T07. Requirement: FR-05, FR-06, U02-U06.

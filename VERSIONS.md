@@ -14,7 +14,7 @@ Diperbarui: 2026-12-01. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `653526f` pada `feature/beranda-dan-crawler` ditambah implementasi T07 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
+| Source saat snapshot | `0d8cd23` pada `feature/beranda-dan-crawler` ditambah klarifikasi T07 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
 | Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
 | Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, transport fixture, serta trigger manual/command dengan database queue tersedia; ini bukan gate M1 atau rilis |
 | Status task | T01-T04, gate T05-fixture, T06, dan T07 tercatat DONE; T05-publik BLOCKED, T08-T11 TODO |
@@ -72,6 +72,8 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 - Changed: batas T06/T09 disepakati. Akses evidence terotorisasi, pemilihan field serialisasi, escaping dan browser security test tetap wajib di T09; belum tersedia atau teruji.
 - Added: orchestrator fixture-only, tombol dan command pemicu bersama, database queue after-commit, lifecycle scan, jeda dua detik, serta partial unique index untuk mencegah scan aktif tumpang tindih per target.
 - Verified: konflik transaksi SQLite lintas proses, worker database queue nyata, dua request fixture loopback, retry sebagai scan baru, suite 169 tes/773 assertion, build, dan smoke Chrome terautentikasi. Mode publik tetap diblokir; scheduler collision tetap T10 dan detail evidence tetap T09.
+- Changed: exception transport fixture diisolasi per identitas menjadi observasi aman tanpa pesan mentah; identitas kedua tetap dicoba setelah exception pertama. Kegagalan persistensi tidak diklasifikasikan sebagai error transport.
+- Verified: migration partial unique index T07 yang sebenarnya dijalankan pada SQLite file sementara dan diuji dengan transaksi bersaing; status terminal membuka slot baru. Gate klarifikasi lulus dengan 24 tes fokus/158 assertion dan suite 171 tes/796 assertion, Pint, serta diff check. Database demo tidak digunakan pada tes klarifikasi.
 - Evidence: rincian perintah, hasil terbaru, kegagalan awal dan keterbatasan terdapat pada T02-T07 di TASKS.
 
 ## Prosedur memperbarui versi
