@@ -16,11 +16,17 @@ php artisan serve --host=127.0.0.1 --port=8027
 
 Migrasi berlaku pada database yang dipilih oleh `.env`. Untuk gate dan tes otomatis, gunakan database SQLite terisolasi; jangan menjalankan migrasi destruktif atau pengujian terhadap database demo.
 
-Perubahan T05 menambah marker dataset dan tabel attempt publik. Sebelum memakai
-source ini pada database lama, backup dan rehearsal migrasi pada salinan dahulu.
-Database yang sudah memiliki target/scan ditandai fixture; mengubah konfigurasi
-menjadi public tidak mengubah marker atau memindahkan bukti. Sesi implementasi
-ini tidak menerapkan migrasi ke database demo.
+Perubahan T05 menambah marker dataset (`scan_dataset`), bukti bootstrap
+(`scan_dataset_bootstrap`), dan tabel attempt publik. Sebelum memakai source
+ini pada database lama, backup dan rehearsal migrasi pada salinan dahulu.
+Database lama (termasuk yang belum memiliki baris `targets`/`scans`) wajib
+dimigrasi dengan `SCANNING_DATASET=fixture`; migrasi dengan
+`SCANNING_DATASET=public` tanpa inisialisasi pra-migrasi melalui
+`php artisan scan:init-public-database <path-baru.sqlite>` akan ditolak.
+Database yang sudah terlanjur berstatus `public` tanpa bukti bootstrap
+dikarantina sebagai `ambiguous_existing` tanpa mengubah marker/data (lihat jalur
+koreksi non-destruktif pada [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md)).
+Sesi implementasi ini tidak menerapkan migrasi ke database demo.
 
 ## Fixture, worker, dan scheduler
 

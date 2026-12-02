@@ -6,13 +6,22 @@ use App\Network\DnsResolver;
 use App\Network\HttpsEndpoint;
 use App\Network\HttpsFetcher;
 use App\Network\PublicTransport;
+use App\Scanning\PublicDatasetBootstrapper;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\PublicScanRunner;
 use App\Scanning\Reservation\ReservationGate;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
+
+afterEach(function (): void {
+    if (DB::getDefaultConnection() === 'public_test') {
+        DB::disconnect('public_test');
+        DB::setDefaultConnection('sqlite');
+        DB::purge('public_test');
+    }
+});
 
 function publicApproval(): array
 {
@@ -24,12 +33,31 @@ function publicApproval(): array
 
 function preparePublicScan(): Scan
 {
-    config()->set(['scanning.dataset' => 'public', 'scanning.reservations_enabled' => true,
-        'public-network.enabled' => true, 'public-network.transport_verified' => true,
-        'public-network.approval' => publicApproval()]);
-    // Construct a NEW isolated public dataset before inserting targets (never relabel data).
-    Schema::drop('scan_dataset');
-    (require base_path('database/migrations/2026_12_02_000006_create_scan_dataset_table.php'))->up();
+    config()->set([
+        'scanning.dataset' => 'public',
+        'scanning.reservations_enabled' => true,
+        'public-network.enabled' => true,
+        'public-network.transport_verified' => true,
+        'public-network.approval' => publicApproval(),
+        'database.connections.public_test' => [
+            'driver' => 'sqlite',
+            'url' => '',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+    ]);
+
+    // Explicitly initialize a brand-new isolated in-memory public database BEFORE migrations.
+    DB::purge('public_test');
+    DB::setDefaultConnection('public_test');
+    app(PublicDatasetBootstrapper::class)->initializeInMemoryForTesting('public_test');
+    Artisan::call('migrate', [
+        '--database' => 'public_test',
+        '--force' => true,
+        '--no-interaction' => true,
+    ]);
+
     app()->instance(ReservationGate::class, new ReservationGate(1, 1, 0));
 
     return Scan::factory()->create(['target_id' => Target::factory()->create(['host' => 'one.test', 'is_active' => true]),

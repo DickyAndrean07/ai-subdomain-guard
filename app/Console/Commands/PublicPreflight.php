@@ -7,7 +7,6 @@ namespace App\Console\Commands;
 use App\Scanning\DatasetGuard;
 use App\Scanning\PublicPilotGate;
 use Illuminate\Console\Command;
-use Throwable;
 
 final class PublicPreflight extends Command
 {
@@ -18,10 +17,9 @@ final class PublicPreflight extends Command
     public function handle(PublicPilotGate $gate, DatasetGuard $dataset): int
     {
         $issues = $gate->issues();
-        try {
-            $dataset->assertMode('public');
-        } catch (Throwable) {
-            $issues[] = 'Database publik terpisah belum siap.';
+        $datasetIssue = $dataset->diagnose('public');
+        if ($datasetIssue !== null) {
+            $issues[] = 'Database publik terpisah belum siap: '.$datasetIssue;
         }
         foreach ($issues as $issue) {
             $this->warn($issue);

@@ -25,12 +25,41 @@ Lolos preflight bukan izin tambahan atau bukti lima host telah diperiksa.
 
 ## Pemisahan dataset dan operasi lokal
 
-- Database lama ditandai fixture oleh migrasi additive. Marker tidak dapat
-  diperbarui/dihapus melalui write normal. Mengubah SCANNING_DATASET saja tidak
-  mengubah identitas database.
-- Siapkan database SQLite **baru** untuk publik dengan SCANNING_DATASET=public,
-  DB_DATABASE eksplisit, DB_URL kosong. Jangan memakai database demo fixture
-  atau menyalin findings/observations fixture sebagai evidence publik.
+- Database lama (termasuk yang kosong `targets`/`scans` tetapi sudah pernah
+  dimigrasi atau memiliki `users`) **tidak** dinilai dari jumlah baris.
+  `php artisan migrate` dengan `SCANNING_DATASET=public` pada database yang
+  belum di-bootstrap secara eksplisit akan ditolak (fail-closed).
+- Marker `scan_dataset` dan bukti bootstrap `scan_dataset_bootstrap` tidak dapat
+  disisipi ulang, diperbarui, atau dihapus melalui write normal. Mengubah
+  `SCANNING_DATASET` saja tidak mengubah identitas database.
+- Untuk menyiapkan database SQLite **baru** khusus publik (hanya setelah gate
+  T05 dan izin O-02 terpenuhi), jalankan bootstrap eksplisit **sebelum migrasi**
+  pada path file `.sqlite` baru yang belum ada (bukan `database/database.sqlite`):
+  `php artisan scan:init-public-database <path-baru.sqlite>` (dengan `DB_URL`
+  kosong). Lalu set `DB_CONNECTION=sqlite`, `DB_DATABASE=<path tersebut>`,
+  `DB_URL=`, `SCANNING_DATASET=public`, dan jalankan `php artisan migrate --no-interaction`.
+  `DatasetGuard` memverifikasi kecocokan `scan_dataset`, `scan_dataset_bootstrap`
+  (`provenance=explicit_fresh_public`), dan hash path kanonis file SQLite dari
+  `PRAGMA database_list`; menyalin file ke path lain atau ke `database.sqlite`
+  akan ditolak.
+- **Jalur koreksi non-destruktif bila migrasi lama `2026_12_02_000006` sudah
+  pernah terlanjur berjalan:**
+  1. Jangan diam-diam mengubah marker, mematikan trigger, atau menghapus data.
+  2. Jika suatu database lama terlanjur memiliki `scan_dataset.mode=public`
+     tanpa bootstrap pra-migrasi, `DatasetGuard` langsung menolak mode publik
+     bahkan sebelum migrasi tambahan dijalankan; migrasi additive
+     `2026_12_03_000001_create_scan_dataset_bootstrap_table` mencatat
+     `provenance=ambiguous_existing` tanpa mengubah `scan_dataset` atau data
+     lainnya sehingga database tersebut terkarantina (ditolak untuk `public`
+     maupun `fixture`).
+  3. Buat backup konsisten dengan SQLite backup API, audit isi tabel
+     (`users`, `targets`, `scans`, `observations`, `findings`, `migrations`),
+     lalu untuk kebutuhan publik buat file SQLite **baru** lewat
+     `scan:init-public-database <path-baru.sqlite>`. Jika database terkarantina
+     tersebut sebenarnya database demo/fixture lama, pulihkan pada jalur
+     terpisah dari backup pra-migrasi yang sudah diverifikasi lalu jalankan
+     migrasi dengan `SCANNING_DATASET=fixture`; simpan arsip backup lama untuk
+     jejak audit.
 - Backup konsisten dengan SQLite backup API, periksa integrity/FK dan ID/count,
   lalu rehearsal migrasi pada salinan sebelum menerapkan ke database pengguna.
   Migrasi sesi ini hanya dijalankan oleh tes pada database terisolasi.

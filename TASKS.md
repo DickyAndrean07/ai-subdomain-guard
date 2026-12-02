@@ -169,6 +169,25 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 #### T05-publik | BLOCKED | Gate keamanan transport publik
 
+**Perbaikan gate identitas dataset — 2026-12-03 01:13 +07:00 (WIB)**
+
+- Status: tetap `BLOCKED` (isolasi egress OS dan O-02 belum selesai; `enabled=false`, `transport_verified=false`, `approval=null` dipertahankan).
+- Branch / source sebelum commit: `codex/unblock-t05-public-policy` di atas `736b152`.
+- Perbaikan fail-closed:
+  - Menghapus heuristik jumlah baris `targets`/`scans` pada `database/migrations/2026_12_02_000006_create_scan_dataset_table.php`. Migrasi biasa menolak `SCANNING_DATASET=public` pada database yang belum di-bootstrap secara eksplisit sebelum migrasi.
+  - Menambah `App\Scanning\PublicDatasetBootstrapper` dan command offline `php artisan scan:init-public-database {path}` untuk inisialisasi eksklusif file SQLite baru (`fopen(..., 'xb')`, menolak file yang sudah ada, menolak `database/database.sqlite`, menolak `DB_URL`, verifikasi `sqlite_master` kosong, mencatat `scan_dataset` + `scan_dataset_bootstrap` immutable dengan `provenance=explicit_fresh_public` dan `database_path_hash` kanonis).
+  - Menambah migrasi additive `database/migrations/2026_12_03_000001_create_scan_dataset_bootstrap_table.php` untuk database yang sudah terlanjur menjalankan `2026_12_02_000006`: `fixture` mendapat `provenance=fixture_migration`; `public` tanpa bootstrap dikarantina sebagai `provenance=ambiguous_existing` tanpa mengubah `scan_dataset` atau data lain.
+  - Memperketat `App\Scanning\DatasetGuard` (`diagnose`/`assertMode`) dan `PublicPreflight` agar memverifikasi `scan_dataset`, `scan_dataset_bootstrap` (`explicit_fresh_public`), `DB_URL` kosong, serta hash path aktual dari `PRAGMA database_list` (menolak salinan file ke path lain atau ke `database/database.sqlite`); memperbarui `PublicPilotGate` mengecek driver koneksi aktif.
+  - Memperbarui `tests/Feature/PublicRequestGateTest.php` memakai bootstrap in-memory testing pra-migrasi pada koneksi terisolasi; mendokumentasikan jalur koreksi non-destruktif di `docs/PILOT-HANDOFF.md` dan `README.md`.
+- Bukti perintah & exit code:
+  - RED: `php artisan test --compact tests/Feature/DatasetIdentityGateTest.php` (exit 1; 5 tes gagal, membuktikan database lama kosong terlabel `public` pada kode sebelumnya).
+  - Fokus GREEN: `php artisan test --compact tests/Feature/DatasetIdentityGateTest.php tests/Feature/PublicNetworkGateTest.php tests/Feature/PublicRequestGateTest.php` (exit 0; **34/34 lulus, 117 assertion**).
+  - `php vendor/bin/pint --test` (exit 0, passed).
+  - `php vendor/bin/phpstan analyse --memory-limit=512M --no-progress` (exit 0, **0 errors**).
+  - Suite penuh: `php artisan test --compact` (exit 1; **357/359 lulus, 1.322 assertion**; 2 gagal di `ReportTest` semata karena binary eksternal `pdfinfo` tidak ditemukan pada `PATH` PowerShell sesi ini — `ReportTest`/template PDF tidak diubah dan PATH global tidak dimodifikasi).
+  - Offline CLI: `php artisan scan:public-preflight` (exit 1 sesuai harapan); `php artisan migrate:status` mengonfirmasi migrasi `000006`/`000007`/`000001` masih `Pending` pada database demo (database demo & backup tidak disentuh); `git diff --check` (exit 0).
+- Sisa risiko: (1) isolasi egress OS dan izin O-02 tetap terbuka (`T05-publik` tetap `BLOCKED`); (2) 2 tes `ReportTest` yang memanggil `pdfinfo` perlu dijalankan di shell yang menyediakan binary `pdfinfo` pada `PATH`; (3) database SQLite yang dimodifikasi paksa lewat `PRAGMA writable_schema`/eksternal di luar aplikasi tetap di luar ancaman normal write trigger SQLite; (4) `database_path_hash` mengikat file publik ke path kanonis saat bootstrap (memindahkan file publik yang sah memerlukan bootstrap baru atau migrasi terkontrol, disengaja agar salinan file tidak dapat menggantikan database lain).
+
 **Bukti terbaru — sesi 2–3 Desember 2026 WIB**
 
 - Status: BLOCKED -> IN_PROGRESS -> BLOCKED. Implementasi dan gate CLI lokal lulus; acceptance isolasi jaringan tingkat OS belum terbukti. Tidak menandai DONE dengan mengurangi acceptance.

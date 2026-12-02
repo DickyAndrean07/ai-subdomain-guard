@@ -14,7 +14,9 @@ final class PublicPilotGate
     public function issues(): array
     {
         $issues = [];
-        if (! app()->environment('local', 'testing') || config('database.default') !== 'sqlite'
+        $defaultConnection = (string) config('database.default');
+        if (! app()->environment('local', 'testing')
+            || config("database.connections.{$defaultConnection}.driver") !== 'sqlite'
             || config('scanning.reservations_enabled') !== true) {
             $issues[] = 'Runtime lokal SQLite dan reservasi wajib aktif.';
         }
