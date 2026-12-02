@@ -4,17 +4,69 @@ use App\Models\Scan;
 use App\Models\Target;
 use App\Models\User;
 use App\Scanning\DatasetGuard;
+use App\Scanning\PrivatePathGuard;
 use App\Scanning\PublicDatasetBootstrapper;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\Process\Process;
 
-function makeTempSqlitePath(string $prefix): string
+function makeTempSqlitePath(string $prefix, bool $privateAcl = false): string
 {
     $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'guard-dataset-'.bin2hex(random_bytes(6));
-    mkdir($dir, 0777, true);
+    mkdir($dir, 0700, true);
+
+    if ($privateAcl) {
+        restrictTempPathToCurrentUser($dir);
+    }
 
     return $dir.DIRECTORY_SEPARATOR.$prefix.'.sqlite';
+}
+
+function restrictTempPathToCurrentUser(string $path): void
+{
+    if (PHP_OS_FAMILY !== 'Windows') {
+        chmod($path, 0700);
+
+        return;
+    }
+
+    $script = <<<'PS1'
+$ErrorActionPreference = 'Stop'
+$p = $env:GUARD_TEST_ACL_PATH
+$me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+& icacls.exe $p /inheritance:r /grant:r "*$($me):(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+PS1;
+
+    $process = new Process(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', $script], null, [
+        'GUARD_TEST_ACL_PATH' => $path,
+    ], null, 10.0);
+    $process->mustRun();
+}
+
+function grantUsersReadOnTempPath(string $path): void
+{
+    if (PHP_OS_FAMILY !== 'Windows') {
+        chmod($path, 0644);
+
+        return;
+    }
+
+    $flag = is_dir($path) ? '(OI)(CI)RX' : 'R';
+    $script = <<<'PS1'
+$ErrorActionPreference = 'Stop'
+$p = $env:GUARD_TEST_ACL_PATH
+$f = $env:GUARD_TEST_ACL_FLAG
+& icacls.exe $p /grant "*S-1-5-32-545:$f" | Out-Null
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+PS1;
+
+    $process = new Process(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', $script], null, [
+        'GUARD_TEST_ACL_PATH' => $path,
+        'GUARD_TEST_ACL_FLAG' => $flag,
+    ], null, 10.0);
+    $process->mustRun();
 }
 
 function cleanupTempSqlitePath(string $path): void
@@ -26,6 +78,11 @@ function cleanupTempSqlitePath(string $path): void
     }
     $dir = dirname($path);
     if (is_dir($dir) && str_starts_with(basename($dir), 'guard-dataset-')) {
+        foreach (glob($dir.DIRECTORY_SEPARATOR.'*') ?: [] as $extra) {
+            if (is_file($extra)) {
+                @unlink($extra);
+            }
+        }
         @rmdir($dir);
     }
 }
@@ -205,9 +262,9 @@ test('previously migrated database stamped public without explicit bootstrap is 
     }
 });
 
-test('brand new public sqlite database explicitly bootstrapped before migration passes public dataset guard and blocks mutation', function () {
-    $path = makeTempSqlitePath('fresh-public');
-    $copiedPath = makeTempSqlitePath('copied-public');
+test('brand new public sqlite database in a private directory passes guard and rejects copy or loosened acl', function () {
+    $path = makeTempSqlitePath('fresh-public', privateAcl: true);
+    $copiedPath = makeTempSqlitePath('copied-public', privateAcl: true);
 
     try {
         $this->artisan('scan:init-public-database', ['path' => $path])->assertSuccessful();
@@ -244,6 +301,12 @@ test('brand new public sqlite database explicitly bootstrapped before migration 
 
             // Copying the bootstrapped public DB to a different path must fail path verification.
             copy($path, $copiedPath);
+
+            // Loosening file ACL after bootstrap must fail-closed at runtime.
+            config()->set('scanning.dataset', 'public');
+            grantUsersReadOnTempPath($path);
+            expect(fn () => app(DatasetGuard::class)->assertMode('public'))
+                ->toThrow(DomainException::class);
         });
 
         withIsolatedSqliteConnection($copiedPath, function (): void {
@@ -257,8 +320,10 @@ test('brand new public sqlite database explicitly bootstrapped before migration 
     }
 });
 
-test('public bootstrapper rejects existing files, default database path, and non-sqlite paths before opening', function () {
-    $existingPath = makeTempSqlitePath('already-exists');
+test('public bootstrapper rejects existing files, default database path, web root, permissive directories, and unverifiable acl', function () {
+    $existingPath = makeTempSqlitePath('already-exists', privateAcl: true);
+    $permissivePath = makeTempSqlitePath('permissive-dir', privateAcl: true);
+    grantUsersReadOnTempPath(dirname($permissivePath));
     touch($existingPath);
 
     try {
@@ -271,14 +336,98 @@ test('public bootstrapper rejects existing files, default database path, and non
         expect(fn () => app(PublicDatasetBootstrapper::class)->initializePublicFile(':memory:'))
             ->toThrow(DomainException::class);
 
+        // Web root path must be rejected before creating any file.
+        $webRootPath = public_path('forbidden-public-dataset.sqlite');
+        try {
+            expect(fn () => app(PublicDatasetBootstrapper::class)->initializePublicFile($webRootPath))
+                ->toThrow(DomainException::class);
+            expect(file_exists($webRootPath))->toBeFalse();
+        } finally {
+            if (is_file($webRootPath)) {
+                @unlink($webRootPath);
+            }
+        }
+
+        // Permissive directory readable by other users (BUILTIN\Users) must be rejected before creating any file.
+        expect(fn () => app(PublicDatasetBootstrapper::class)->initializePublicFile($permissivePath))
+            ->toThrow(DomainException::class);
+        expect(file_exists($permissivePath))->toBeFalse();
+
+        // Unverifiable ACL inspector must fail-closed without creating any file.
+        $privatePath = makeTempSqlitePath('unverifiable-acl', privateAcl: true);
+        try {
+            $unverifiableGuard = new PrivatePathGuard(static function (): array {
+                throw new RuntimeException('synthetic acl inspector failure');
+            });
+            $bootstrapper = new PublicDatasetBootstrapper($unverifiableGuard);
+            expect(fn () => $bootstrapper->initializePublicFile($privatePath))
+                ->toThrow(DomainException::class);
+            expect(file_exists($privatePath))->toBeFalse();
+        } finally {
+            cleanupTempSqlitePath($privatePath);
+        }
+
         $this->artisan('scan:init-public-database', ['path' => $existingPath])->assertFailed();
     } finally {
         cleanupTempSqlitePath($existingPath);
+        cleanupTempSqlitePath($permissivePath);
+    }
+});
+
+test('bootstrapper fails closed without deleting replacement file if path is swapped between fopen and PDO open', function () {
+    $sqliteSwapPath = makeTempSqlitePath('swap-sqlite', privateAcl: true);
+    $rawSwapPath = makeTempSqlitePath('swap-raw', privateAcl: true);
+
+    try {
+        // Case 1: Path replaced with a synthetic populated SQLite file before PDO opens.
+        $sqliteSwapBootstrapper = new PublicDatasetBootstrapper(
+            new PrivatePathGuard,
+            static function (string $filePath): PDO {
+                $replacement = new PDO('sqlite:'.$filePath, null, null, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                ]);
+                $replacement->exec('CREATE TABLE sentinel (val TEXT NOT NULL)');
+                $replacement->exec("INSERT INTO sentinel (val) VALUES ('DO_NOT_DELETE_REPLACEMENT_SQLITE')");
+
+                return $replacement;
+            },
+        );
+
+        expect(fn () => $sqliteSwapBootstrapper->initializePublicFile($sqliteSwapPath))
+            ->toThrow(DomainException::class, 'Tidak ada file yang dihapus otomatis');
+
+        // Replacement file MUST still exist and preserve its sentinel content intact.
+        expect(is_file($sqliteSwapPath))->toBeTrue();
+        $verifyPdo = new PDO('sqlite:'.$sqliteSwapPath);
+        $sentinel = $verifyPdo->query('SELECT val FROM sentinel')->fetchColumn();
+        $verifyPdo = null;
+        expect($sentinel)->toBe('DO_NOT_DELETE_REPLACEMENT_SQLITE');
+
+        // Case 2: Path replaced with a synthetic non-SQLite file causing PDO query error.
+        $rawSwapBootstrapper = new PublicDatasetBootstrapper(
+            new PrivatePathGuard,
+            static function (string $filePath): PDO {
+                file_put_contents($filePath, 'SENTINEL_REPLACEMENT_BYTES_DO_NOT_UNLINK');
+
+                return new PDO('sqlite:'.$filePath, null, null, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                ]);
+            },
+        );
+
+        expect(fn () => $rawSwapBootstrapper->initializePublicFile($rawSwapPath))
+            ->toThrow(DomainException::class, 'Tidak ada file yang dihapus otomatis');
+
+        expect(is_file($rawSwapPath))->toBeTrue()
+            ->and(file_get_contents($rawSwapPath))->toBe('SENTINEL_REPLACEMENT_BYTES_DO_NOT_UNLINK');
+    } finally {
+        cleanupTempSqlitePath($sqliteSwapPath);
+        cleanupTempSqlitePath($rawSwapPath);
     }
 });
 
 test('public init command refuses DB_URL override and preflight reports exact dataset issue offline', function () {
-    $path = makeTempSqlitePath('preflight-check');
+    $path = makeTempSqlitePath('preflight-check', privateAcl: true);
 
     try {
         config()->set('database.connections.sqlite.url', 'sqlite:///override.sqlite');

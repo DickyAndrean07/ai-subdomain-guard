@@ -22,10 +22,14 @@ ini pada database lama, backup dan rehearsal migrasi pada salinan dahulu.
 Database lama (termasuk yang belum memiliki baris `targets`/`scans`) wajib
 dimigrasi dengan `SCANNING_DATASET=fixture`; migrasi dengan
 `SCANNING_DATASET=public` tanpa inisialisasi pra-migrasi melalui
-`php artisan scan:init-public-database <path-baru.sqlite>` akan ditolak.
-Database yang sudah terlanjur berstatus `public` tanpa bukti bootstrap
-dikarantina sebagai `ambiguous_existing` tanpa mengubah marker/data (lihat jalur
-koreksi non-destruktif pada [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md)).
+`php artisan scan:init-public-database <path-baru.sqlite>` pada direktori privat
+khusus operator (di luar `public/`, bukan UNC/symlink, ACL hanya operator +
+`SYSTEM`/`Administrators`) akan ditolak. Bila bootstrap gagal sesudah pembuatan
+file, tidak ada penghapusan otomatis; periksa artefak secara manual pada path
+yang dilaporkan. Database yang sudah terlanjur berstatus `public` tanpa bukti
+bootstrap dikarantina sebagai `ambiguous_existing` tanpa mengubah marker/data
+(lihat jalur koreksi non-destruktif dan batas ACL Windows pada
+[docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md)).
 Sesi implementasi ini tidak menerapkan migrasi ke database demo.
 
 ## Fixture, worker, dan scheduler

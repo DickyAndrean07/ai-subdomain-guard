@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scanning;
 
+use Closure;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -11,6 +12,24 @@ use Throwable;
 
 final class PublicDatasetBootstrapper
 {
+    private PrivatePathGuard $privacyGuard;
+
+    /** @var Closure(string): PDO */
+    private Closure $openPdo;
+
+    /**
+     * @param  (Closure(string): PDO)|null  $openPdo
+     */
+    public function __construct(
+        ?PrivatePathGuard $privacyGuard = null,
+        ?Closure $openPdo = null,
+    ) {
+        $this->privacyGuard = $privacyGuard ?? new PrivatePathGuard;
+        $this->openPdo = $openPdo ?? static fn (string $filePath): PDO => new PDO('sqlite:'.$filePath, null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+    }
+
     /**
      * Explicitly bootstrap a brand-new SQLite file for the public dataset BEFORE any Laravel migrations run.
      *
@@ -21,6 +40,10 @@ final class PublicDatasetBootstrapper
         $trimmed = trim($path);
         if ($trimmed === '' || $trimmed === ':memory:' || str_contains($trimmed, "\0")) {
             throw new DomainException('Path database SQLite publik harus berupa file baru yang eksplisit.');
+        }
+
+        if (str_starts_with($trimmed, '\\\\') || str_starts_with($trimmed, '//')) {
+            throw new DomainException('Path jaringan/UNC dilarang untuk database publik.');
         }
 
         $filename = basename($trimmed);
@@ -34,6 +57,9 @@ final class PublicDatasetBootstrapper
             throw new DomainException('Direktori tujuan database publik tidak ditemukan atau tidak dapat ditulis.');
         }
 
+        // Enforce private directory location & ACL BEFORE creating any file on disk.
+        $this->privacyGuard->assertPrivateParentDirectory($parentDir);
+
         $targetPath = $realParent.DIRECTORY_SEPARATOR.$filename;
         $canonicalTarget = DatasetGuard::normalizePathString($targetPath);
 
@@ -45,7 +71,7 @@ final class PublicDatasetBootstrapper
             throw new DomainException('File database sudah ada. Dataset publik wajib menggunakan file SQLite baru sebelum migrasi.');
         }
 
-        // Atomic exclusive file creation (O_CREAT | O_EXCL) prevents TOCTOU against an existing file.
+        // Atomic exclusive file creation (O_CREAT | O_EXCL) prevents overwriting an existing file at creation time.
         $handle = @fopen($targetPath, 'xb');
         if ($handle === false) {
             throw new DomainException('Gagal membuat file SQLite baru secara eksklusif; pastikan path belum ada.');
@@ -54,13 +80,17 @@ final class PublicDatasetBootstrapper
 
         $pdo = null;
         try {
+            clearstatcache(true, $targetPath);
+
+            // Re-verify effective file + parent ACL (including symlink check) before initializing schema.
+            $this->privacyGuard->assertPrivateFile($targetPath);
+
             $canonicalExisting = DatasetGuard::canonicalExistingPath($targetPath);
             $pathHash = DatasetGuard::hashCanonicalPath($canonicalExisting);
             $initializedAt = gmdate('Y-m-d\TH:i:s\Z');
 
-            $pdo = new PDO('sqlite:'.$targetPath, null, null, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ]);
+            $pdo = ($this->openPdo)($targetPath);
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $pdo->exec('PRAGMA foreign_keys = ON');
 
             $countStmt = $pdo->query("SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'");
@@ -88,13 +118,13 @@ final class PublicDatasetBootstrapper
             ];
         } catch (Throwable $exception) {
             $pdo = null;
-            if (is_file($targetPath)) {
-                @unlink($targetPath);
-            }
-            if ($exception instanceof DomainException) {
-                throw $exception;
-            }
-            throw new DomainException('Gagal menginisialisasi database publik baru: '.$exception->getMessage(), previous: $exception);
+
+            // Fail-closed WITHOUT automatic unlink(): cannot prove file identity was not swapped between fopen and PDO.
+            throw new DomainException(
+                'Gagal menginisialisasi database publik baru: '.$exception->getMessage()
+                .' Tidak ada file yang dihapus otomatis; periksa artefak secara manual di: '.$targetPath,
+                previous: $exception,
+            );
         }
     }
 

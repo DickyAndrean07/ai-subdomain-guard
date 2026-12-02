@@ -18,6 +18,13 @@ final class DatasetGuard
 
     public const PROVENANCE_AMBIGUOUS_EXISTING = 'ambiguous_existing';
 
+    private PrivatePathGuard $privacyGuard;
+
+    public function __construct(?PrivatePathGuard $privacyGuard = null)
+    {
+        $this->privacyGuard = $privacyGuard ?? new PrivatePathGuard;
+    }
+
     public function assertMode(string $mode, ?string $connection = null): void
     {
         $issue = $this->diagnose($mode, $connection);
@@ -111,6 +118,16 @@ final class DatasetGuard
                 return 'Database default fixture (database/database.sqlite) dilarang dipakai sebagai dataset publik.';
             }
             $expectedHash = self::hashCanonicalPath($actualPath);
+            if (! hash_equals($bootstrap->database_path_hash, $expectedHash)) {
+                return 'Path file SQLite aktif tidak cocok dengan path saat bootstrap publik eksplisit.';
+            }
+            try {
+                $this->privacyGuard->assertPrivateFile($actualPath);
+            } catch (DomainException $exception) {
+                return $exception->getMessage();
+            }
+
+            return null;
         }
 
         if (! hash_equals($bootstrap->database_path_hash, $expectedHash)) {

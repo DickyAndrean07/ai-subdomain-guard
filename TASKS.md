@@ -169,6 +169,24 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 #### T05-publik | BLOCKED | Gate keamanan transport publik
 
+**Tindak lanjut review 1b5f990 (hapus cleanup `@unlink` & privasi ACL Windows) — 2026-12-03 02:15 +07:00 (WIB)**
+
+- Status: tetap `BLOCKED` (isolasi egress tingkat OS dan izin `O-02` belum selesai; `enabled=false`, `transport_verified=false`, `approval=null` dipertahankan).
+- Verifikasi lanjutan pada commit `1b5f99059d561ff31e444c3725ee9bd29c61ccfc` (sebelum perbaikan di bawah):
+  - Setelah Poppler (`oschwartz10612.Poppler` v26.09.0-0, `pdfinfo version 26.09.0`) tersedia atas izin Dicky, agent melaporkan pada `1b5f990`: `2/2 ReportTest` lulus (`16 assertion`, exit `0`) dan full suite `359/359` lulus (`1.324 assertion`, exit `0`).
+- Perbaikan pada commit sesudah `1b5f990`:
+  - **Hapus cleanup `@unlink` buta (`PublicDatasetBootstrapper.php`):** menghapus `@unlink($targetPath)` pada blok `catch`. Saat gagal sesudah `fopen('xb')`, proses fail-closed dan melaporkan path artefak yang wajib diperiksa manual tanpa menghapus file secara diam-diam. Diuji secara deterministik untuk dua skenario path diganti antara `fopen('xb')` dan pembukaan `PDO` (SQLite sentinel & file biner mentah sentinel di direktori tes terisolasi); kedua file pengganti tetap utuh dan tidak dihapus.
+  - **Privasi lokasi & verifikasi ACL Windows (`PrivatePathGuard.php`, `PublicDatasetBootstrapper.php`, `DatasetGuard.php`):** menolak path di web root (`public/`), `database/database.sqlite`, path jaringan/UNC, symlink, direktori/file yang memiliki aturan `Allow` untuk SID selain pengguna operator saat ini, `NT AUTHORITY\SYSTEM` (`S-1-5-18`), atau `BUILTIN\Administrators` (`S-1-5-32-544`), serta fail-closed bila ACL tidak dapat diverifikasi dengan yakin. Pemeriksaan Windows memakai `powershell.exe` + `Get-Acl -LiteralPath` (path lewat env var tanpa interpolasi shell, timeout 5 detik, berbasis SID kanonis) dan ditegakkan saat bootstrap maupun saat runtime `DatasetGuard::diagnose('public')`.
+  - Diuji pada direktori/file tes terisolasi: menolak web root `public/`, direktori permisif (`BUILTIN\Users`), ACL yang tidak dapat diverifikasi, dan pelonggaran ACL pasca-bootstrap; menerima direktori privat terisolasi khusus operator.
+- Bukti perintah & exit code pascaperbaikan (berbeda dari run `1b5f990` di atas):
+  - RED: `php artisan test --compact tests/Feature/DatasetIdentityGateTest.php` (exit `1`; 2 gagal + 1 error sebelum perbaikan, membuktikan web root dan ACL longgar belum ditolak pada `1b5f990`).
+  - Fokus GREEN: `php artisan test --compact tests/Feature/DatasetIdentityGateTest.php tests/Feature/PublicNetworkGateTest.php tests/Feature/PublicRequestGateTest.php` (exit `0`; **35/35 lulus, 132 assertion**).
+  - Full suite GREEN (dengan `pdfinfo version 26.09.0`): `php artisan test --compact` (exit `0`; **360/360 lulus, 1.339 assertion**, `99,08s`).
+  - `php vendor/bin/pint --test` (exit `0`, passed).
+  - `php vendor/bin/phpstan analyse --memory-limit=512M --no-progress` (exit `0`, **0 errors**).
+  - `git diff --check` (exit `0`). Database demo, backup, `.env`, dan konfigurasi publik tidak diubah.
+- Keterbatasan pemeriksaan ACL Windows: (1) `SYSTEM` dan `Administrators` tetap diizinkan sebagai standar OS, sehingga akun administrator lain di laptop yang sama tetap dapat membaca file; (2) jendela TOCTOU tetap mungkin bila proses eksternal mengubah ACL sesudah verifikasi; (3) pemeriksaan bergantung pada `powershell.exe` (`Get-Acl`, timeout 5 detik) dan akan fail-closed bila diblokir/gagal; (4) pemeriksaan mencakup file dan direktori induk langsung, bukan audit menyeluruh direktori leluhur, junction/mount, shadow copy (VSS), atau ACL individual file pendamping `-wal`/`-shm`/`-journal`.
+
 **Perbaikan gate identitas dataset — 2026-12-03 01:13 +07:00 (WIB)**
 
 - Status: tetap `BLOCKED` (isolasi egress OS dan O-02 belum selesai; `enabled=false`, `transport_verified=false`, `approval=null` dipertahankan).

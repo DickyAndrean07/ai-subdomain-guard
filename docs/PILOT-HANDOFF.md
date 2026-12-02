@@ -33,15 +33,34 @@ Lolos preflight bukan izin tambahan atau bukti lima host telah diperiksa.
   disisipi ulang, diperbarui, atau dihapus melalui write normal. Mengubah
   `SCANNING_DATASET` saja tidak mengubah identitas database.
 - Untuk menyiapkan database SQLite **baru** khusus publik (hanya setelah gate
-  T05 dan izin O-02 terpenuhi), jalankan bootstrap eksplisit **sebelum migrasi**
-  pada path file `.sqlite` baru yang belum ada (bukan `database/database.sqlite`):
+  T05 dan izin O-02 terpenuhi), siapkan terlebih dahulu **direktori privat**
+  khusus operator (di luar `public/`, bukan path jaringan/UNC, bukan symlink,
+  dan hanya mengizinkan SID pengguna operator saat ini, `NT AUTHORITY\SYSTEM`,
+  serta `BUILTIN\Administrators` — tanpa `BUILTIN\Users`, `Authenticated Users`,
+  `Everyone`, atau akun lain), lalu jalankan bootstrap eksplisit **sebelum
+  migrasi** pada path file `.sqlite` baru yang belum ada (bukan
+  `database/database.sqlite`):
   `php artisan scan:init-public-database <path-baru.sqlite>` (dengan `DB_URL`
   kosong). Lalu set `DB_CONNECTION=sqlite`, `DB_DATABASE=<path tersebut>`,
   `DB_URL=`, `SCANNING_DATASET=public`, dan jalankan `php artisan migrate --no-interaction`.
   `DatasetGuard` memverifikasi kecocokan `scan_dataset`, `scan_dataset_bootstrap`
-  (`provenance=explicit_fresh_public`), dan hash path kanonis file SQLite dari
-  `PRAGMA database_list`; menyalin file ke path lain atau ke `database.sqlite`
-  akan ditolak.
+  (`provenance=explicit_fresh_public`), hash path kanonis file SQLite dari
+  `PRAGMA database_list`, serta privasi ACL direktori induk dan file secara
+  fail-closed; menyalin file ke path lain, menempatkan di web root, atau
+  melonggarkan ACL akan ditolak.
+- **Gagal bootstrap tidak menghapus file secara otomatis:** jika terjadi
+  kegagalan sesudah file dibuat eksklusif (`fopen('xb')`), proses fail-closed
+  dan melaporkan path artefak yang wajib diperiksa manual oleh operator; tidak
+  ada `@unlink` otomatis agar file pengganti tidak pernah terhapus diam-diam.
+- **Keterbatasan pemeriksaan ACL Windows:** (1) `NT AUTHORITY\SYSTEM` dan
+  `BUILTIN\Administrators` tetap diizinkan sebagai standar OS, sehingga akun
+  administrator lain pada mesin yang sama tetap dapat mengakses file; (2) ada
+  celah TOCTOU bila ACL diubah proses eksternal sesudah verifikasi; (3)
+  pemeriksaan bergantung pada `powershell.exe` (`Get-Acl` + `.NET
+  SecurityIdentifier`, timeout 5 detik) dan akan fail-closed bila diblokir atau
+  gagal; (4) pemeriksaan mencakup file dan direktori induk langsung, bukan audit
+  menyeluruh direktori leluhur, mount/junction, VSS/shadow copy, atau ACL
+  individual file pendamping `-wal`/`-shm`/`-journal`.
 - **Jalur koreksi non-destruktif bila migrasi lama `2026_12_02_000006` sudah
   pernah terlanjur berjalan:**
   1. Jangan diam-diam mengubah marker, mematikan trigger, atau menghapus data.
