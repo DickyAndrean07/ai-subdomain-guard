@@ -28,7 +28,7 @@
         @empty<span>Belum ada scan yang dimulai hari ini.</span>@endforelse</div>
     </section>
     <section class="tile queue">
-        <div class="tile-head"><h2>Perlu ditinjau</h2><span class="number">{{ $reviewCount }}</span></div>
+        <div class="tile-head"><h2>Perlu ditinjau</h2><span @class(['number', 'has-findings' => $reviewCount > 0])>{{ $reviewCount }}</span></div>
         @forelse ($findings as $finding)
             <article class="entry"><div><strong>{{ $finding->target->host }}</strong>
                 <p>{{ Str::limit($finding->latestOccurrence?->evidence_snippet ?: $finding->category, 160) }}</p>
@@ -51,7 +51,9 @@
                     default => 'Belum dapat disimpulkan',
                 };
             @endphp
-            <a class="host" href="{{ route('targets.show', $target) }}"><small>{{ $target->is_active ? 'Aktif' : 'Nonaktif' }}</small><strong>{{ $target->host }}</strong>
+            <a class="host" href="{{ route('targets.show', $target) }}">
+                <x-target-state :active="$target->is_active" />
+                <strong>{{ $target->host }}</strong>
                 @if ($target->label)<span>{{ $target->label }}</span>@endif
                 <span>{{ $scan ? ($statuses[$scan->status] ?? $scan->status) : 'Belum dipindai' }}</span>
                 @if ($scan)<span>{{ $assessment }}</span>@if($scan->started_at)<small>{{ $scan->started_at->timezone('Asia/Jakarta')->format('d/m H.i') }} WIB</small>@endif @endif

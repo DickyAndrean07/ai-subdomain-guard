@@ -10,7 +10,7 @@
             <ul class="registry">
                 @foreach ($targets as $target)
                     <li><a href="{{ route('targets.show', $target) }}">
-                        <span class="registry-meta">{{ $target->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                        <x-target-state :active="$target->is_active" />
                         <strong>{{ $target->host }}</strong>
                         @if ($target->label)<span>{{ $target->label }}</span>@endif
                         <span class="registry-link">Detail target →</span>

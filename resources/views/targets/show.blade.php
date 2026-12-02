@@ -7,7 +7,7 @@
         @error('version') <p role="alert">{{ $message }}</p> @enderror
         @error('scan') <p role="alert">{{ $message }}</p> @enderror
         <dl class="space-y-4">
-            <div><dt>Status</dt><dd>{{ $target->is_active ? 'Aktif' : 'Nonaktif' }}</dd></div>
+            <div><dt>Status target</dt><dd><x-target-state :active="$target->is_active" /></dd></div>
             <div><dt>Nama</dt><dd>{{ $target->label ?: '-' }}</dd></div>
             <div><dt>Catatan scope dan persetujuan</dt><dd class="whitespace-pre-wrap">{{ $target->scope_notes ?: '-' }}</dd></div>
         </dl>

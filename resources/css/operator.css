@@ -6,7 +6,8 @@
 .guard-brand svg {width:23px}
 .guard-nav {display:flex;gap:2px;border-radius:30px;background:#fafaf7;padding:4px;border:1px solid #d8dbd4}
 .guard-nav a {padding:7px clamp(12px,1.7vw,29px);border-radius:30px;font-size:.88rem}
-.guard-nav a[aria-current],.guard-nav a:hover {background:#212421;color:#fafbf4}
+.guard-nav a:hover,.guard-nav a:focus-visible {background:#e2ebdd;color:#212421}
+.guard-nav a[aria-current] {background:#212421;color:#fafbf4}
 .guard-account {justify-self:end;position:relative;z-index:5}
 .guard-account summary {list-style:none;cursor:pointer;border-radius:50%;background:#d4e898;padding:10px;font-weight:650;min-width:42px;text-align:center}
 .guard-account>div {position:absolute;right:0;top:110%;display:grid;gap:12px;min-width:180px;background:#fafaf7;padding:16px;border:1px solid #ccc;border-radius:14px;box-shadow:0 8px 24px #0002}
@@ -38,7 +39,8 @@
 .queue {grid-column:span 6}.target-map {grid-column:span 8}.stream {grid-column:span 4}
 .tile-head,.entry,.target-body {display:flex;justify-content:space-between;align-items:center;gap:16px}
 .tile-head {margin-bottom:20px}
-.number {border-radius:30px;padding:8px 14px;background:#334129;color:#dcf6a9;font-size:1.4rem}
+.number {border-radius:30px;padding:8px 14px;background:#303630;color:#dce2da;font-size:1.4rem}
+.number.has-findings {background:#542d34;color:#ffbdc4}
 .jump {color:#d4eca6;white-space:nowrap;font-size:.87rem}
 .jump:hover,.entry a:hover {text-decoration:underline}
 .entry {border-top:1px solid #373d37;padding:13px 0}
@@ -78,10 +80,43 @@
 .section-banner h1,.report-banner h1,.guard-page h1.text-2xl {font-size:clamp(1.8rem,3vw,3.25rem);letter-spacing:-.045em;line-height:1.12}
 .section-banner .action {margin:0}
 .section-banner p,.report-banner p.text-zinc-600 {color:#c6cdbf}
-.section-banner .kicker,.registry-meta {font: .78rem/1.5 ui-monospace,monospace;margin-bottom:6px}
+.section-banner .kicker {font: .78rem/1.5 ui-monospace,monospace;margin-bottom:6px}
 .registry {display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .registry a {height:100%;display:flex;flex-direction:column;gap:7px;padding:20px;border-radius:16px;color:#f3f5ed;background:#252b25}
 .registry strong {font-size:1.05rem;overflow-wrap:anywhere}
-.registry-meta,.registry-link {color:#d1eaa3}
+.registry-link {color:#d1eaa3}
 .registry-link {margin-top:auto;padding-top:14px;font-size:.85rem}
 .registry a:hover {background:#323a31}
+
+.guard-shell .target-state {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 5px;
+    border-radius: 20px;
+    padding: 3px 9px 3px 6px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.target-state svg {width: 15px; height: 15px}
+.target-state.is-active {background: #153f32; color: #8ef2bc}
+.target-state.is-inactive {background: #473816; color: #ffdb77}
+.host .target-state,.registry .target-state {margin-bottom: 6px}
+.guard-page dd .target-state {margin-top: 4px}
+.stream .tile-head svg {color: #9fcbe7}
+.host:focus-visible,.registry a:focus-visible {background: #2e3831}
+.guard-shell :is(.host,.registry a,.action,.guard-nav a,.guard-account summary,button.rounded):active {
+    box-shadow: inset 0 0 0 2px currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .guard-shell :is(.host,.registry a,.action,.guard-nav a,.guard-account summary,button.rounded) {
+        transition: transform 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
+    }
+    @media (hover: hover) {
+        .guard-shell :is(.host,.registry a,.action):hover {transform: translateY(-2px)}
+    }
+    .guard-shell :is(.host,.registry a,.action,.guard-nav a,.guard-account summary,button.rounded):active {
+        transform: scale(.98);
+    }
+}
