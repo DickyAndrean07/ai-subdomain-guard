@@ -59,6 +59,7 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Added: reservasi request fixture berbasis write guard SQLite, lease bertoken, cooldown lintas scan/worker, dan gate sebelum fetch pada alur manual/scheduler. Verifikasi hanya memakai SQLite file sementara dan transport double; mode publik tetap diblokir dan demo M1 adalah simulasi fixture.
 - Added: PRD lengkap yang memisahkan arahan mentor, usulan engineering, pilot berizin, dan batas pengujian.
 - Added: task tracker berdependensi dengan acceptance criteria dan kolom bukti.
 - Added: panduan agent dan roadmap versi yang membedakan rencana dari rilis.

@@ -154,6 +154,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - Langkah berikutnya: persiapan T06 hanya menggunakan fixture; sebelum crawler dapat dijalankan, terapkan dan uji batas laju/konkurensi bersama serta sanitasi Location. Jangan membuka mode publik tanpa bukti transport dan izin terpisah.
 
 #### T05-fixture | DONE | Gate transport fixture lokal
+- Penguatan 2026-12-02: gate reservasi request ditempatkan sebelum `FixtureFetcher::fetch` dalam jalur bersama manual/scheduler. Transaksi singkat memakai UPDATE pada baris write guard sebagai statement database pertama, tanpa transaksi saat network I/O. Release mempertahankan cooldown; token kedaluwarsa tidak dapat renew/release lease pengganti. Kegagalan lock/guard/reservasi menghentikan request. Tidak memakai `BEGIN IMMEDIATE` karena dukungan koneksi Laravel proyek belum dibuktikan.
+- Tes offline `php artisan test --compact tests/Feature/ReservationGateTest.php tests/Feature/FixtureScanJobTest.php tests/Feature/FixtureScanDispatchTest.php tests/Feature/FixtureFindingAnalysisTest.php` exit 0: 27 tes, 145 assertion. Tes reservasi memakai SQLite file sementara dengan dua proses PHP independen, SQLite busy, guard hilang, global/per-host, cooldown, expiry, token stale, serta transport double untuk manual/scheduler, penolakan sebelum fetch, 429, error dan redirect. `vendor\\bin\\pint --test` pada enam file PHP terkait exit 0; `git diff --check` exit 0. Tidak ada DNS publik, request jaringan, atau database demo. Tes loopback/TLS nyata ditunda untuk sesi bersama.
 - Gate ini hanya mencakup endpoint loopback terkonfigurasi, dua identitas tetap, penolakan tujuan lain, batas body/header/timeout dan Location sebagai teks tersanitasi tanpa mengikuti redirect. Ini bukan bukti crawler lengkap, isolasi jaringan seluruh suite, atau keamanan publik.
 - Bukti 2026-12-01: `feature/beranda-dan-crawler` @ `5554d01` ditambah perubahan worktree pada `app/Network/FixtureTransport.php` dan tes fixture. HTTP server dan listener sintetis memakai IPv4 loopback; tidak ada crawl publik yang disengaja. Server tes dihentikan oleh cleanup tes.
 - `php artisan test --compact tests/Feature/FixtureTransportContractTest.php tests/Feature/FixtureTransportIntegrationTest.php tests/Feature/FixtureTransportBindingTest.php` (exit 0): 13 tes, 89 assertion sebelum penambahan kasus batas tepat.
@@ -165,6 +167,7 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 #### T05-publik | BLOCKED | Gate keamanan transport publik
 - Riwayat BLOCKED T05 di atas tetap berlaku. Allowlist host literal, validasi semua DNS IPv4/IPv6, pinning IP dengan Host/SNI dan verifikasi TLS, batas transport, serta bukti isolasi dan SSRF publik belum selesai. Mode publik tetap ditolak; O-02 dan izin spesifik tetap diperlukan sebelum request publik.
+- Penguatan reservasi SQLite untuk alur fixture tidak mengubah status ini. Bukti transport publik dan tes loopback/TLS nyata bersama pengguna masih tertunda; tidak ada request publik dalam verifikasi offline.
 
 ### T06 | DONE | Fetcher dua identitas dan penyimpanan bukti
 - Depends: T03, T05-fixture DONE. Scope T06 hanya fixture; T05-publik tetap BLOCKED dan tidak menjadi izin atau kemampuan crawl publik. Requirement: FR-04, FR-06, U02-U08.
@@ -308,21 +311,21 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - `git diff --check` exit 0. Secret scan hanya menemukan nama property `password` pada komponen settings, bukan nilai secret; tidak ada key/private key/APP_KEY/password value yang masuk diff. Database demo dan host publik tidak digunakan.
   - Keterbatasan: PDF besar di atas renderer cap ditolak sebelum hydration/render; batas renderer masih provisional dan perlu benchmark ulang bila runtime/memori berubah. Mode tetap simulasi fixture, bukan pilot publik.
 
-### T14 | TODO | Pilot sedikitnya lima host publik berizin
-- Depends: T11; O-02 harus ditutup. Requirement: PRD 3, 7, 9.
+### T14 | BLOCKED | Pilot sedikitnya lima host publik berizin
+- Depends: T11, T05-publik; O-02 harus ditutup. Requirement: PRD 3, 7, 9.
 - Sebelum request: catat daftar host literal, izin/metode/jam/laju/bukti, konfigurasi SSRF, redirect policy. Persetujuan konsep bukan izin semua host.
 - Jalankan bounded check sesuai izin; hentikan saat block/rate-limit/di luar scope. Tidak mengikuti link judi.
 - Pisahkan dataset pilot dari fixture. Laporkan tiap hasil/kegagalan tanpa klaim 'bersih'; jangan mengarang temuan positif jika tidak ditemukan.
 - Selesai bila lima host yang disepakati punya bukti run dan review terbatas; jika kurang atau blocked, tulis apa adanya.
-- Bukti: belum ada; menunggu scope pilot.
+- Bukti: belum ada; menunggu T05-publik dan scope pilot O-02. Demo M1 Jumat 4 Desember 2026 adalah simulasi fixture, bukan pemeriksaan lima host publik.
 
-### T15 | TODO | Gate akhir dan serah terima
+### T15 | BLOCKED | Gate akhir dan serah terima
 - Depends: T12, T13, T14. Requirement: PRD 3, 9, O-06.
 - Ulangi regression, demo, PDF; README setup reproducible di laptop, backup/prosedur dan batasan, dependency locks.
 - Jelaskan scope AI/screenshot/Telegram yang belum diterapkan kepada mentor. Catat feedback/penerimaan, bukan menganggap demo sukses berarti disetujui.
 - Evidence privat untuk artikel; buat ringkasan sanitasi sesuai izin. Jangan menetapkan dua judul artikel tanpa diskusi.
 - Selesai bila deliverable dan keterbatasan diterima, bukti tes tersimpan dan kandidat v1.0.0 memenuhi VERSIONS.
-- Bukti: belum ada.
+- Bukti: belum ada; menunggu T14, tidak ditandai selesai.
 
 ## Backlog opsional, bukan janji Jumat
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Network;
 
 use App\Models\Scan;
+use App\Scanning\Reservation\ReservationGate;
 use DOMDocument;
 use Illuminate\Support\Sleep;
 use LogicException;
@@ -13,7 +14,7 @@ use Throwable;
 /** Internal fixture-only evidence collection; triggering and locking belong to T07. */
 final class FixtureObservationRecorder
 {
-    public function __construct(private FixtureFetcher $transport) {}
+    public function __construct(private FixtureFetcher $transport, private ?ReservationGate $gate = null) {}
 
     public function record(Scan $scan): void
     {
@@ -31,7 +32,20 @@ final class FixtureObservationRecorder
         }
 
         $url = $this->transport->url();
+        $gate = $this->gate ?? app(ReservationGate::class);
+        $gated = (bool) config('scanning.reservations_enabled', false);
+        if (! $gated && ! app()->environment('testing')) {
+            throw new LogicException('Reservation gate is unavailable.');
+        }
+        $host = $scan->target->host;
         foreach (['regular_user', 'bot_simulated'] as $index => $identity) {
+            $reservation = null;
+            if ($gated) {
+                $reservation = $gate->reserve($host, $scan->id);
+                if ($reservation === null || ! $gate->owns($reservation)) {
+                    throw new LogicException('Fixture request reservation denied.');
+                }
+            }
             $time = now()->utc();
             $start = hrtime(true);
             try {
@@ -46,6 +60,10 @@ final class FixtureObservationRecorder
                     'location' => null,
                     'content_type' => null,
                 ];
+            } finally {
+                if ($reservation !== null && ! $gate->release($reservation)) {
+                    throw new LogicException('Fixture request reservation release failed.');
+                }
             }
             $title = null;
             $snippet = null;
@@ -90,6 +108,11 @@ final class FixtureObservationRecorder
                 'error_type' => $response['error'],
                 'is_truncated' => $response['truncated'],
             ]);
+            if ($gated && $index === 0 && ($response['error'] !== null || $response['truncated']
+                || $response['location'] !== null || in_array($response['status'], [403, 429], true)
+                || ($response['status'] !== null && $response['status'] >= 300 && $response['status'] < 400))) {
+                break;
+            }
             if ($index === 0 && $delay !== null) {
                 Sleep::for($delay)->seconds();
             }
