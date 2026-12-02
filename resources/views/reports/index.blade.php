@@ -1,6 +1,6 @@
 <x-layouts::app title="Laporan scan">
     <div class="mx-auto max-w-7xl space-y-6 p-6">
-        <div>
+        <div class="report-banner">
             <h1 class="text-2xl font-semibold">Laporan scan</h1>
             <p class="text-sm text-zinc-600">Ringkasan fixture berdasarkan data tersimpan. Ini bukan klaim pemeriksaan publik.</p>
         </div>

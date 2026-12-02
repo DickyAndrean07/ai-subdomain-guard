@@ -1,19 +1,20 @@
 <x-layouts::app title="Target">
     <div class="space-y-6 p-4">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <h1 class="text-2xl font-semibold">Target</h1>
-            <a class="underline" href="{{ route('targets.create') }}">Tambah target</a>
+        <div class="section-banner">
+            <div><p class="kicker">Inventaris · {{ $targets->count() }} target</p><h1>Target</h1></div>
+            <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
         @if ($targets->isEmpty())
             <p>Belum ada target.</p>
         @else
-            <ul class="space-y-3">
+            <ul class="registry">
                 @foreach ($targets as $target)
-                    <li class="rounded border border-zinc-400 p-4">
-                        <a class="underline" href="{{ route('targets.show', $target) }}">{{ $target->host }}</a>
-                        <span> - {{ $target->is_active ? 'Aktif' : 'Nonaktif' }}</span>
-                        @if ($target->label)<p>{{ $target->label }}</p>@endif
-                    </li>
+                    <li><a href="{{ route('targets.show', $target) }}">
+                        <span class="registry-meta">{{ $target->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                        <strong>{{ $target->host }}</strong>
+                        @if ($target->label)<span>{{ $target->label }}</span>@endif
+                        <span class="registry-link">Detail target →</span>
+                    </a></li>
                 @endforeach
             </ul>
         @endif

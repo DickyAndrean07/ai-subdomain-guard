@@ -1,6 +1,6 @@
 <x-layouts::app title="Detail scan">
     <div class="space-y-6 p-4" aria-labelledby="scan-detail-heading">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="section-banner">
             <div>
                 <h1 id="scan-detail-heading" class="text-2xl font-semibold">Detail scan #{{ $scan['id'] }}</h1>
                 <p class="mt-1">Target: {{ $scan['target_host'] }}</p>
