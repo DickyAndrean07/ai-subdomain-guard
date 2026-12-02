@@ -1,6 +1,6 @@
 # Task tracker: AI Subdomain Guard
 
-Diperbarui: 2026-12-02 | Baseline historis: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-03 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
@@ -14,8 +14,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate transport fixture T05-fixture, T06, T07, T08, T09, T10, dan T11 tercatat DONE; T05-publik tetap BLOCKED.
-- Source yang diuji: `078de2d` ditambah perubahan T08-T11 di worktree. Belum ada versi aplikasi dirilis.
+- T01-T04, gate T05-fixture dan T06-T13 tercatat DONE. Implementasi publik tersedia; T05-publik BLOCKED khusus bukti isolasi egress seluruh proses. T14/T15 tetap BLOCKED.
+- Source terbaru yang diuji: `5d789ec` pada `codex/unblock-t05-public-policy`, worktree terpisah dari `feature/beranda-dan-crawler@0a3289b`. Belum ada versi aplikasi dirilis.
 - Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -168,6 +168,32 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 - Batas: IPv6 loopback nyata dan isolasi jaringan tingkat sistem seluruh suite belum dibuktikan; buffer jaringan dapat melebihi body yang disimpan. Batas dua request per scan, jeda dan lock lintas tombol/scheduler belum diimplementasikan atau diuji: implementasi dan verifikasi integrasinya di T07 sebelum crawler dapat dipicu.
 
 #### T05-publik | BLOCKED | Gate keamanan transport publik
+
+**Bukti terbaru — sesi 2–3 Desember 2026 WIB**
+
+- Status: BLOCKED -> IN_PROGRESS -> BLOCKED. Implementasi dan gate CLI lokal lulus; acceptance isolasi jaringan tingkat OS belum terbukti. Tidak menandai DONE dengan mengurangi acceptance.
+- Branch/source: `codex/unblock-t05-public-policy`, source `5d789ecc937e870ebbdbd489a0344eba078f4067`. Hash ini memuat pohon source identik dengan run terakhir sebelum commit; `git diff HEAD -- app config database tests phpunit.xml` sesudah commit kosong. Worktree terpisah dari `feature/beranda-dan-crawler@0a3289b`; `feat/ui-bento-dashboard` tetap bersih. Fetch origin berhasil tanpa pull/merge.
+- Plan lengkap: `docs/T05-T15-PLAN.md`; kontrak pilot dan handoff: `docs/PILOT-HANDOFF.md`. AGENTS, PRD, TASKS, VERSIONS dan source aktual dibaca sebelum implementasi. Fokus implementasi T05, dengan fondasi aman T14/checklist T15 sesuai permintaan.
+- File utama: policy/resolver/transport/writer di `app/Network/`; `DatasetGuard`, `PublicPilotGate`, `PublicScanRunner`, `Reservation/RequestMutex` di `app/Scanning/`; command `scan:public-preflight` / `scan:public`; konfigurasi, dua migrasi additive dan tes unit/feature/TLS.
+- Kontrak: exact allowlist host ASCII kanonis; seluruh jawaban A/AAAA dan CNAME bounded divalidasi, mixed-safe/unsafe dan alamat khusus/metadata/transition ditolak. Resolver subprocess dibatasi 5 detik. HTTPS root/443, CURLOPT_RESOLVE satu IP tervalidasi, Host/SNI hostname, peer+hostname TLS wajib; proxy/redirect/retry off, fresh handle, tanpa cookie operator. Connect 5 detik, HTTP total 15 detik, body streaming 2 MiB, header 64 KiB; Location maksimal 2048 byte tanpa credentials/query/fragment/control.
+- Mutex OS lokal ditahan sepanjang DNS+HTTP dan cooldown global disimpan setelah I/O; recorder fixture dan runner publik menggunakan mutex yang sama ditambah lease SQLite. Tes waktu sintetis memakai mutex fake; tes dua proses dan worker/scheduler subprocess memakai implementasi nyata. Batas satu laptop/checkout/path mutex, bukan lock terdistribusi.
+- Attempt unik per scan+identity, default stop sebelum resolusi, menyimpan IP pin/seluruh alamat tervalidasi/waktu. Maksimal dua identitas, tanpa retry scan lama; error/redirect/403/429/500 menghentikan identitas berikutnya. Target aktif/scan dibaca ulang sebelum DNS dan koneksi. Bukti/cuplik dan analisis reuse layanan fixture.
+- Dataset: marker fixture/public immutable; database lama berdata ditandai fixture. Publik memerlukan database baru dan konfigurasi cocok. Migrasi hanya diuji pada SQLite in-memory/file sementara; database demo, `.env`, dan data pengguna tidak dimigrasi/disalin.
+- Guard suite: `GUARD_TEST_NETWORK=1` diwariskan ke subprocess; resolver/transport publik menolak sebelum DNS/socket, termasuk APP_ENV child local; Laravel HTTP menolak stray request. Host `.invalid` dan IP dalam tes negatif hanya data. **Ini bukan isolasi egress OS terhadap raw socket/ekstensi/subprocess lain.**
+- RED: tes awal policy/gate exit 1 (23 tes gagal karena kelas belum ada); tes request gate menangkap duplikasi, stop-policy dan inactive target sebelum perbaikan; tes runner/command exit 1 (2 error kelas/command belum ada). Tidak ada request publik untuk membuktikan RED.
+- GREEN final: `php artisan test --compact` exit 0, **353 tes / 1.280 assertion**, 70,53 detik. Termasuk worker database/scheduler fixture nyata, SQLite lintas proses, TLS IPv4/IPv6, SSRF, izin/dataset, persistensi, review, filter dan PDF. Run sebelumnya 352 tes/1.269 assertion; satu reserved IPv6 dan assertion grant-base ditambahkan setelah review.
+- Fokus TLS: `php artisan test --compact tests/Feature/PinnedTlsTest.php` exit 0, 9 tes/34 assertion. CA/key ephemeral tidak di-commit. Cert default server memakai hostname lain sehingga sukses membutuhkan SNI benar; wrong-hostname/unknown-CA/expired cert ditolak. Boundary 2 MiB, redirect listener tanpa koneksi dan timeout terbukti. Harness awal exit 1 karena nama konstanta cURL dan days=-1; diperbaiki ke error 60 dan cert days=0 yang benar-benar expired.
+- Fokus gate/worker: `php artisan test --compact tests/Feature/NetworkIsolationTest.php tests/Feature/DatabaseQueueWorkerTest.php tests/Feature/FixtureSchedulerTest.php tests/Feature/PublicRequestGateTest.php` exit 0, 30 tes/85 assertion sebelum tambahan runner-429 akhir. Worker/scheduler memakai reservasi enabled dan mutex file sementara, bukan bypass test-only.
+- `php vendor/bin/pint --test` exit 0; `php vendor/bin/phpstan analyse --memory-limit=512M --no-progress -v` exit 0, 0 temuan. Generic/return-type legacy diperbaiki tanpa baseline/ignore; provisioning password memakai config; factory menggunakan `.fixture.test`, bukan domain pemerintah.
+- `npm run build` exit 0 (peringatan opsional fontaine, tidak dipasang); `git diff --check` dan staged diff check exit 0. Added-lines scan: nol literal private-key PEM atau assignment secret-like. Manifest/locks/frontend/routes tidak berubah; dependency lokal sesuai lock, tanpa upgrade runtime/dependency.
+- Runtime: PHP 8.6.0, Laravel 13.45.0 dari lock/vendor yang sudah ada, Composer 2.11.2, cURL 8.23.0/OpenSSL 4.0.3; `composer check-platform-reqs` exit 0. Laravel 13.44.1 dalam bukti historis bukan runtime sesi ini.
+- Regression awal exit 1: limit PHP 128 MiB habis di PDF boundary. Runner PHPUnit ditetapkan 512 MiB; batas dataset/renderer produk tidak berubah. Run akhir boundary: render 1206,80 ms, peak runner 134.217.728 byte, PDF 37.659 byte/4 halaman. Ini benchmark suite gabungan, bukan penerimaan memori produksi.
+- CLI offline `php artisan scan:public-preflight` exit **1 yang diharapkan**: runtime lokal/reservasi, enabled, bukti T05, O-02 dan dataset publik belum siap. `php artisan schedule:list` exit 0: tidak ada event default. `scan:public` diuji dengan doubles dan ditolak tanpa O-02; belum ada run atau scheduler publik.
+- BLOCKER: suite belum dijalankan dalam sandbox/firewall egress OS yang mencakup subprocess. Akun sesi Windows bukan administrator; WSL bukan runtime siap pakai. Tidak memasang runtime atau mengubah firewall/PATH global. `enabled=false`, `transport_verified=false`, approval=null dipertahankan.
+- Data: fixture sintetis, DNS doubles, CA ephemeral, SQLite sementara. Build/log/lock diabaikan Git. Tidak ada browser/pilot publik baru, AI eksternal, Telegram, deploy, push, merge, tag/release. Proses uji worktree berhenti; proses aplikasi sesi lain tidak dihentikan.
+- Berikutnya: buktikan isolasi OS suite dan review keamanan; tutup O-02 sebelum pilot. O-03/O-06 dan penerimaan T14/T15 tetap terbuka.
+
+Catatan historis sebelum sesi ini:
 - Riwayat BLOCKED T05 di atas tetap berlaku. Allowlist host literal, validasi semua DNS IPv4/IPv6, pinning IP dengan Host/SNI dan verifikasi TLS, batas transport, serta bukti isolasi dan SSRF publik belum selesai. Mode publik tetap ditolak; O-02 dan izin spesifik tetap diperlukan sebelum request publik.
 - Penguatan reservasi SQLite untuk alur fixture tidak mengubah status ini. Bukti transport publik dan tes loopback/TLS nyata bersama pengguna masih tertunda; tidak ada request publik dalam verifikasi offline.
 
@@ -320,7 +346,9 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 - Jalankan bounded check sesuai izin; hentikan saat block/rate-limit/di luar scope. Tidak mengikuti link judi.
 - Pisahkan dataset pilot dari fixture. Laporkan tiap hasil/kegagalan tanpa klaim 'bersih'; jangan mengarang temuan positif jika tidak ditemukan.
 - Selesai bila lima host yang disepakati punya bukti run dan review terbatas; jika kurang atau blocked, tulis apa adanya.
-- Bukti: belum ada; menunggu T05-publik dan scope pilot O-02. Demo M1 Jumat 4 Desember 2026 adalah simulasi fixture, bukan pemeriksaan lima host publik.
+- Bukti pilot: belum ada; menunggu gate T05-publik dan scope O-02. Demo M1 Jumat 4 Desember 2026 adalah simulasi fixture, bukan pemeriksaan lima host publik.
+- Persiapan 2026-12-03, source `5d789ec`: preflight offline, command publik tertutup, dataset terpisah, attempt ledger dan runner dua identitas tersedia/diuji sintetis. Preflight exit 1 tanpa izin; tidak melakukan DNS/HTTP.
+- Input O-02 di `docs/PILOT-HANDOFF.md`: lima host literal + referensi izin per host, GET / HTTPS:443, window/zona, laju/concurrency/budget, redirect off, izin evidence privat. T05 masih menunggu isolasi egress OS. Belum ada lima run/review nyata; T14 tetap BLOCKED.
 
 ### T15 | BLOCKED | Gate akhir dan serah terima
 - Depends: T12, T13, T14. Requirement: PRD 3, 9, O-06.
@@ -328,7 +356,9 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 - Jelaskan scope AI/screenshot/Telegram yang belum diterapkan kepada mentor. Catat feedback/penerimaan, bukan menganggap demo sukses berarti disetujui.
 - Evidence privat untuk artikel; buat ringkasan sanitasi sesuai izin. Jangan menetapkan dua judul artikel tanpa diskusi.
 - Selesai bila deliverable dan keterbatasan diterima, bukti tes tersimpan dan kandidat v1.0.0 memenuhi VERSIONS.
-- Bukti: belum ada; menunggu T14, tidak ditandai selesai.
+- Bukti penerimaan: belum ada; menunggu T14, tidak ditandai selesai.
+- Persiapan 2026-12-03, source `5d789ec`: regression lokal, Pint/PHPStan/build lulus sebagaimana bukti T05; README dan `docs/PILOT-HANDOFF.md` memuat operasi, dataset, backup/rehearsal, stop/restart, batas runner dan checklist M3.
+- O-03 (operator/review/PDF), O-06 (artikel/publikasi/retensi/backup) dan penerimaan mentor belum ditutup. Tidak ada rehearsal backup/restore database pengguna, demo browser baru, penerimaan akhir atau rilis yang diklaim. T14 belum selesai; T15 tetap BLOCKED.
 
 ## Backlog opsional, bukan janji Jumat
 

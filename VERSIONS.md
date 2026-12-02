@@ -1,6 +1,6 @@
 # Versions: AI Subdomain Guard
 
-Diperbarui: 2026-12-02. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
+Diperbarui: 2026-12-03. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
 
 ## Perbedaan istilah
 
@@ -14,13 +14,13 @@ Diperbarui: 2026-12-02. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `078de2d` pada `feature/beranda-dan-crawler` ditambah perubahan T08-T12 di worktree; baseline `4850d45` dahulu hanya proposal/presentasi |
-| Stack | Aplikasi di root repo; manifest mensyaratkan Laravel 13 dan Livewire; PRD mencatat pilihan Livewire Starter Kit dan SQLite. T02 secara historis mencatat Artisan Laravel 13.44.1 |
-| Implementasi | Scaffold, model dan migrasi domain, pengelolaan target, transport fixture, serta trigger manual/command dengan database queue tersedia; ini bukan gate M1 atau rilis |
-| Status task | T01-T04, gate T05-fixture, T06, T07, T08, T09, T10, T11, dan T12 tercatat DONE; T05-publik BLOCKED |
+| Source saat snapshot | `5d789ec` pada `codex/unblock-t05-public-policy`, worktree terpisah dari `feature/beranda-dan-crawler@0a3289b`; belum digabung ke branch UI/main |
+| Stack | Laravel 13.45.0 sesuai lock/vendor yang sudah ada, PHP 8.6.0, Livewire dan SQLite. Angka 13.44.1 di T02 adalah historis; tidak ada upgrade dependency/runtime pada sesi T05 ini |
+| Implementasi | Fondasi sebelumnya termasuk review/PDF dipertahankan; policy DNS/IP, HTTPS pinned, mutex bersama, dataset guard dan runner publik gated tersedia/diuji lokal |
+| Status task | T01-T04, T05-fixture, T06-T13 tercatat DONE. T05-publik BLOCKED pada bukti isolasi egress OS; T14/T15 tetap BLOCKED |
 | Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
-| Batas jaringan | Transport hanya fixture loopback terkonfigurasi; mode publik diblokir. Allowlist, validasi DNS/IP dan pinning TLS publik serta batas laju/konkurensi lintas trigger belum terbukti atau tersedia |
-| Pilot publik/AI/PDF | Tidak ada bukti pilot publik; AI dan PDF belum diimplementasikan menurut task terkait |
+| Batas jaringan | Public enabled=false, transport_verified=false, approval=null. Policy/fake dan TLS loopback IPv4/IPv6, mutex lintas proses lulus; isolasi egress OS seluruh suite belum terbukti |
+| Pilot publik/AI/PDF | Tidak ada pilot publik atau AI. PDF T13 sudah tersedia dan diuji; penerimaan O-03/O-06/M3 belum diberikan |
 | Rilis terakhir | Tidak ada |
 
 ## Roadmap (semuanya PLANNED, bukan janji rilis)
@@ -58,6 +58,12 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 ## Changelog nyata
 
 ### Unreleased
+
+- Added (`5d789ec`): exact allowlist, seluruh A/AAAA/CNAME tervalidasi, blok alamat khusus, resolver bounded, HTTPS IP-pinned dengan Host/SNI dan TLS penuh, redirect/proxy/retry off, batas streaming dan Location tersanitasi. Sukses TLS dibuktikan hanya di loopback, tanpa crawl publik.
+- Added (`5d789ec`): mutex lokal selama I/O dan cooldown global melengkapi lease SQLite; marker dataset immutable dan ledger attempt unik per scan/identity, stop policy serta pengecekan target ulang. Dua migrasi additive hanya diuji pada database terisolasi, belum diterapkan pada demo.
+- Added (`5d789ec`): preflight offline, command/runner publik yang tetap tertutup, reuse writer evidence/analyzer, dan deny guard publik pada suite/subprocess. Guard aplikasi bukan sandbox OS; gate T05 tetap BLOCKED, bukan rilis.
+- Verified: 353 tes/1.280 assertion, Pint penuh, PHPStan penuh 0 temuan, build dan diff/secret check lulus. PHPStan legacy diperbaiki tanpa suppressions. Regression awal kehabisan 128 MiB pada PDF; PHPUnit kini 512 MiB, limit renderer produk tetap. Rincian exit code dan batas bukti terdapat di TASKS.
+- Prepared: plan T05/T14/T15, checklist operasi/pilot/M3 dan format O-02. T14 tetap menunggu lima host berizin serta run/review; T15 menunggu T14 dan penerimaan O-03/O-06. Tidak ada push, merge, tag/release.
 
 - Verified: migrasi kolom analisis T08 yang tertunda direhearsal pada salinan backup dan diterapkan secara terarah ke database demo setelah izin Dicky; status Ran batch 7, integrity/FK lulus, nilai kolom lama cocok. Scan #3 tetap partial sebagai bukti kegagalan historis; tidak ada rilis atau pilot publik.
 - Verified: migrasi reservasi SQLite yang sama direhearsal pada salinan backup terisolasi lalu diterapkan ke database demo lokal setelah preflight; integrity/FK dan baseline ID/count data lama cocok dengan backup. Ini bukan rilis atau bukti transport publik.

@@ -2,6 +2,9 @@
 
 Demo M1 ini hanya menggunakan fixture sintetis loopback. Simulasi User-Agent bukan Googlebot asli, dan hasil fixture bukan klaim akurasi dunia nyata. Mode crawl publik tetap diblokir dan tidak dijalankan oleh panduan ini.
 
+Plan teknis T05/T14/T15: [docs/T05-T15-PLAN.md](docs/T05-T15-PLAN.md).
+Gate izin, operasi dan checklist penerimaan: [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md).
+
 ## Menyiapkan aplikasi lokal
 
 Jalankan dari root repo setelah dependency tersedia:
@@ -12,6 +15,12 @@ php artisan serve --host=127.0.0.1 --port=8027
 ```
 
 Migrasi berlaku pada database yang dipilih oleh `.env`. Untuk gate dan tes otomatis, gunakan database SQLite terisolasi; jangan menjalankan migrasi destruktif atau pengujian terhadap database demo.
+
+Perubahan T05 menambah marker dataset dan tabel attempt publik. Sebelum memakai
+source ini pada database lama, backup dan rehearsal migrasi pada salinan dahulu.
+Database yang sudah memiliki target/scan ditandai fixture; mengubah konfigurasi
+menjadi public tidak mengubah marker atau memindahkan bukti. Sesi implementasi
+ini tidak menerapkan migrasi ke database demo.
 
 ## Fixture, worker, dan scheduler
 
@@ -66,6 +75,33 @@ git diff --check
 ```
 
 Halaman riwayat dan detail hanya tersedia bagi operator terautentikasi. Evidence remote ditampilkan sebagai teks escaped; dashboard tidak memuat iframe atau aset host target.
+
+PHPUnit memakai batas memori 512 MiB agar regression gabungan termasuk PDF
+dapat berjalan; ini bukan kenaikan limit dataset/renderer produk. DNS dan
+transport publik ditolak pada testing, termasuk subprocess yang mewarisi
+`GUARD_TEST_NETWORK=1`; HTTP Laravel menolak stray request. Guard aplikasi
+bukan sandbox egress tingkat OS. Bukti isolasi seluruh proses tetap wajib
+sebelum T05 dinyatakan DONE.
+
+## Kesiapan publik (belum diaktifkan)
+
+`php artisan scan:public-preflight` memeriksa konfigurasi/dataset secara offline.
+Exit 1 saat izin O-02, bukti keamanan, atau database publik belum siap adalah
+hasil penolakan yang diharapkan; command ini tidak melakukan DNS/HTTP.
+
+Command `scan:public {target}` tersedia untuk satu target yang kelak disetujui,
+memakai runner bersama, maksimal dua request, tanpa retry/redirect. Alur
+persistensi/analisis diuji dengan transport double; command ditolak tanpa
+gate T05/O-02. Belum ada run publik nyata atau scheduler publik. Jangan
+mengaktifkan konfigurasi sebelum blocker di TASKS ditutup dan izin diterima.
+Jeda antarcommand juga harus memenuhi cooldown global (minimal dua detik
+sesudah request); penolakan tidak melakukan retry otomatis.
+
+Satu laptop/checkout memakai mutex `storage/app/private/network-request.lock`
+yang sama untuk trigger fixture/publik, terpisah dari database. Jangan menghapus
+lock saat proses aktif. Operator password kini dibaca melalui konfigurasi;
+set environment secara privat sebelum provisioning dan jangan menyimpan cache
+konfigurasi berisi password di Git/artefak publik.
 
 ## Laporan PDF fixture
 
