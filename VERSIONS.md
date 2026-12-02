@@ -59,6 +59,8 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Kandidat UI pembanding pada cabang codex/bento-ruang-operator (276dd69). Navigasi atas operator, lima panel Ringkasan dan inventaris target. Tema final menunggu pemilihan pengguna. Bukti UI-01 ada di TASKS.
+
 - Verified: migrasi kolom analisis T08 yang tertunda direhearsal pada salinan backup dan diterapkan secara terarah ke database demo setelah izin Dicky; status Ran batch 7, integrity/FK lulus, nilai kolom lama cocok. Scan #3 tetap partial sebagai bukti kegagalan historis; tidak ada rilis atau pilot publik.
 - Verified: migrasi reservasi SQLite yang sama direhearsal pada salinan backup terisolasi lalu diterapkan ke database demo lokal setelah preflight; integrity/FK dan baseline ID/count data lama cocok dengan backup. Ini bukan rilis atau bukti transport publik.
 - Corrected: otorisasi lease bertoken diperbarui tepat sebelum request fixture; tes recorder membuktikan penolakan token yang sudah diganti sebelum otorisasi. Jeda arbitrer sesudah otorisasi tetap keterbatasan, sehingga tidak ada klaim fencing request penuh.

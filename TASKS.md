@@ -355,3 +355,10 @@ Langkah berikutnya:
 ```
 
 Simpan artefak runtime di lokasi privat yang diabaikan Git (usulan `storage/app/private/verification/`). Repo hanya menerima ringkasan sanitasi yang diizinkan. Bukti per-task harus menunjuk source revision yang diuji; jangan menyatakan commit hash self-referential sebelum commit ada.
+
+### UI-01 | DONE | Ruang operator Bento
+- O-05. Navigasi, ringkasan dan halaman operator. Verifikasi data, akses, build dan browser.
+- Source 276dd69, branch codex/bento-ruang-operator, baseline 0a3289b. Tes baru gagal pada tahap merah karena dashboard awal belum memasok ringkasan dan aksi keadaan kosong. Setelah perbaikan kompilasi Blade, tes OperatorSummaryTest lulus 2/2 dengan 7 assertion.
+- npm run build, Pint terarah, git diff --check exit 0. Build memberi peringatan opsional fontaine. Chrome headless terautentikasi memuat dashboard, target, form tambah, riwayat, laporan, profil pada viewport 1366 dan 390 px tanpa overflow halaman. Tautan riwayat membuka detail bukti. Bukti lokal di storage/app/private/verification/dashboard-{1366,390}.png. Akun uji sementara dihapus.
+- Demo lokal memakai snapshot SQLite terpisah, integrity_check ok, dua migrasi review diterapkan pada salinan. Web 8046, fixture 18989, worker queue scans tersedia, schedule:list kosong. Petunjuk start/stop di README. Pilihan di antara desain kandidat tetap pada pengguna.
+- php artisan test --compact pada source 276dd69: percobaan pertama 220/221 (timeout fixture oversize), rerun penuh exit 0 dengan 221/221 tes dan 1.046 assertion. Validasi layar ponsel memakai viewport Chrome, belum perangkat fisik.
