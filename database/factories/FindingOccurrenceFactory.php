@@ -7,6 +7,7 @@ use App\Models\FindingOccurrence;
 use App\Models\Scan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/** @extends Factory<FindingOccurrence> */
 class FindingOccurrenceFactory extends Factory
 {
     protected $model = FindingOccurrence::class;

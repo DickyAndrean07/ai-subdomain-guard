@@ -17,6 +17,8 @@ test('database worker processes a committed fixture scan against loopback', func
         'DB_CONNECTION' => 'sqlite',
         'DB_DATABASE' => $database,
         'DB_URL' => false,
+        'SCANNING_RESERVATIONS_ENABLED' => 'true',
+        'SCANNING_MUTEX_PATH' => $database.'.lock',
         'FIXTURE_TRANSPORT_HOST' => '127.0.0.1',
         'FIXTURE_TRANSPORT_PORT' => (string) $port,
         'FIXTURE_TRANSPORT_PATH' => '/normal',
@@ -66,7 +68,7 @@ test('database worker processes a committed fixture scan against loopback', func
         unset($insert);
         $pdo = null;
         gc_collect_cycles();
-        foreach ([$database, $database.'-journal', $database.'-shm', $database.'-wal'] as $file) {
+        foreach ([$database, $database.'.lock', $database.'-journal', $database.'-shm', $database.'-wal'] as $file) {
             for ($attempt = 0; $attempt < 20 && is_file($file); $attempt++) {
                 set_error_handler(static fn () => true);
                 try {

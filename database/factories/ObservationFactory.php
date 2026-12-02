@@ -6,6 +6,7 @@ use App\Models\Observation;
 use App\Models\Scan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/** @extends Factory<Observation> */
 class ObservationFactory extends Factory
 {
     protected $model = Observation::class;

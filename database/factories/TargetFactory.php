@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\Target;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/** @extends Factory<Target> */
 class TargetFactory extends Factory
 {
     protected $model = Target::class;
@@ -12,9 +13,9 @@ class TargetFactory extends Factory
     public function definition(): array
     {
         return [
-            'host' => 'layanan-'.fake()->unique()->slug().'.gresikkab.go.id',
-            'label' => 'Dinas '.fake()->words(2, true),
-            'scope_notes' => 'Persetujuan pilot M1',
+            'host' => 'layanan-'.fake()->unique()->slug().'.fixture.test',
+            'label' => 'Fixture '.fake()->word(),
+            'scope_notes' => 'Data sintetis fixture; bukan izin publik',
             'is_active' => false,
         ];
     }

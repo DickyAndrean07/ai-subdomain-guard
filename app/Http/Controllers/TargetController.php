@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Target;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -11,17 +13,17 @@ use Illuminate\Validation\ValidationException;
 
 class TargetController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         return view('targets.index', ['targets' => Target::orderBy('host')->get()]);
     }
 
-    public function create()
+    public function create(): View
     {
         return view('targets.form');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'host' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/i'],
@@ -48,7 +50,7 @@ class TargetController extends Controller
         return redirect()->route('targets.show', $target)->with('status', 'Target ditambahkan dalam keadaan nonaktif.');
     }
 
-    public function show(Target $target)
+    public function show(Target $target): View
     {
         return view('targets.show', [
             'target' => $target,
@@ -56,12 +58,12 @@ class TargetController extends Controller
         ]);
     }
 
-    public function edit(Target $target)
+    public function edit(Target $target): View
     {
         return view('targets.form', compact('target'));
     }
 
-    public function update(Request $request, Target $target)
+    public function update(Request $request, Target $target): RedirectResponse
     {
         $data = $request->validate([
             'version' => ['required', 'integer', 'min:0'],
@@ -86,7 +88,7 @@ class TargetController extends Controller
         return redirect()->route('targets.show', $target)->with('status', 'Metadata target diperbarui.');
     }
 
-    public function activate(Request $request, Target $target)
+    public function activate(Request $request, Target $target): RedirectResponse
     {
         $version = $request->validate(['version' => ['required', 'integer', 'min:0']])['version'];
         Validator::make(['scope_notes' => $target->scope_notes], [
@@ -102,7 +104,7 @@ class TargetController extends Controller
         return redirect()->route('targets.show', $target)->with('status', 'Target diaktifkan. Aktivasi bukan izin melakukan crawl.');
     }
 
-    public function destroy(Request $request, Target $target)
+    public function destroy(Request $request, Target $target): RedirectResponse
     {
         $version = $request->validate(['version' => ['required', 'integer', 'min:0']])['version'];
         if (! Target::whereKey($target->id)->where('version', $version)->where('is_active', true)->update(['is_active' => false, 'version' => DB::raw('version + 1')])) {

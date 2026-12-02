@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\TargetFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class Target extends Model
 {
+    /** @use HasFactory<TargetFactory> */
     use HasFactory;
 
     protected $attributes = [
@@ -40,26 +42,35 @@ class Target extends Model
         $this->attributes['host'] = strtolower(trim($value));
     }
 
+    /** @return HasMany<Scan, $this> */
     public function scans(): HasMany
     {
         return $this->hasMany(Scan::class);
     }
 
+    /** @return HasMany<Finding, $this> */
     public function findings(): HasMany
     {
         return $this->hasMany(Finding::class);
     }
 
+    /** @return HasOne<Scan, $this> */
     public function latestScan(): HasOne
     {
         return $this->hasOne(Scan::class)->latestOfMany();
     }
 
+    /** @param Builder<static> $query
+     * @return Builder<static>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
     }
 
+    /** @param Builder<static> $query
+     * @return Builder<static>
+     */
     public function scopeArchived(Builder $query): Builder
     {
         return $query->where('is_active', false);

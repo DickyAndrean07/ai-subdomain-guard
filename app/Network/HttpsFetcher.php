@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Network;
+
+interface HttpsFetcher
+{
+    /** @return array{status: int|null, body: string, truncated: bool, error: string|null, user_agent: string, location: string|null, content_type: string|null} */
+    public function fetch(HttpsEndpoint $endpoint, string $identity): array;
+}

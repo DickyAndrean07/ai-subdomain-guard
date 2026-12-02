@@ -16,8 +16,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $dickyPassword = env('OPERATOR_DICKY_PASSWORD');
-        $bagusPassword = env('OPERATOR_BAGUS_PASSWORD');
+        $dickyPassword = config('operators.dicky_password');
+        $bagusPassword = config('operators.bagus_password');
 
         if (! is_string($dickyPassword) || trim($dickyPassword) === '' || ! is_string($bagusPassword) || trim($bagusPassword) === '') {
             throw new \RuntimeException('Both operator password environment variables are required.');

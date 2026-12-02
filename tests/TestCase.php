@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Scanning\Reservation\RequestMutex;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Laravel\Fortify\Features;
 
@@ -17,6 +18,16 @@ abstract class TestCase extends BaseTestCase
             || $app['config']->get('database.connections.sqlite.url')) {
             throw new \RuntimeException('Tests require the testing environment and an in-memory SQLite database. Clear cached configuration before testing.');
         }
+
+        // Unit/feature tests fake time. Real mutex tests instantiate the concrete
+        // implementation; worker/scheduler subprocesses use the production binding.
+        $app->instance(RequestMutex::class, new class('', 2) extends RequestMutex
+        {
+            public function run(\Closure $request): mixed
+            {
+                return $request();
+            }
+        });
 
         return $app;
     }

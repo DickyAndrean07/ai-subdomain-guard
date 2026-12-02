@@ -64,6 +64,8 @@ test('real scheduler queues a scheduled fixture scan and a database worker compl
         'DB_CONNECTION' => 'sqlite',
         'DB_DATABASE' => $database,
         'DB_URL' => false,
+        'SCANNING_RESERVATIONS_ENABLED' => 'true',
+        'SCANNING_MUTEX_PATH' => $database.'.lock',
         'FIXTURE_SCHEDULER_ENABLED' => 'true',
         'FIXTURE_SCHEDULER_TARGET_ID' => '1',
         'FIXTURE_SCHEDULER_INTERVAL' => 'everyMinute',
@@ -115,7 +117,7 @@ test('real scheduler queues a scheduled fixture scan and a database worker compl
         unset($insert);
         $pdo = null;
         gc_collect_cycles();
-        foreach ([$database, $database.'-journal', $database.'-shm', $database.'-wal'] as $file) {
+        foreach ([$database, $database.'.lock', $database.'-journal', $database.'-shm', $database.'-wal'] as $file) {
             for ($attempt = 0; $attempt < 20 && is_file($file); $attempt++) {
                 set_error_handler(static fn () => true);
                 try {

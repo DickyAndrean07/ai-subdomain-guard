@@ -6,6 +6,7 @@ use App\Models\Finding;
 use App\Models\Target;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/** @extends Factory<Finding> */
 class FindingFactory extends Factory
 {
     protected $model = Finding::class;

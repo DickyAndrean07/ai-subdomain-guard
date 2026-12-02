@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\FindingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Finding extends Model
 {
+    /** @use HasFactory<FindingFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -35,11 +37,13 @@ class Finding extends Model
         ];
     }
 
+    /** @return BelongsTo<Target, $this> */
     public function target(): BelongsTo
     {
         return $this->belongsTo(Target::class);
     }
 
+    /** @return HasMany<FindingOccurrence, $this> */
     public function occurrences(): HasMany
     {
         return $this->hasMany(FindingOccurrence::class);
@@ -51,16 +55,23 @@ class Finding extends Model
         return $this->hasMany(ReviewEvent::class);
     }
 
+    /** @return BelongsToMany<Scan, $this> */
     public function scans(): BelongsToMany
     {
         return $this->belongsToMany(Scan::class, 'finding_occurrences');
     }
 
+    /** @param Builder<static> $query
+     * @return Builder<static>
+     */
     public function scopeNeedsReview(Builder $query): Builder
     {
         return $query->where('review_status', 'needs_review');
     }
 
+    /** @param Builder<static> $query
+     * @return Builder<static>
+     */
     public function scopeConfirmed(Builder $query): Builder
     {
         return $query->where('review_status', 'confirmed');

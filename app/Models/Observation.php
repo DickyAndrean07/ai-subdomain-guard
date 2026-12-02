@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\ObservationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Observation extends Model
 {
+    /** @use HasFactory<ObservationFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -44,11 +46,13 @@ class Observation extends Model
         ];
     }
 
+    /** @return BelongsTo<Scan, $this> */
     public function scan(): BelongsTo
     {
         return $this->belongsTo(Scan::class);
     }
 
+    /** @return HasMany<FindingOccurrence, $this> */
     public function occurrences(): HasMany
     {
         return $this->hasMany(FindingOccurrence::class);

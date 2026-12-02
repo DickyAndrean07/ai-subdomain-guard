@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\ScanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** @property array<string, mixed>|null $configuration */
 class Scan extends Model
 {
+    /** @use HasFactory<ScanFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -34,31 +36,37 @@ class Scan extends Model
         ];
     }
 
+    /** @return BelongsTo<Target, $this> */
     public function target(): BelongsTo
     {
         return $this->belongsTo(Target::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<Observation, $this> */
     public function observations(): HasMany
     {
         return $this->hasMany(Observation::class);
     }
 
+    /** @return HasOne<Observation, $this> */
     public function regularUserObservation(): HasOne
     {
         return $this->hasOne(Observation::class)->where('identity', 'regular_user');
     }
 
+    /** @return HasOne<Observation, $this> */
     public function botSimulatedObservation(): HasOne
     {
         return $this->hasOne(Observation::class)->where('identity', 'bot_simulated');
     }
 
+    /** @return HasMany<FindingOccurrence, $this> */
     public function occurrences(): HasMany
     {
         return $this->hasMany(FindingOccurrence::class);

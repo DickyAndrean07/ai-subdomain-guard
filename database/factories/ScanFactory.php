@@ -7,6 +7,7 @@ use App\Models\Target;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/** @extends Factory<Scan> */
 class ScanFactory extends Factory
 {
     protected $model = Scan::class;

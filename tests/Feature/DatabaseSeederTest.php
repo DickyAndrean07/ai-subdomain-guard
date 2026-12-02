@@ -37,6 +37,7 @@ it('rejects missing or blank passwords without changing existing users or creati
     $_ENV['OPERATOR_BAGUS_PASSWORD'] = $bagus;
     $_SERVER['OPERATOR_DICKY_PASSWORD'] = $dicky;
     $_SERVER['OPERATOR_BAGUS_PASSWORD'] = $bagus;
+    config()->set('operators', require base_path('config/operators.php'));
 
     $exception = null;
     try {
@@ -64,6 +65,7 @@ it('creates and updates operators using both supplied passwords', function () {
     $_ENV['OPERATOR_BAGUS_PASSWORD'] = 'bagus-test-secret';
     $_SERVER['OPERATOR_DICKY_PASSWORD'] = 'dicky-test-secret';
     $_SERVER['OPERATOR_BAGUS_PASSWORD'] = 'bagus-test-secret';
+    config()->set('operators', require base_path('config/operators.php'));
 
     $this->seed(DatabaseSeeder::class);
 

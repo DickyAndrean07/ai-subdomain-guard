@@ -17,6 +17,7 @@ final class FixtureScanDispatcher
 {
     public function dispatch(Target $target, ?User $actor, string $trigger): Scan
     {
+        app(DatasetGuard::class)->assertMode('fixture');
         if (! in_array($trigger, ['manual', 'scheduled'], true)) {
             throw new DomainException('Pemicu scan tidak valid.');
         }
