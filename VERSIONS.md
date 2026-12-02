@@ -59,6 +59,7 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Verified: migrasi reservasi SQLite yang sama direhearsal pada salinan backup terisolasi lalu diterapkan ke database demo lokal setelah preflight; integrity/FK dan baseline ID/count data lama cocok dengan backup. Ini bukan rilis atau bukti transport publik.
 - Corrected: otorisasi lease bertoken diperbarui tepat sebelum request fixture; tes recorder membuktikan penolakan token yang sudah diganti sebelum otorisasi. Jeda arbitrer sesudah otorisasi tetap keterbatasan, sehingga tidak ada klaim fencing request penuh.
 - Added: reservasi request fixture berbasis write guard SQLite, lease bertoken, cooldown lintas scan/worker, dan gate sebelum fetch pada alur manual/scheduler. Verifikasi hanya memakai SQLite file sementara dan transport double; mode publik tetap diblokir dan demo M1 adalah simulasi fixture.
 - Added: PRD lengkap yang memisahkan arahan mentor, usulan engineering, pilot berizin, dan batas pengujian.
