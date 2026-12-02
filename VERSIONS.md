@@ -59,6 +59,8 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Kandidat UI Bento (11bb2cc): status administratif target menggunakan teks, ikon dan warna; interaksi kontrol mengikuti preferensi gerak. Bukti UI-02 di TASKS.
+
 - Kandidat UI pembanding pada cabang codex/bento-ruang-operator (276dd69). Navigasi atas operator, lima panel Ringkasan dan inventaris target. Tema final menunggu pemilihan pengguna. Bukti UI-01 ada di TASKS.
 
 - Verified: migrasi kolom analisis T08 yang tertunda direhearsal pada salinan backup dan diterapkan secara terarah ke database demo setelah izin Dicky; status Ran batch 7, integrity/FK lulus, nilai kolom lama cocok. Scan #3 tetap partial sebagai bukti kegagalan historis; tidak ada rilis atau pilot publik.
