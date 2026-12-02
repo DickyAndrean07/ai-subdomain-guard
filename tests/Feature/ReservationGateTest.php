@@ -5,6 +5,7 @@ use App\Models\Target;
 use App\Network\FixtureFetcher;
 use App\Scanning\FixtureScanDispatcher;
 use App\Scanning\FixtureScanOrchestrator;
+use App\Scanning\Reservation\Reservation;
 use App\Scanning\Reservation\ReservationGate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -37,6 +38,17 @@ test('expired lease can be replaced and stale fencing token cannot use or releas
         ->and($gate->owns($new, 1026))->toBeTrue()
         ->and($gate->renew($old, 1026))->toBeNull()
         ->and($gate->release($new))->toBeTrue();
+});
+
+test('request authorization renews a valid lease for hard timeout plus margin', function () {
+    $gate = new ReservationGate(1, 1, 0, 15, 10);
+    $initial = $gate->reserve('fixture.example', 1, 1000);
+    $authorized = $gate->authorizeForRequest($initial, 1010);
+    expect($authorized)->not->toBeNull()
+        ->and($authorized->expiresAt)->toBe(1035)
+        ->and($gate->owns($authorized, 1034))->toBeTrue()
+        ->and($gate->owns($authorized, 1035))->toBeFalse()
+        ->and($gate->release($authorized))->toBeTrue();
 });
 
 test('manual and scheduled requests use the same gate and first response stop prevents second reservation', function () {
@@ -78,7 +90,7 @@ test('manual and scheduled requests use the same gate and first response stop pr
     expect($scheduled->fresh()->status)->toBe('partial')
         ->and($fetcher->calls)->toHaveCount(3)
         ->and($scheduled->observations()->count())->toBe(1)
-        ->and(DB::table('scan_reservation_guard')->value('version'))->toBe($before + 2);
+        ->and(DB::table('scan_reservation_guard')->value('version'))->toBe($before + 3);
 });
 
 test('first request error or redirect stops before another reservation or retry', function () {
@@ -116,7 +128,7 @@ test('first request error or redirect stops before another reservation or retry'
         app(FixtureScanOrchestrator::class)->run($scan->id);
         expect($fetcher->calls)->toBe(1)
             ->and($scan->observations()->count())->toBe(1)
-            ->and(DB::table('scan_reservation_guard')->value('version'))->toBe($before + 2);
+            ->and(DB::table('scan_reservation_guard')->value('version'))->toBe($before + 3);
     }
 });
 
@@ -152,6 +164,53 @@ test('denied reservation cannot invoke transport', function () {
     app(FixtureScanOrchestrator::class)->run($scan->id);
     expect($fetcher->calls)->toBe(0)
         ->and($scan->fresh()->status)->toBe('failed')
+        ->and($scan->observations()->count())->toBe(0);
+});
+
+test('recorder cannot fetch or release worker B lease when A is replaced before request authorization', function () {
+    $gate = new class(1, 1, 0, 15, 10) extends ReservationGate
+    {
+        public ?Reservation $replacement = null;
+
+        public function authorizeForRequest(Reservation $reservation, ?int $now = null): ?Reservation
+        {
+            if ($this->replacement === null) {
+                DB::table('scan_reservations')->where('host', $reservation->host)
+                    ->where('token', $reservation->token)->update(['expires_at' => time() - 1]);
+                $this->replacement = parent::reserve($reservation->host, $reservation->scanId + 1000);
+            }
+
+            return parent::authorizeForRequest($reservation, $now);
+        }
+    };
+    app()->instance(ReservationGate::class, $gate);
+    $fetcher = new class implements FixtureFetcher
+    {
+        public int $calls = 0;
+
+        public function url(): string
+        {
+            return 'http://127.0.0.1:18987/normal';
+        }
+
+        public function fetch(string $mode, string $url, string $identity): array
+        {
+            $this->calls++;
+            throw new RuntimeException('Stale worker must not fetch.');
+        }
+    };
+    app()->instance(FixtureFetcher::class, $fetcher);
+    $scan = Scan::factory()->create([
+        'target_id' => Target::factory()->create(['is_active' => true]),
+        'status' => 'queued',
+        'configuration' => ['mode' => 'fixture', 'request_delay_seconds' => 2],
+    ]);
+    app(FixtureScanOrchestrator::class)->run($scan->id);
+    expect($fetcher->calls)->toBe(0)
+        ->and($scan->fresh()->status)->toBe('failed')
+        ->and($gate->replacement)->not->toBeNull()
+        ->and($gate->owns($gate->replacement))->toBeTrue()
+        ->and(DB::table('scan_reservations')->where('host', $gate->replacement->host)->value('token'))->toBe($gate->replacement->token)
         ->and($scan->observations()->count())->toBe(0);
 });
 

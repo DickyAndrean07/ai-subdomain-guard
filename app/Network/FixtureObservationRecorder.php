@@ -42,12 +42,18 @@ final class FixtureObservationRecorder
             $reservation = null;
             if ($gated) {
                 $reservation = $gate->reserve($host, $scan->id);
-                if ($reservation === null || ! $gate->owns($reservation)) {
+                if ($reservation === null) {
                     throw new LogicException('Fixture request reservation denied.');
                 }
             }
             $time = now()->utc();
             $start = hrtime(true);
+            if ($reservation !== null) {
+                $reservation = $gate->authorizeForRequest($reservation);
+                if ($reservation === null) {
+                    throw new LogicException('Fixture request authorization denied.');
+                }
+            }
             try {
                 $response = $this->transport->fetch('fixture', $url, $identity);
             } catch (Throwable) {

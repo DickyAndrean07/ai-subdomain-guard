@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /** SQLite leases. Every mutation obtains the same write guard as its first statement. */
-final class ReservationGate
+class ReservationGate
 {
     public function __construct(private int $hostLimit = 1, private int $globalLimit = 1, private int $cooldownSeconds = 2, private int $hardTimeoutSeconds = 15, private int $leaseMarginSeconds = 10) {}
 
@@ -65,10 +65,10 @@ final class ReservationGate
 
     public function renew(Reservation $reservation, ?int $now = null): ?Reservation
     {
-        $now ??= time();
         try {
             return DB::transaction(function () use ($reservation, $now): ?Reservation {
                 $this->guard();
+                $now ??= time();
                 $expires = $now + $this->hardTimeoutSeconds + $this->leaseMarginSeconds;
                 $changed = DB::table('scan_reservations')->where('host', $reservation->host)
                     ->where('token', $reservation->token)->where('scan_id', $reservation->scanId)
@@ -79,6 +79,12 @@ final class ReservationGate
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** Recheck the fencing token and extend the lease for one bounded request. */
+    public function authorizeForRequest(Reservation $reservation, ?int $now = null): ?Reservation
+    {
+        return $this->renew($reservation, $now);
     }
 
     public function release(Reservation $reservation): bool
