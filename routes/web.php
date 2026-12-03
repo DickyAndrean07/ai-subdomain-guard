@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FindingReviewController;
 use App\Http\Controllers\FixtureScanController;
 use App\Http\Controllers\ReportController;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('scans', [ScanEvidenceController::class, 'index'])->name('scans.index');
     Route::get('scans/{scan}', [ScanEvidenceController::class, 'show'])->name('scans.show');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');

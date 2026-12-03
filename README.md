@@ -126,3 +126,21 @@ php artisan test --compact tests/Feature/ReportBenchmarkTest.php
 ```
 
 PDF menampilkan lifecycle scan, finding, occurrence, ringkasan status review saat ini, dan evidence yang benar-benar terhubung lewat `observation_id`. Occurrence tanpa observation tetap dihitung pada tabel occurrence dan ditandai `Tidak terhubung`; tidak ada riwayat `review_event` individual yang diklaim di PDF ini. Validasi PDF aktual pada gate memakai `pdfinfo` yang sudah tersedia secara lokal; Chrome accessibility text dan print preview lokal juga diperiksa. `pdftotext`/qpdf tidak tersedia dan tidak ada alat PDF tambahan yang dipasang.
+
+## Mencoba versi Ruang Operator
+
+Pada checkout perbandingan ini, buka http://127.0.0.1:8046/dashboard dan masuk dengan akun operator demo. SQLite berada di folder database checkout ini. Riwayat awal berasal dari salinan demo lokal. Halaman Ringkasan menampilkan scan yang dimulai sejak tengah malam WIB, target terdaftar, antrean temuan, serta aktivitas scan dan tinjauan. Dari kartu target buka detail, lalu gunakan tombol antrekan scan fixture. Periksa hasilnya di Riwayat scan. PDF dapat diunduh dari Laporan sesudah menerapkan filter.
+
+Untuk menjalankan ulang versi ini, buka tiga terminal PowerShell di worktree yang sama, satu proses per terminal:
+
+~~~powershell
+php artisan serve --host=127.0.0.1 --port=8046
+php -S 127.0.0.1:18989 tests/Fixtures/router.php
+php artisan queue:work database --queue=scans --sleep=1 --tries=1 --timeout=50
+~~~
+
+Atur port fixture lokal ke 18989 dan biarkan scheduler nonaktif saat membandingkan dua versi. Hentikan tiap proses terminal dengan Ctrl+C. Khusus pratinjau yang dijalankan otomatis pada laptop ini, jalankan skrip lokal dari direktori worktree untuk menghentikan proses miliknya:
+
+~~~powershell
+& .\storage\app\private\verification\stop-preview.ps1
+~~~

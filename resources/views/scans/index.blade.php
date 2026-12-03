@@ -1,6 +1,6 @@
 <x-layouts::app title="Riwayat scan">
     <div class="space-y-6 p-4" aria-labelledby="scan-history-heading">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="section-banner">
             <div>
                 <h1 id="scan-history-heading" class="text-2xl font-semibold">Riwayat scan</h1>
                 <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">Status lifecycle dan hasil analisis dapat berbeda.</p>

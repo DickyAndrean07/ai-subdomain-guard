@@ -59,6 +59,8 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Kandidat UI Bento (`11bb2cc`, digabungkan dari `codex/bento-ruang-operator`): status administratif target menggunakan teks, ikon dan warna; interaksi kontrol mengikuti preferensi gerak. Bukti UI-02 di TASKS.
+- Kandidat UI pembanding pada cabang `codex/bento-ruang-operator` (`276dd69`): navigasi atas operator, lima panel Ringkasan dan inventaris target. Bukti UI-01 ada di TASKS.
 - Added (`5d789ec`): exact allowlist, seluruh A/AAAA/CNAME tervalidasi, blok alamat khusus, resolver bounded, HTTPS IP-pinned dengan Host/SNI dan TLS penuh, redirect/proxy/retry off, batas streaming dan Location tersanitasi. Sukses TLS dibuktikan hanya di loopback, tanpa crawl publik.
 - Added (`5d789ec`): mutex lokal selama I/O dan cooldown global melengkapi lease SQLite; marker dataset immutable dan ledger attempt unik per scan/identity, stop policy serta pengecekan target ulang. Dua migrasi additive hanya diuji pada database terisolasi, belum diterapkan pada demo.
 - Added (`5d789ec`): preflight offline, command/runner publik yang tetap tertutup, reuse writer evidence/analyzer, dan deny guard publik pada suite/subprocess. Guard aplikasi bukan sandbox OS; gate T05 tetap BLOCKED, bukan rilis.

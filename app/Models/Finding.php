@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Finding extends Model
 {
@@ -53,6 +54,12 @@ class Finding extends Model
     public function reviewEvents(): HasMany
     {
         return $this->hasMany(ReviewEvent::class);
+    }
+
+    /** @return HasOne<FindingOccurrence, $this> */
+    public function latestOccurrence(): HasOne
+    {
+        return $this->hasOne(FindingOccurrence::class)->latestOfMany('scan_id');
     }
 
     /** @return BelongsToMany<Scan, $this> */
