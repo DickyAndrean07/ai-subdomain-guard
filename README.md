@@ -127,6 +127,12 @@ php artisan test --compact tests/Feature/ReportBenchmarkTest.php
 
 PDF menampilkan lifecycle scan, finding, occurrence, ringkasan status review saat ini, dan evidence yang benar-benar terhubung lewat `observation_id`. Occurrence tanpa observation tetap dihitung pada tabel occurrence dan ditandai `Tidak terhubung`; tidak ada riwayat `review_event` individual yang diklaim di PDF ini. Validasi PDF aktual pada gate memakai `pdfinfo` yang sudah tersedia secara lokal; Chrome accessibility text dan print preview lokal juga diperiksa. `pdftotext`/qpdf tidak tersedia dan tidak ada alat PDF tambahan yang dipasang.
 
+## Batas beranda & perbandingan antar-identitas (FR-05)
+
+- Ringkasan operator (`/dashboard`), detail scan (`/scans/{id}`), dan catatan PDF memuat penjelasan eksplisit bahwa pemeriksaan hanya melihat beranda saat diperiksa dan status `no_signal` tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.
+- Detail scan (`/scans/{id}`) menampilkan perbandingan non-vonis antara `regular_user` dan `bot_simulated` (`signal_asymmetry` sebagai petunjuk tinjauan/indikasi cloaking, `response_difference` netral untuk variasi konten biasa seperti `/variation`, atau `inconclusive` bila observasi tidak lengkap) tanpa mengubah kategori, perilaku, maupun fingerprint `findings`.
+- **Catatan riwayat migrasi `index_signals` (inert / de-scoped)**: fitur manual `index_signals` telah dilepas dari kode/UI (tidak ada route, tampilan, command demo, analisis, maupun integrasi laporan/PDF). Dua file migrasi yang sudah pernah `Ran` (`2026_12_03_000002_create_index_signals_table.php` dan `2026_12_03_000003_create_index_signal_review_events_table.php`) sengaja dipertahankan sebagai riwayat skema non-destruktif; kedua tabel tersebut kini **inert** dan keterbatasannya adalah instalasi database baru tetap akan membuat kedua tabel kosong tersebut saat `php artisan migrate`.
+
 ## Mencoba versi Ruang Operator
 
 Pada checkout perbandingan ini, buka http://127.0.0.1:8046/dashboard dan masuk dengan akun operator demo. SQLite berada di folder database checkout ini. Riwayat awal berasal dari salinan demo lokal. Halaman Ringkasan menampilkan scan yang dimulai sejak tengah malam WIB, target terdaftar, antrean temuan, serta aktivitas scan dan tinjauan. Dari kartu target buka detail, lalu gunakan tombol antrekan scan fixture. Periksa hasilnya di Riwayat scan. PDF dapat diunduh dari Laporan sesudah menerapkan filter.

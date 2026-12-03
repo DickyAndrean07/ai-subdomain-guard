@@ -66,6 +66,8 @@ class ScanEvidencePageTest extends TestCase
         $this->get(route('scans.show', $scan))
             ->assertOk()
             ->assertSee('Detail scan')
+            ->assertSee('pemeriksaan hanya melihat beranda saat diperiksa')
+            ->assertSee('injeksi sering berada di path dalam')
             ->assertSee('Status lifecycle')
             ->assertSee('partial')
             ->assertSee('Hasil analisis konten')

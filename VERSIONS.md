@@ -14,10 +14,10 @@ Diperbarui: 2026-12-03. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `5d789ec` pada `codex/unblock-t05-public-policy`, worktree terpisah dari `feature/beranda-dan-crawler@0a3289b`; belum digabung ke branch UI/main |
+| Source saat snapshot | `feature/beranda-dan-crawler` pasca-`8fa0e0a` (mengintegrasikan `codex/unblock-t05-public-policy`, `codex/bento-ruang-operator`, serta Tahap 1–2 FR-05) |
 | Stack | Laravel 13.45.0 sesuai lock/vendor yang sudah ada, PHP 8.6.0, Livewire dan SQLite. Angka 13.44.1 di T02 adalah historis; tidak ada upgrade dependency/runtime pada sesi T05 ini |
-| Implementasi | Fondasi sebelumnya termasuk review/PDF dipertahankan; policy DNS/IP, HTTPS pinned, mutex bersama, dataset guard dan runner publik gated tersedia/diuji lokal |
-| Status task | T01-T04, T05-fixture, T06-T13 tercatat DONE. T05-publik BLOCKED pada bukti isolasi egress OS; T14/T15 tetap BLOCKED |
+| Implementasi | Fondasi sebelumnya termasuk review/PDF dipertahankan; policy DNS/IP, HTTPS pinned, mutex bersama, dataset guard dan runner publik gated tersedia/diuji lokal; tambahan FR-05: teks batas beranda dan perbandingan antar-identitas non-vonis (`IdentityComparisonAnalyzer`). Fitur manual `index_signals` di-de-scope dari kode/UI; 2 migrasi historisnya dipertahankan (tabel inert) |
+| Status task | T01-T04, T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 (Tahap 1–2 FR-05) tercatat DONE. T05-publik BLOCKED pada bukti isolasi egress OS; T14/T15 tetap BLOCKED |
 | Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
 | Batas jaringan | Public enabled=false, transport_verified=false, approval=null. Policy/fake dan TLS loopback IPv4/IPv6, mutex lintas proses lulus; isolasi egress OS seluruh suite belum terbukti |
 | Pilot publik/AI/PDF | Tidak ada pilot publik atau AI. PDF T13 sudah tersedia dan diuji; penerimaan O-03/O-06/M3 belum diberikan |
@@ -59,6 +59,7 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Added (FR-05, `feature/beranda-dan-crawler` pasca-`8fa0e0a`): penjelasan eksplisit batas beranda pada Ringkasan, Detail scan, dan catatan PDF, serta perbandingan antar-identitas non-vonis (`IdentityComparisonAnalyzer`: `signal_asymmetry` sebagai petunjuk tinjauan/cloaking, `response_difference` netral untuk variasi U03, `inconclusive` bila observasi tidak lengkap) tanpa mengubah kategori, perilaku, fingerprint, atau skema `findings` maupun laporan/PDF lama. Fitur manual `index_signals` di-de-scope dari kode/UI; dua migrasi yang sudah `Ran` (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema (tabel inert; instalasi database baru tetap membuat kedua tabel kosong tersebut). Terverifikasi: **371/371 tes / 1.391 assertion**, Pint lulus, PHPStan 0 temuan, `npm run build` lulus, `scan:public-preflight` exit 1 (publik tetap `BLOCKED`).
 - Kandidat UI Bento (`11bb2cc`, digabungkan dari `codex/bento-ruang-operator`): status administratif target menggunakan teks, ikon dan warna; interaksi kontrol mengikuti preferensi gerak. Bukti UI-02 di TASKS.
 - Kandidat UI pembanding pada cabang `codex/bento-ruang-operator` (`276dd69`): navigasi atas operator, lima panel Ringkasan dan inventaris target. Bukti UI-01 ada di TASKS.
 - Added (`5d789ec`): exact allowlist, seluruh A/AAAA/CNAME tervalidasi, blok alamat khusus, resolver bounded, HTTPS IP-pinned dengan Host/SNI dan TLS penuh, redirect/proxy/retry off, batas streaming dan Location tersanitasi. Sukses TLS dibuktikan hanya di loopback, tanpa crawl publik.

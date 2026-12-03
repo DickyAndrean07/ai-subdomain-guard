@@ -13,6 +13,10 @@
             <p class="rounded border border-red-400 p-4" role="alert">{{ $errorMessage }}</p>
         @endif
 
+        <p class="rounded border border-zinc-300 p-4 text-sm text-zinc-700 dark:border-zinc-700 dark:text-zinc-200" role="note">
+            Batas pemeriksaan: pemeriksaan hanya melihat beranda saat diperiksa; status <code>no_signal</code> tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.
+        </p>
+
         <section class="rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="lifecycle-heading">
             <h2 id="lifecycle-heading" class="font-semibold">Status lifecycle</h2>
             <dl class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -25,6 +29,24 @@
                     <div><dt class="font-medium">Alasan lifecycle</dt><dd>{{ $scan['failure_reason'] }}</dd></div>
                 @endif
             </dl>
+        </section>
+
+        <section class="rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="comparison-heading">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="comparison-heading" class="font-semibold">Perbandingan antar-identitas (non-vonis)</h2>
+                @if ($comparison['cloaking_hint'])
+                    <span class="rounded border border-amber-500 bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-950 dark:bg-amber-950 dark:text-amber-100">Petunjuk tinjauan: indikasi cloaking</span>
+                @endif
+            </div>
+            <p class="mt-2"><strong>{{ $comparison['label'] }}</strong>@if (! str_contains($comparison['label'], $comparison['status'])) <span class="text-sm text-zinc-600 dark:text-zinc-300">({{ $comparison['status'] }})</span>@endif</p>
+            <p class="mt-1 text-sm">{{ $comparison['summary'] }}</p>
+            @if ($comparison['differences'] !== [])
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                    @foreach ($comparison['differences'] as $difference)
+                        <li>{{ $difference }}</li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
 
         <section class="space-y-4" aria-labelledby="evidence-heading">

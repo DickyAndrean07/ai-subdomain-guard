@@ -6,7 +6,7 @@
 <p class="meta">Target ID: {{ $filter->targetIds === [] ? 'Semua target' : implode(', ', $filter->targetIds) }}</p>
 <p class="meta">Kategori: {{ $filter->category ?? 'Semua kategori' }}</p>
 <p class="meta">Status review: {{ $filter->reviewStatus ?? 'Semua status' }}</p>
-<p class="meta">Catatan: data fixture/simulasi lokal; bukan klaim pemeriksaan publik.</p>
+<p class="meta">Catatan: data fixture/simulasi lokal; bukan klaim pemeriksaan publik. Pemeriksaan crawler hanya melihat beranda saat diperiksa; status no_signal tidak berarti seluruh subdomain bersih.</p>
 <p class="meta">Batas dataset: {{ config('reports.limits.findings') }} findings / {{ config('reports.limits.occurrences') }} occurrences. Batas renderer: {{ config('reports.pdf_render_limits.findings') }} findings / {{ config('reports.pdf_render_limits.occurrences') }} occurrences / {{ config('reports.pdf_render_limits.evidence') }} evidence. Dataset yang melewati batas ditolak, bukan dipotong.</p>
 <h2>Ringkasan</h2><table><tbody>
 <tr><th>Total scan</th><td>{{ $dataset['metrics']['scans'] }}</td></tr><tr><th>Scan dengan finding cocok</th><td>{{ $dataset['metrics']['matching_scans'] }}</td></tr><tr><th>Temuan baru</th><td>{{ $dataset['metrics']['new_findings'] }}</td></tr><tr><th>Occurrence</th><td>{{ $dataset['metrics']['occurrences'] }}</td></tr><tr><th>Evidence terhubung</th><td>{{ $dataset['metrics']['evidence'] }}</td></tr>

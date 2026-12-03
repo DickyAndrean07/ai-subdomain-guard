@@ -85,7 +85,7 @@ Bangun `https://<host>/` di mode publik. Fetch HTTP bounded, bukan browser headl
 
 ### FR-05 Penyaringan dan interpretasi (M1)
 
-Pisahkan observasi jaringan, hasil perbandingan, dan indikasi konten. Usulan nilai penilaian: `no_signal`, `response_difference`, `suspected_content`, `inconclusive`. Keduanya dapat memiliki sinyal konten meski identik. Simpan alasan dan cuplikan, bukan angka confidence tanpa kalibrasi. Normalisasi whitespace dan bagian yang memang tidak relevan; jangan menghapus teks tersembunyi/metadata yang berpotensi bukti tanpa menyimpan konteks. Satu kata umum seperti 'slot', 'judi', atau berita pemberantasan judol tidak cukup sebagai vonis. Rule awal dan ambangnya ditentukan melalui fixture berlabel dan dicatat versi serta keterbatasannya. AC: kasus konten berbeda wajar tidak otomatis disebut judol; konten mencurigakan identik pada dua identitas tetap terdeteksi oleh aturan yang diuji. Label UI: 'tidak ditemukan sinyal pada beranda yang diperiksa', bukan 'website aman'.
+Pisahkan observasi jaringan, hasil perbandingan, dan indikasi konten. Usulan nilai penilaian: `no_signal`, `response_difference`, `suspected_content`, `inconclusive`. Keduanya dapat memiliki sinyal konten meski identik. Simpan alasan dan cuplikan, bukan angka confidence tanpa kalibrasi. Normalisasi whitespace dan bagian yang memang tidak relevan; jangan menghapus teks tersembunyi/metadata yang berpotensi bukti tanpa menyimpan konteks. Satu kata umum seperti 'slot', 'judi', atau berita pemberantasan judol tidak cukup sebagai vonis. Rule awal dan ambangnya ditentukan melalui fixture berlabel dan dicatat versi serta keterbatasannya. AC: kasus konten berbeda wajar tidak otomatis disebut judol; konten mencurigakan identik pada dua identitas tetap terdeteksi oleh aturan yang diuji. Label UI: 'tidak ditemukan sinyal pada beranda yang diperiksa', bukan 'website aman' (dan pertegas bahwa pemeriksaan beranda tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam). Perbandingan antar-identitas (`regular_user` vs `bot_simulated`) ditampilkan sebagai atribut non-vonis di detail scan tanpa mengubah kategori atau fingerprint finding yang ada.
 
 ### FR-06 Riwayat, bukti, dan temuan (M1 inti; review M2)
 
@@ -145,6 +145,7 @@ Controller dan command hanya memvalidasi/memicu orchestrator. Scheduler tidak me
 - `findings`: target, checker/category, fingerprint, severity bila definisinya ada, review state, first/last seen, resolution note.
 - `finding_occurrences`: finding + scan/observation, alasan/bukti terhubung; constraint mencegah duplikasi saat retry.
 - `review_events`: finding, actor, state sebelum/sesudah, reason, timestamp; ditambahkan saat M2 review.
+- `index_signals` dan `index_signal_review_events` *(historis / inert — de-scoped dari kode dan UI)*: dua migrasi (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema yang sudah `Ran` tanpa route, UI, command, analisis, atau laporan; instalasi database baru tetap akan membuat kedua tabel inert tersebut.
 - `users`, job/cache/session tables hanya sesuai kebutuhan Laravel yang dipilih.
 
 Foreign key menjaga jejak; jangan cascade-delete bukti saat arsip target. Schema final dan nama field disepakati melalui task desain, tidak perlu menambah tabel fitur opsional sekarang.

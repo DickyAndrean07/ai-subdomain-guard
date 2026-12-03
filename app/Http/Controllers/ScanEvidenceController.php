@@ -10,6 +10,7 @@ use App\Models\Observation;
 use App\Models\ReviewEvent;
 use App\Models\Scan;
 use App\Models\Target;
+use App\Scanning\IdentityComparisonAnalyzer;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 
@@ -43,33 +44,34 @@ final class ScanEvidenceController extends Controller
         return view('scans.index', ['scans' => $scans, 'errorMessage' => null]);
     }
 
-    public function show(Scan $scan): View
+    public function show(Scan $scan, IdentityComparisonAnalyzer $comparisonAnalyzer): View
     {
         $scan->load('target:id,host');
-        $observations = Observation::query()
+        $rawObservations = Observation::query()
             ->where('scan_id', $scan->getKey())
             ->orderByRaw("case identity when 'regular_user' then 0 when 'bot_simulated' then 1 else 2 end")
             ->get([
                 'id', 'scan_id', 'identity', 'requested_url', 'request_time', 'response_status',
                 'duration_ms', 'html_title', 'selected_text_snippet', 'error_type',
                 'is_truncated', 'analysis_status', 'analysis_reason', 'analysis_rule_version',
-            ])
-            ->map(function (Observation $observation): array {
-                return [
-                    'identity' => $observation->getAttribute('identity'),
-                    'requested_url' => $observation->getAttribute('requested_url'),
-                    'request_time' => $this->formatTime($observation->getAttribute('request_time')),
-                    'response_status' => $observation->getAttribute('response_status'),
-                    'duration_ms' => $observation->getAttribute('duration_ms'),
-                    'html_title' => $observation->getAttribute('html_title'),
-                    'selected_text_snippet' => $observation->getAttribute('selected_text_snippet'),
-                    'error_type' => $observation->getAttribute('error_type'),
-                    'is_truncated' => (bool) $observation->getAttribute('is_truncated'),
-                    'analysis_status' => $observation->getAttribute('analysis_status'),
-                    'analysis_reason' => $observation->getAttribute('analysis_reason'),
-                    'analysis_rule_version' => $observation->getAttribute('analysis_rule_version'),
-                ];
-            });
+            ]);
+        $comparison = $comparisonAnalyzer->compareObservations($rawObservations);
+        $observations = $rawObservations->map(function (Observation $observation): array {
+            return [
+                'identity' => $observation->getAttribute('identity'),
+                'requested_url' => $observation->getAttribute('requested_url'),
+                'request_time' => $this->formatTime($observation->getAttribute('request_time')),
+                'response_status' => $observation->getAttribute('response_status'),
+                'duration_ms' => $observation->getAttribute('duration_ms'),
+                'html_title' => $observation->getAttribute('html_title'),
+                'selected_text_snippet' => $observation->getAttribute('selected_text_snippet'),
+                'error_type' => $observation->getAttribute('error_type'),
+                'is_truncated' => (bool) $observation->getAttribute('is_truncated'),
+                'analysis_status' => $observation->getAttribute('analysis_status'),
+                'analysis_reason' => $observation->getAttribute('analysis_reason'),
+                'analysis_rule_version' => $observation->getAttribute('analysis_rule_version'),
+            ];
+        });
         $occurrences = FindingOccurrence::query()
             ->where('scan_id', $scan->getKey())
             ->with('finding:id,category,review_status,severity,review_version')
@@ -118,6 +120,7 @@ final class ScanEvidenceController extends Controller
                 'checker_version' => $scan->getAttribute('checker_version'),
                 'failure_reason' => $scan->getAttribute('failure_reason'),
             ],
+            'comparison' => $comparison,
             'observations' => $observations,
             'occurrences' => $occurrences,
             'errorMessage' => null,

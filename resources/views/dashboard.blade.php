@@ -9,6 +9,7 @@
     <section class="tile intro">
         <div class="kicker"><span class="indicator"></span> Simulasi lokal</div>
         <h1>Ringkasan <br>operator</h1><p class="sub">Halo, {{ auth()->user()->name }}.</p>
+        <p class="sub" style="margin-top:8px">Pemeriksaan hanya melihat beranda saat diperiksa; status <code>no_signal</code> tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.</p>
         <div class="intro-foot"><p>Beranda · Dua identitas<br>Jadwal {{ config('fixture-scheduler.enabled') ? 'diaktifkan di konfigurasi' : 'dinonaktifkan' }}</p>
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>

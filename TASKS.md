@@ -14,9 +14,9 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate T05-fixture dan T06-T13 tercatat DONE. Implementasi publik tersedia; T05-publik BLOCKED khusus bukti isolasi egress seluruh proses. T14/T15 tetap BLOCKED.
-- Source terbaru yang diuji: `5d789ec` pada `codex/unblock-t05-public-policy`, worktree terpisah dari `feature/beranda-dan-crawler@0a3289b`. Belum ada versi aplikasi dirilis.
-- Checkpoint mentor: Jumat 4 Desember 2026, CRUD + crawler runnable.
+- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 (Tahap 1 teks batas beranda + Tahap 2 `response_difference` non-vonis FR-05) tercatat DONE dan lulus suite penuh **371/371 tes (1.391 assertion)** pada `feature/beranda-dan-crawler` di atas `8fa0e0a`. Fitur manual `index_signals` di-de-scope dari kode/UI; dua migrasi historisnya (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema (tabel inert). Implementasi publik tersedia; T05-publik tetap BLOCKED khusus bukti isolasi egress seluruh proses. T14/T15 tetap BLOCKED.
+- Source terbaru yang diuji: `feature/beranda-dan-crawler` (commit lokal pasca-`8fa0e0a`). Belum ada versi aplikasi dirilis.
+- Status checkpoint: pengguna melaporkan checkpoint Jumat 4 Desember 2026 dibatalkan.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
 ## M1: alur demo inti (kandidat v0.1.0)
@@ -435,3 +435,20 @@ Simpan artefak runtime di lokasi privat yang diabaikan Git (usulan `storage/app/
 - Source 11bb2cc, codex/bento-ruang-operator. Komponen target-state dipakai di Ringkasan, Target dan detail target. CSS operator memberi respons hover, tekan, fokus serta menghormati prefers-reduced-motion.
 - Chrome pada snapshot demo lokal: node storage/app/private/verification/ui02.cjs exit 1 sebelum perubahan (status tidak dibedakan), exit 0 sesudahnya. Memeriksa warna, ikon, teks, lebar 1366/390, detail target, hover, fokus Tab dan reduced motion. Ponsel fisik belum diuji. Akun browser sementara dihapus.
 - npm run build exit 0 (peringatan opsional fontaine); php artisan test --compact tests/Feature/OperatorSummaryTest.php tests/Feature/TargetCrudTest.php exit 0 (42 tes, 162 assertion); git diff --check exit 0. Preview dan proses demo memakai konfigurasi UI-01.
+
+### EV-01 | DONE | Batas beranda UI & perbandingan antar-identitas FR-05 (de-scope `index_signals` dari kode/UI)
+- Status requirement: Tahap 1 (teks batas beranda) dan Tahap 2 (`response_difference` non-vonis) berada dalam koridor FR-05 PRD. Fitur manual `index_signals` di-de-scope dari kode/UI atas keputusan Dicky; **dua file migrasi yang sudah `Ran` (`2026_12_03_000002_create_index_signals_table.php` dan `2026_12_03_000003_create_index_signal_review_events_table.php`) dipertahankan sebagai riwayat skema**, sehingga kedua tabel kini **inert** (tanpa route, UI, command demo, analisis, atau laporan). Keterbatasan: pada instalasi database baru, kedua tabel historis inert tersebut masih akan dibuat saat `php artisan migrate`.
+- Bukti 2026-12-03 +07:00 (WIB), branch `feature/beranda-dan-crawler` di atas `8fa0e0a`:
+  - **Tahap 1 (teks batas beranda di UI)**: ditambahkan di `resources/views/dashboard.blade.php`, `resources/views/scans/show.blade.php`, dan catatan `resources/views/reports/pdf.blade.php`; diuji di `OperatorSummaryTest` dan `ScanEvidencePageTest`.
+  - **Tahap 2 (`response_difference` FR-05 non-vonis)**: ditambahkan `app/Scanning/IdentityComparisonAnalyzer.php` dan ditampilkan di `ScanEvidenceController::show` / `scans/show.blade.php` tanpa mengubah `FindingSynchronizer`, `DeterministicResponseAnalyzer`, `ScanReportQuery`, kategori, maupun fingerprint `findings` atau skema tabel lama. Tes (`tests/Unit/Scanning/IdentityComparisonAnalyzerTest.php`, `tests/Feature/IdentityComparisonTest.php`) membuktikan `/signal-bot` tertandai asimetri/indikasi cloaking dengan fingerprint identik baseline, `/signal-both` simetris tanpa penanda cloaking dan tanpa duplikasi finding, `/variation` (U03) tetap `no_signal` dengan `response_difference` netral, dan observasi `inconclusive` tidak menyimpulkan asimetri.
+  - **De-scope selektif `index_signals` (kode/UI saja)**: 18 file non-migrasi khusus `index_signals` dilepas, 7 file modified khusus fitur dikembalikan ke baseline, 5 file campuran dibersihkan bagian `index_signals`-nya; 0 referensi aktif di `app/`, `routes/`, `config/`, `resources/views/`, `tests/`, `route:list`, maupun `artisan list`.
+  - **Verifikasi akhir pasca-de-scope**:
+    - Tes fokus Tahap 1/2 (`OperatorSummaryTest`, `ScanEvidencePageTest`, `IdentityComparisonAnalyzerTest`, `IdentityComparisonTest`, `FixtureFindingAnalysisTest`, `ReportTest`): exit `0`, **31/31 lulus, 158 assertion**.
+    - Suite penuh `php artisan test --compact`: exit `0`, **371/371 tes lulus, 1.391 assertion**, `97,61s` (memakai database testing terisolasi).
+    - `php vendor/bin/pint --test`: exit `0` (passed).
+    - `php vendor/bin/phpstan analyse --memory-limit=512M --no-progress`: exit `0` (**0 errors**).
+    - `npm run build`: exit `0` (built in `583ms`, peringatan opsional `fontaine`).
+    - `php artisan scan:public-preflight`: exit `1` sesuai harapan (mode publik tetap `BLOCKED`, offline).
+    - `git diff --check`: exit `0`.
+  - **Verifikasi read-only database demo (`database/database.sqlite`) sebelum & sesudah perubahan**: tidak ada mutasi/rollback/drop/delete; 5 migrasi batch `9` tetap `Ran` (`2026_12_02_000006`, `000007`, `2026_12_03_000001`, `000002`, `000003`), `integrity_check=["ok"]`, `foreign_key_check=[]`, `index_signals=2`, `index_signal_review_events=0`, `targets=5` (termasuk target demo `id=4` & `id=5` tetap utuh), `scans=7`, `observations=12`, `findings=0`.
+  - **Bukti visual Chrome (Tahap 1 & 2, sesi 2026-12-03 pada server uji terisolasi)**: login, `/dashboard` (teks batas beranda, 0 overflow), `/scans/3` (`/signal-bot` badge cloaking + `signal_asymmetry`), `/scans/4` (`/variation` `response_difference` netral tanpa cloaking), 0 console error; duplikasi teks `(response_difference)` pada `scans/show.blade.php` telah diperbaiki dan diverifikasi ulang.
