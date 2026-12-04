@@ -20,8 +20,9 @@ it('links a pending finding to its evidence and counts starts since midnight WIB
 it('offers the first target from the empty workspace', function () {
     $this->actingAs(User::factory()->create())->get(route('dashboard'))
         ->assertOk()
+        ->assertSee('guard-shell-home', false)
+        ->assertSee('Daftar aktivitas terbaru')
         ->assertSee('Belum ada target')
         ->assertSee(route('targets.create'))
-        ->assertSee('Pemeriksaan hanya melihat beranda saat diperiksa')
-        ->assertSee('injeksi sering berada di path dalam');
+        ->assertDontSee('injeksi sering berada di path dalam');
 });

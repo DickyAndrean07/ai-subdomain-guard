@@ -9,13 +9,13 @@
             <div role="alert" class="rounded border border-red-300 bg-red-50 p-3 text-red-800">{{ $errors->first('report') }}</div>
         @endif
 
-        <form method="GET" action="{{ route('reports.index') }}" class="grid gap-4 rounded border p-4 md:grid-cols-3">
+        <form method="GET" action="{{ route('reports.index') }}" data-auto-submit="true" class="grid gap-4 rounded border p-4 md:grid-cols-3">
             <label>Mulai WIB<input name="from" type="date" value="{{ $filter->fromLocal }}" required class="mt-1 block w-full rounded border p-2"></label>
             <label>Sampai WIB<input name="to" type="date" value="{{ $filter->toLocal }}" required class="mt-1 block w-full rounded border p-2"></label>
             <label>Target ID<input name="target_id" type="number" value="{{ $filter->targetIds[0] ?? '' }}" class="mt-1 block w-full rounded border p-2"></label>
             <label>Kategori<input name="category" value="{{ $filter->category ?? '' }}" class="mt-1 block w-full rounded border p-2"></label>
             <label>Status review<select name="review_status" class="mt-1 block w-full rounded border p-2"><option value="">Semua</option>@foreach (['needs_review', 'confirmed', 'dismissed', 'resolved'] as $status)<option value="{{ $status }}" @selected($filter->reviewStatus === $status)>{{ $status }}</option>@endforeach</select></label>
-            <div class="flex items-end gap-2"><button class="rounded bg-zinc-900 px-4 py-2 text-white" type="submit">Terapkan</button><a class="rounded border px-4 py-2" href="{{ route('reports.pdf', request()->query()) }}">Unduh PDF</a></div>
+            <div class="flex items-end gap-2"><a class="rounded border px-4 py-2" href="{{ route('reports.pdf', request()->query()) }}">Unduh PDF</a></div>
         </form>
         <p class="text-sm text-zinc-600">Filter aktif: target {{ $filter->targetIds === [] ? 'semua' : implode(', ', $filter->targetIds) }}, kategori {{ $filter->category ?? 'semua' }}, status {{ $filter->reviewStatus ?? 'semua' }}, periode {{ $filter->fromLocal }}–{{ $filter->toLocal }} WIB. Batas layar: 50 findings/halaman dan 100 occurrences/halaman.</p>
 

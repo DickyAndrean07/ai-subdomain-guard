@@ -102,4 +102,69 @@ class ScanEvidencePageTest extends TestCase
             ->assertDontSee('<iframe', false)
             ->assertDontSee('window.__evidenceExecuted=1</script>', false);
     }
+
+    public function test_scan_history_filters_by_target_status_trigger_and_wib_date_with_auto_submit(): void
+    {
+        $user = User::factory()->create();
+        $targetA = Target::factory()->create(['host' => 'alpha.fixture.test']);
+        $targetB = Target::factory()->create(['host' => 'beta.fixture.test']);
+
+        $scanA = Scan::factory()->create([
+            'target_id' => $targetA->id,
+            'trigger' => 'manual',
+            'status' => 'completed',
+            'started_at' => '2026-12-04 19:00:00', // 2026-12-05 02:00 WIB
+            'created_at' => '2026-12-04 19:00:00',
+        ]);
+        $scanB = Scan::factory()->create([
+            'target_id' => $targetB->id,
+            'trigger' => 'scheduled',
+            'status' => 'partial',
+            'started_at' => '2026-12-03 10:00:00', // 2026-12-03 17:00 WIB
+            'created_at' => '2026-12-03 10:00:00',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->get(route('scans.index', [
+            'target_id' => $targetA->id,
+            'status' => 'completed',
+            'trigger' => 'manual',
+            'from' => '2026-12-05',
+            'to' => '2026-12-05',
+        ]))
+            ->assertOk()
+            ->assertSee('data-auto-submit="true"', false)
+            ->assertDontSee('Terapkan')
+            ->assertSee(route('scans.show', $scanA))
+            ->assertDontSee(route('scans.show', $scanB))
+            ->assertSee('Reset');
+
+        $this->get(route('scans.index', ['status' => 'failed']))
+            ->assertOk()
+            ->assertSee('Tidak ada riwayat scan yang cocok dengan filter ini.');
+    }
+
+    public function test_scan_history_paginates_long_lists_and_preserves_query_string(): void
+    {
+        $user = User::factory()->create();
+        $target = Target::factory()->create(['host' => 'paged.fixture.test']);
+
+        Scan::factory()->count(18)->create([
+            'target_id' => $target->id,
+            'status' => 'completed',
+            'trigger' => 'manual',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->get(route('scans.index', ['status' => 'completed']))
+            ->assertOk()
+            ->assertSee('Menampilkan 1–15 dari 18 scan')
+            ->assertSee('status=completed&amp;page=2', false);
+
+        $this->get(route('scans.index', ['status' => 'completed', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Menampilkan 16–18 dari 18 scan');
+    }
 }

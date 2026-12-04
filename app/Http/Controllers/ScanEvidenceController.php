@@ -11,22 +11,80 @@ use App\Models\ReviewEvent;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Scanning\IdentityComparisonAnalyzer;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 final class ScanEvidenceController extends Controller
 {
-    public function index(): View
+    /** @var list<string> */
+    private const STATUSES = ['queued', 'running', 'completed', 'partial', 'failed', 'cancelled'];
+
+    /** @var list<string> */
+    private const TRIGGERS = ['manual', 'scheduled'];
+
+    public function index(Request $request): View
     {
-        $scans = Scan::query()
+        $rawTargetId = $request->query('target_id');
+        $targetId = is_string($rawTargetId) && ctype_digit($rawTargetId) ? (int) $rawTargetId : null;
+
+        $rawStatus = $request->query('status');
+        $status = is_string($rawStatus) && in_array($rawStatus, self::STATUSES, true) ? $rawStatus : null;
+
+        $rawTrigger = $request->query('trigger');
+        $trigger = is_string($rawTrigger) && in_array($rawTrigger, self::TRIGGERS, true) ? $rawTrigger : null;
+
+        $fromDate = $this->parseWibDate($request->query('from'));
+        $toDate = $this->parseWibDate($request->query('to'));
+
+        $query = Scan::query()
             ->with('target:id,host')
             ->latest('created_at')
-            ->latest('id')
-            ->get([
+            ->latest('id');
+
+        if ($targetId !== null) {
+            $query->where('target_id', $targetId);
+        }
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        if ($trigger !== null) {
+            $query->where('trigger', $trigger);
+        }
+
+        if ($fromDate !== null) {
+            $fromUtc = $fromDate->startOfDay()->utc();
+            $query->where(function (Builder $builder) use ($fromUtc): void {
+                $builder->where(function (Builder $started) use ($fromUtc): void {
+                    $started->whereNotNull('started_at')->where('started_at', '>=', $fromUtc);
+                })->orWhere(function (Builder $created) use ($fromUtc): void {
+                    $created->whereNull('started_at')->where('created_at', '>=', $fromUtc);
+                });
+            });
+        }
+
+        if ($toDate !== null) {
+            $toExclusiveUtc = $toDate->addDay()->startOfDay()->utc();
+            $query->where(function (Builder $builder) use ($toExclusiveUtc): void {
+                $builder->where(function (Builder $started) use ($toExclusiveUtc): void {
+                    $started->whereNotNull('started_at')->where('started_at', '<', $toExclusiveUtc);
+                })->orWhere(function (Builder $created) use ($toExclusiveUtc): void {
+                    $created->whereNull('started_at')->where('created_at', '<', $toExclusiveUtc);
+                });
+            });
+        }
+
+        $scans = $query
+            ->paginate(15, [
                 'id', 'target_id', 'trigger', 'status', 'started_at', 'finished_at',
                 'checker_version', 'failure_reason', 'created_at',
             ])
-            ->map(function (Scan $scan): array {
+            ->withQueryString()
+            ->through(function (Scan $scan): array {
                 $target = $scan->getRelationValue('target');
 
                 return [
@@ -41,7 +99,37 @@ final class ScanEvidenceController extends Controller
                 ];
             });
 
-        return view('scans.index', ['scans' => $scans, 'errorMessage' => null]);
+        $targets = Target::query()
+            ->orderBy('host')
+            ->get(['id', 'host'])
+            ->map(static fn (Target $target): array => [
+                'id' => $target->getKey(),
+                'host' => $target->getAttribute('host'),
+            ]);
+
+        $filters = [
+            'target_id' => $targetId,
+            'status' => $status,
+            'trigger' => $trigger,
+            'from' => $fromDate?->format('Y-m-d'),
+            'to' => $toDate?->format('Y-m-d'),
+        ];
+
+        $hasActiveFilters = $targetId !== null
+            || $status !== null
+            || $trigger !== null
+            || $fromDate !== null
+            || $toDate !== null;
+
+        return view('scans.index', [
+            'scans' => $scans,
+            'targets' => $targets,
+            'filters' => $filters,
+            'statuses' => self::STATUSES,
+            'triggers' => self::TRIGGERS,
+            'hasActiveFilters' => $hasActiveFilters,
+            'errorMessage' => null,
+        ]);
     }
 
     public function show(Scan $scan, IdentityComparisonAnalyzer $comparisonAnalyzer): View
@@ -132,5 +220,16 @@ final class ScanEvidenceController extends Controller
         return $value instanceof CarbonInterface
             ? $value->timezone('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB'
             : null;
+    }
+
+    private function parseWibDate(mixed $value): ?CarbonImmutable
+    {
+        if (! is_string($value) || preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $value) !== 1) {
+            return null;
+        }
+
+        $parsed = CarbonImmutable::createFromFormat('!Y-m-d', $value, 'Asia/Jakarta');
+
+        return $parsed instanceof CarbonImmutable && $parsed->format('Y-m-d') === $value ? $parsed : null;
     }
 }

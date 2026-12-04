@@ -9,7 +9,6 @@
     <section class="tile intro">
         <div class="kicker"><span class="indicator"></span> Simulasi lokal</div>
         <h1>Ringkasan <br>operator</h1><p class="sub">Halo, {{ auth()->user()->name }}.</p>
-        <p class="sub" style="margin-top:8px">Pemeriksaan hanya melihat beranda saat diperiksa; status <code>no_signal</code> tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.</p>
         <div class="intro-foot"><p>Beranda · Dua identitas<br>Jadwal {{ config('fixture-scheduler.enabled') ? 'diaktifkan di konfigurasi' : 'dinonaktifkan' }}</p>
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
@@ -30,6 +29,7 @@
     </section>
     <section class="tile queue">
         <div class="tile-head"><h2>Perlu ditinjau</h2><span @class(['number', 'has-findings' => $reviewCount > 0])>{{ $reviewCount }}</span></div>
+        <div class="tile-scroll" tabindex="0" aria-label="Daftar temuan perlu ditinjau">
         @forelse ($findings as $finding)
             <article class="entry"><div><strong>{{ $finding->target->host }}</strong>
                 <p>{{ Str::limit($finding->latestOccurrence?->evidence_snippet ?: $finding->category, 160) }}</p>
@@ -38,11 +38,12 @@
             </article>
         @empty<div class="empty"><flux:icon.inbox aria-hidden="true" /><p>Belum ada temuan yang perlu ditinjau.</p></div>@endforelse
         @if ($reviewCount > $findings->count())<small>{{ $findings->count() }} temuan terbaru dari {{ $reviewCount }}.</small>@endif
+        </div>
     </section>
     <section class="tile target-map">
         <div class="tile-head"><h2>Target terdaftar</h2><a class="jump" href="{{ route('targets.index') }}">Semua target →</a></div>
         <div class="target-body"><div><div class="big">{{ $targetCount }}</div><p class="sub">{{ $activeCount }} aktif<br>{{ $targetCount-$activeCount }} nonaktif</p></div>
-        <div class="hosts">@forelse ($targets as $target)
+        <div class="hosts tile-scroll" tabindex="0" aria-label="Daftar target terdaftar">@forelse ($targets as $target)
             @php
                 $scan = $target->latestScan;
                 $analysis = $scan?->observations->pluck('analysis_status') ?? collect();
@@ -63,6 +64,7 @@
         </div></div>
     </section>
     <section class="tile stream"><div class="tile-head"><h2>Aktivitas terbaru</h2><flux:icon.clock aria-hidden="true" /></div>
+        <div class="tile-scroll" tabindex="0" aria-label="Daftar aktivitas terbaru">
         @forelse ($activity as $event)
             <div class="entry"><div><small>{{ $event->created_at?->timezone('Asia/Jakarta')->format('d/m H.i') }} WIB</small>
                 @if ($event instanceof \App\Models\Scan)
@@ -74,6 +76,7 @@
                 @endif
             </div></div>
         @empty<div class="empty"><p>Riwayat akan muncul setelah pemeriksaan atau tinjauan pertama.</p></div>@endforelse
+        </div>
     </section>
 </div>
 </x-layouts::app>

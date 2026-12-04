@@ -1,6 +1,6 @@
 # Task tracker: AI Subdomain Guard
 
-Diperbarui: 2026-12-04 | Baseline historis: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-05 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
@@ -14,8 +14,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 (Tahap 1 teks batas beranda + Tahap 2 `response_difference` non-vonis FR-05) tercatat DONE dan lulus suite penuh **371/371 tes (1.391 assertion)** pada `feature/beranda-dan-crawler` @ `09a934d` (termasuk uji offline terbatas Windows `PASS_LIMITED_OFFLINE`). Fitur manual `index_signals` di-de-scope dari kode/UI; dua migrasi historisnya (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema (tabel inert). Penyimpanan database SQLite publik terpisah (`storage/app/private/pilot-public-db/pilot-public.sqlite`) telah diinisialisasi dan dimigrasi secara terisolasi tanpa mengubah database demo; `enabled=false`, `transport_verified=false`, `approval=null` tetap dipertahankan. **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; T14/T15 tetap BLOCKED.
-- Source terbaru yang diuji: `feature/beranda-dan-crawler` @ `09a934d`. Belum ada versi aplikasi dirilis.
+- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 tercatat DONE; revisi UI pascapilot (auto-submit filter laporan tanpa tombol `Terapkan`, filter + paginasi 15/halaman riwayat scan, dashboard Bento satu layar desktop dengan scroll internal `.tile-scroll`) lulus suite penuh **380/380 tes (1.495 assertion)** pada `feature/beranda-dan-crawler` di atas `3cd149e`. Fitur manual `index_signals` di-de-scope dari kode/UI (dua migrasi historisnya inert). Pilot terbatas 5 host berizin Mas Aris (`T14` → `REVIEW`) telah dijalankan pada database publik terpisah (`storage/app/private/pilot-public-db/pilot-public.sqlite`) dengan risk acceptance terbatas Dicky, lalu file O-02 sementara dihapus dan server review `8035` dihentikan; `enabled=false`, `transport_verified=false`, `approval=null` tetap dipertahankan. **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; **T15 tetap BLOCKED** menunggu O-03/O-06 dan penerimaan akhir.
+- Source terbaru yang diuji: `feature/beranda-dan-crawler` di atas `3cd149e` (pilot 5 host dijalankan pada `3cd149e`; revisi UI diverifikasi penuh sebelum commit lokal). Belum ada versi aplikasi dirilis.
 - Status checkpoint: pengguna melaporkan checkpoint Jumat 4 Desember 2026 dibatalkan.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -407,15 +407,31 @@ Catatan historis sebelum sesi ini:
   - `git diff --check` exit 0. Secret scan hanya menemukan nama property `password` pada komponen settings, bukan nilai secret; tidak ada key/private key/APP_KEY/password value yang masuk diff. Database demo dan host publik tidak digunakan.
   - Keterbatasan: PDF besar di atas renderer cap ditolak sebelum hydration/render; batas renderer masih provisional dan perlu benchmark ulang bila runtime/memori berubah. Mode tetap simulasi fixture, bukan pilot publik.
 
-### T14 | BLOCKED | Pilot sedikitnya lima host publik berizin
+### T14 | REVIEW | Pilot sedikitnya lima host publik berizin
 - Depends: T11, T05-publik; O-02 harus ditutup. Requirement: PRD 3, 7, 9.
 - Sebelum request: catat daftar host literal, izin/metode/jam/laju/bukti, konfigurasi SSRF, redirect policy. Persetujuan konsep bukan izin semua host.
 - Jalankan bounded check sesuai izin; hentikan saat block/rate-limit/di luar scope. Tidak mengikuti link judi.
 - Pisahkan dataset pilot dari fixture. Laporkan tiap hasil/kegagalan tanpa klaim 'bersih'; jangan mengarang temuan positif jika tidak ditemukan.
 - Selesai bila lima host yang disepakati punya bukti run dan review terbatas; jika kurang atau blocked, tulis apa adanya.
-- Bukti pilot: belum ada; menunggu gate T05-publik dan scope O-02. Demo M1 Jumat 4 Desember 2026 adalah simulasi fixture, bukan pemeriksaan lima host publik.
-- Persiapan 2026-12-03, source `5d789ec`: preflight offline, command publik tertutup, dataset terpisah, attempt ledger dan runner dua identitas tersedia/diuji sintetis. Preflight exit 1 tanpa izin; tidak melakukan DNS/HTTP.
-- Input O-02 di `docs/PILOT-HANDOFF.md`: lima host literal + referensi izin per host, GET / HTTPS:443, window/zona, laju/concurrency/budget, redirect off, izin evidence privat. T05 masih menunggu isolasi egress OS. Belum ada lima run/review nyata; T14 tetap BLOCKED.
+- **Bukti pilot terbatas 5 host (2026-12-05 02:00–03:19 WIB, `feature/beranda-dan-crawler` @ `3cd149e`)**:
+  - Status: `BLOCKED -> REVIEW` (5/5 host berizin Mas Aris selesai dijalankan dan ditinjau di UI lokal oleh Dicky; tetap `REVIEW` dan bukan `DONE` penuh karena `T05-publik` menurut kriteria penuh isolasi egress OS masih `BLOCKED` dan pilot berjalan dengan risk acceptance terbatas Dicky berbasis `PASS_LIMITED_OFFLINE` + guard aplikasi).
+  - Kontrak & jendela O-02 privat: izin mentor Mas Aris (konfirmasi Dicky 2026-12-03), jendela 2 jam `2026-12-05 02:00:40–04:00:40 WIB` (`2026-12-04T19:00:40Z–21:00:40Z`), `HTTPS:443 GET /` saja (`/cekpbb/` dikecualikan), 2 identitas tetap (`regular_user`, `bot_simulated`), `max_requests=2`, `delay_seconds=2`, `concurrency=1`, `redirects=false`, `private_evidence=true`. Preflight offline `php artisan scan:public-preflight --no-interaction` dengan env sesi terkontrol exit `0` sebelum setiap host.
+  - Dataset terpisah: `storage/app/private/pilot-public-db/pilot-public.sqlite` (`scan_dataset.mode=public`, `provenance=explicit_fresh_public`, ACL privat 3 SID lulus `PrivatePathGuard`).
+  - Hasil aktual 5 host (`checker_version=content-rules-1.0.0`, seluruh DNS tervalidasi 6 IP publik, TLS peer+hostname penuh, `CURLOPT_RESOLVE` pinning):
+    1. `poedak.gresikkab.go.id` (Target `#1`, Scan `#1`, `SCAN_PUBLIC_EXIT=0`): `completed`, 2 attempt (`104.26.7.83`), keduanya HTTP `200`, judul `"POEDAK V 3.2 ONLINE | Pelayanan Online Administrasi Kependudukan"`, `no_signal`, perbandingan `response_difference` netral (`cloaking_hint=false`), `0` findings.
+    2. `silopinter.gresikkab.go.id` (Target `#2`, Scan `#2`, `SCAN_PUBLIC_EXIT=1`): `partial` (stop policy), 1 attempt (`104.26.6.83`), HTTP `302` ke `https://silopinter.gresikkab.go.id/portal/` — **redirect tidak diikuti**, `/cekpbb/` tidak disentuh, identitas kedua dihentikan, `inconclusive`, `not_comparable`, `0` findings.
+    3. `gresikerja.gresikkab.go.id` (Target `#3`, Scan `#3`, `SCAN_PUBLIC_EXIT=0`): `completed`, 2 attempt (`104.26.7.83`), keduanya HTTP `200`, judul `"DISNAKER - PEMKAB GRESIK"`, `no_signal`, perbandingan `consistent`, `0` findings.
+    4. `ppid.gresikkab.go.id` (Target `#4`, Scan `#4`, `SCAN_PUBLIC_EXIT=0`): `completed`, 2 attempt (`104.26.6.83`), keduanya HTTP `200`, judul `"PPID Gresik - Home"`, `no_signal`, perbandingan `consistent`, `0` findings.
+    5. `sepekan.gresikkab.go.id` (Target `#5`, Scan `#5`, `SCAN_PUBLIC_EXIT=0`): `completed`, 2 attempt (`104.26.7.83`), keduanya HTTP `200`, judul `"Sepekan | Bappeda Kab. Gresik"`, `no_signal`, perbandingan `consistent`, `0` findings.
+  - Audit akhir `pilot-public.sqlite` (`AUDIT_EXIT=0`): `PRAGMA integrity_check=["ok"]`, `foreign_key_check=[]`, `targets=5`, `scans=5` (`completed=4`, `partial=1`, `failed=0`), `attempts=9`, `observations=9`, `findings=0`, `finding_occurrences=0`.
+  - Tinjauan browser & penutupan sesi: Dicky meninjau hasil di UI loopback khusus review (`http://127.0.0.1:8035`, tanpa `PUBLIC_NETWORK_CONFIG_FILE`, tanpa worker/scheduler). Sesudahnya file sementara `storage/app/private/pilot-public-db/pilot-o02.local.json` dihapus (`TEMP_O02_REMOVED=True`), server review `8035` dihentikan (`PORT_8035_LISTENING=0`), `php artisan scan:public-preflight` default kembali exit `1`, dan baseline database demo sesi 2026-12-05 (`SHA256=0FE53453...3211D9`) tidak berubah (`DEMO_DB_UNCHANGED=True`; perubahan historis demo `FAE0... -> 0FE5...` antara 2026-12-04 08:39 WIB dan 2026-12-05 01:59 WIB dicatat sebagai belum diketahui penyebab proses eksternalnya).
+  - Catatan batas jujur: hasil `no_signal` hanya berlaku untuk beranda `HTTPS:443 GET /` saat diperiksa (`2026-12-05 02:19–03:18 WIB`), bukan klaim seluruh subdomain bersih/aman; `T05-publik` penuh tetap `BLOCKED`.
+- **Revisi UX ruang operator pascapilot (2026-12-05 03:33–05:55 WIB)**:
+  - Filter `/reports` auto-submit saat `change`/`Enter` tanpa tombol `Terapkan` (`resources/views/reports/index.blade.php`, `resources/js/app.js`).
+  - Filter target/status/pemicu/tanggal WIB auto-submit + paginasi `15` baris/halaman pada `/scans` (`app/Http/Controllers/ScanEvidenceController.php`, `resources/views/scans/index.blade.php`).
+  - Dashboard Bento `/dashboard` satu layar penuh desktop (`100dvh`, `guard-shell-home`) dengan scroll internal `.tile-scroll` dan perampingan paragraf kartu ringkasan (`resources/views/layouts/app.blade.php`, `resources/views/dashboard.blade.php`, `resources/css/operator.css`; catatan batas beranda tetap di `/scans/{id}` dan PDF).
+  - Verifikasi penuh: `npm run build` exit `0` (`503ms`), `php artisan test --compact` exit `0` (**380/380 tes lulus, `1.495` assertion, `139.377 ms`**), `php vendor/bin/pint --test` exit `0`, `php vendor/bin/phpstan analyse --memory-limit=512M --no-progress` exit `0` (`0 errors`), `git diff --check` exit `0`.
+- Persiapan historis 2026-12-03, source `5d789ec`: preflight offline, command publik tertutup, dataset terpisah, attempt ledger dan runner dua identitas tersedia/diuji sintetis. Preflight exit 1 tanpa izin; tidak melakukan DNS/HTTP.
 
 ### T15 | BLOCKED | Gate akhir dan serah terima
 - Depends: T12, T13, T14. Requirement: PRD 3, 9, O-06.

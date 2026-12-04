@@ -8,12 +8,60 @@
             <a class="rounded border border-zinc-400 px-3 py-2 underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ route('targets.index') }}">Daftar target</a>
         </div>
 
+        <form method="GET" action="{{ route('scans.index') }}" data-auto-submit="true" aria-label="Filter riwayat scan" class="grid gap-4 rounded border border-zinc-300 p-4 sm:grid-cols-2 lg:grid-cols-6 dark:border-zinc-700">
+            <label class="text-sm">
+                Target
+                <select name="target_id" class="mt-1 block w-full rounded border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900">
+                    <option value="">Semua target</option>
+                    @foreach ($targets as $targetOption)
+                        <option value="{{ $targetOption['id'] }}" @selected($filters['target_id'] === $targetOption['id'])>{{ $targetOption['host'] }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="text-sm">
+                Status lifecycle
+                <select name="status" class="mt-1 block w-full rounded border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900">
+                    <option value="">Semua status</option>
+                    @foreach ($statuses as $statusOption)
+                        <option value="{{ $statusOption }}" @selected($filters['status'] === $statusOption)>{{ $statusOption }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="text-sm">
+                Pemicu
+                <select name="trigger" class="mt-1 block w-full rounded border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900">
+                    <option value="">Semua pemicu</option>
+                    @foreach ($triggers as $triggerOption)
+                        <option value="{{ $triggerOption }}" @selected($filters['trigger'] === $triggerOption)>{{ $triggerOption }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="text-sm">
+                Mulai WIB
+                <input name="from" type="date" value="{{ $filters['from'] ?? '' }}" class="mt-1 block w-full rounded border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900">
+            </label>
+            <label class="text-sm">
+                Sampai WIB
+                <input name="to" type="date" value="{{ $filters['to'] ?? '' }}" class="mt-1 block w-full rounded border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900">
+            </label>
+            <div class="flex items-end">
+                @if ($hasActiveFilters)
+                    <a class="rounded border border-zinc-400 px-4 py-2 text-sm underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ route('scans.index') }}">Reset</a>
+                @endif
+            </div>
+        </form>
+
         <p id="scan-history-loading" class="sr-only" aria-live="polite">Memuat riwayat scan...</p>
         @if ($errorMessage)
             <p class="rounded border border-red-400 p-4" role="alert">{{ $errorMessage }}</p>
         @elseif ($scans->isEmpty())
-            <p class="rounded border border-zinc-300 p-4" role="status">Belum ada riwayat scan.</p>
+            <p class="rounded border border-zinc-300 p-4" role="status">
+                {{ $hasActiveFilters ? 'Tidak ada riwayat scan yang cocok dengan filter ini.' : 'Belum ada riwayat scan.' }}
+            </p>
         @else
+            <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                Menampilkan {{ $scans->firstItem() }}–{{ $scans->lastItem() }} dari {{ $scans->total() }} scan.
+            </p>
             <div class="overflow-x-auto rounded border border-zinc-300 dark:border-zinc-700">
                 <table class="min-w-full text-left text-sm">
                     <caption class="sr-only">Daftar riwayat scan</caption>
@@ -38,6 +86,9 @@
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+            <div>
+                {{ $scans->links() }}
             </div>
         @endif
     </div>

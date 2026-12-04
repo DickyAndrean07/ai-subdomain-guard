@@ -347,3 +347,15 @@ it('renders an occurrence table separately from evidence when observation is abs
         ->and($html)->toContain('Stored occurrence snippet')
         ->and($html)->toContain('Tidak ada evidence terhubung');
 });
+
+it('auto-submits report filters on change without rendering the Terapkan button', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('reports.index', ['from' => '2026-12-02', 'to' => '2026-12-02', 'review_status' => 'confirmed']))
+        ->assertOk()
+        ->assertSee('data-auto-submit="true"', false)
+        ->assertDontSee('Terapkan')
+        ->assertSee('Unduh PDF')
+        ->assertSee('status confirmed');
+});

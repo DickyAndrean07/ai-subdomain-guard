@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>@include('partials.head')</head>
-<body class="guard-shell">
+<body class="guard-shell{{ request()->routeIs('dashboard') ? ' guard-shell-home' : '' }}">
 <a class="guard-skip" href="#konten">Langsung ke konten</a>
 <header class="guard-header">
 <a class="guard-brand" href="{{ route('dashboard') }}"><flux:icon.shield-check aria-hidden="true" />AI Subdomain Guard</a>
