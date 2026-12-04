@@ -31,12 +31,13 @@ final class PublicScanRunner
             || ! $target->fresh()?->is_active) {
             throw new DomainException('Target atau pemicu tidak valid.');
         }
+        $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
         try {
             $scan = Scan::query()->create([
                 'target_id' => $target->id, 'user_id' => $actor?->id, 'trigger' => $trigger,
                 'status' => 'running', 'started_at' => now()->utc(),
                 'checker_version' => 'public-transport-1.0.0',
-                'configuration' => ['mode' => 'public', 'approval' => config('public-network.approval'),
+                'configuration' => ['mode' => 'public', 'approval' => $approval,
                     'redirects' => false, 'max_bytes' => 2097152, 'connect_timeout' => 5, 'timeout' => 15],
             ]);
         } catch (UniqueConstraintViolationException) {
@@ -59,7 +60,10 @@ final class PublicScanRunner
                     break;
                 }
                 if ($index === 0) {
-                    Sleep::for((int) config('public-network.approval.delay_seconds'))->seconds();
+                    $delaySeconds = is_array($approval) && is_int($approval['delay_seconds'] ?? null)
+                        ? max(2, $approval['delay_seconds'])
+                        : 2;
+                    Sleep::for($delaySeconds)->seconds();
                 }
             }
             $this->analyzer->analyze($scan);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Network;
 
+use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use DomainException;
 use RuntimeException;
@@ -56,9 +57,12 @@ final class PinnedHttpsTransport implements HttpsFetcher
 
     public function fetch(HttpsEndpoint $endpoint, string $identity): array
     {
-        if (! $endpoint->fixture && (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
-            || config('public-network.enabled') !== true || config('public-network.transport_verified') !== true)) {
-            throw new DomainException('Transport publik dinonaktifkan.');
+        if (! $endpoint->fixture) {
+            $resolved = app(PublicNetworkConfigLoader::class)->resolve();
+            if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
+                || $resolved['enabled'] !== true || $resolved['transport_verified'] !== true) {
+                throw new DomainException('Transport publik dinonaktifkan.');
+            }
         }
         if ($endpoint->fixture && ! app()->environment('testing')) {
             throw new DomainException('TLS fixture hanya untuk testing.');

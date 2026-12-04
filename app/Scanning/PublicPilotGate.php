@@ -10,6 +10,10 @@ use DomainException;
 
 final class PublicPilotGate
 {
+    public function __construct(
+        private readonly PublicNetworkConfigLoader $configLoader = new PublicNetworkConfigLoader,
+    ) {}
+
     /** @return list<string> */
     public function issues(): array
     {
@@ -20,13 +24,20 @@ final class PublicPilotGate
             || config('scanning.reservations_enabled') !== true) {
             $issues[] = 'Runtime lokal SQLite dan reservasi wajib aktif.';
         }
-        if (config('public-network.enabled') !== true) {
+        if (app()->configurationIsCached()) {
+            $issues[] = 'Konfigurasi tidak boleh di-cache (config cache aktif) saat menjalankan pilot publik.';
+        }
+        $resolved = $this->configLoader->resolve();
+        if ($resolved['config_error'] !== null) {
+            $issues[] = $resolved['config_error'];
+        }
+        if ($resolved['enabled'] !== true) {
             $issues[] = 'Eksekusi publik dinonaktifkan.';
         }
-        if (config('public-network.transport_verified') !== true) {
+        if ($resolved['transport_verified'] !== true) {
             $issues[] = 'Gate bukti keamanan T05 belum disetujui.';
         }
-        $approval = config('public-network.approval');
+        $approval = $resolved['approval'];
         if (! is_array($approval)) {
             $issues[] = 'O-02: izin pilot belum dikonfigurasi.';
 
@@ -61,8 +72,12 @@ final class PublicPilotGate
         if ($this->issues() !== []) {
             throw new DomainException('Pilot publik diblokir oleh gate kesiapan.');
         }
+        $approval = $this->configLoader->resolve()['approval'];
+        if (! is_array($approval) || ! is_array($approval['hosts'] ?? null)) {
+            throw new DomainException('Pilot publik diblokir oleh gate kesiapan.');
+        }
         /** @var list<string> $hosts */
-        $hosts = config('public-network.approval.hosts');
+        $hosts = $approval['hosts'];
         (new PublicHostPolicy)->assertAllowed($host, $hosts);
         app(DatasetGuard::class)->assertMode('public');
     }

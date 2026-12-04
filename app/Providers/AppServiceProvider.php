@@ -8,6 +8,7 @@ use App\Network\FixtureTransport;
 use App\Network\HttpsFetcher;
 use App\Network\PinnedHttpsTransport;
 use App\Network\SystemDnsResolver;
+use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\Reservation\RequestMutex;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -33,10 +34,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FixtureFetcher::class, FixtureTransport::class);
         $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
         $this->app->bind(HttpsFetcher::class, PinnedHttpsTransport::class);
-        $this->app->bind(RequestMutex::class, fn () => new RequestMutex(
-            (string) config('scanning.mutex_path'),
-            max(2, (int) config('public-network.approval.delay_seconds', 2)),
-        ));
+        $this->app->bind(PublicNetworkConfigLoader::class, fn (): PublicNetworkConfigLoader => new PublicNetworkConfigLoader);
+        $this->app->bind(RequestMutex::class, function ($app): RequestMutex {
+            $approval = $app->make(PublicNetworkConfigLoader::class)->resolve()['approval'];
+            $delay = is_array($approval) && is_int($approval['delay_seconds'] ?? null) ? $approval['delay_seconds'] : 2;
+
+            return new RequestMutex(
+                (string) config('scanning.mutex_path'),
+                max(2, $delay),
+            );
+        });
     }
 
     /**

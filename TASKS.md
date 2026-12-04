@@ -1,6 +1,6 @@
 # Task tracker: AI Subdomain Guard
 
-Diperbarui: 2026-12-03 | Baseline historis: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-04 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
@@ -14,8 +14,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 (Tahap 1 teks batas beranda + Tahap 2 `response_difference` non-vonis FR-05) tercatat DONE dan lulus suite penuh **371/371 tes (1.391 assertion)** pada `feature/beranda-dan-crawler` di atas `8fa0e0a`. Fitur manual `index_signals` di-de-scope dari kode/UI; dua migrasi historisnya (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema (tabel inert). Implementasi publik tersedia; T05-publik tetap BLOCKED khusus bukti isolasi egress seluruh proses. T14/T15 tetap BLOCKED.
-- Source terbaru yang diuji: `feature/beranda-dan-crawler` (commit lokal pasca-`8fa0e0a`). Belum ada versi aplikasi dirilis.
+- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 (Tahap 1 teks batas beranda + Tahap 2 `response_difference` non-vonis FR-05) tercatat DONE dan lulus suite penuh **371/371 tes (1.391 assertion)** pada `feature/beranda-dan-crawler` @ `09a934d` (termasuk uji offline terbatas Windows `PASS_LIMITED_OFFLINE`). Fitur manual `index_signals` di-de-scope dari kode/UI; dua migrasi historisnya (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema (tabel inert). Penyimpanan database SQLite publik terpisah (`storage/app/private/pilot-public-db/pilot-public.sqlite`) telah diinisialisasi dan dimigrasi secara terisolasi tanpa mengubah database demo; `enabled=false`, `transport_verified=false`, `approval=null` tetap dipertahankan. **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; T14/T15 tetap BLOCKED.
+- Source terbaru yang diuji: `feature/beranda-dan-crawler` @ `09a934d`. Belum ada versi aplikasi dirilis.
 - Status checkpoint: pengguna melaporkan checkpoint Jumat 4 Desember 2026 dibatalkan.
 - Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
 
@@ -168,6 +168,36 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 - Batas: IPv6 loopback nyata dan isolasi jaringan tingkat sistem seluruh suite belum dibuktikan; buffer jaringan dapat melebihi body yang disimpan. Batas dua request per scan, jeda dan lock lintas tombol/scheduler belum diimplementasikan atau diuji: implementasi dan verifikasi integrasinya di T07 sebelum crawler dapat dipicu.
 
 #### T05-publik | BLOCKED | Gate keamanan transport publik
+
+**Uji offline terbatas Windows (`PASS_LIMITED_OFFLINE`) & persiapan penyimpanan publik terpisah — 2026-12-04 00:38–07:18 +07:00 (WIB)**
+
+- Status: **tetap `BLOCKED`** menurut kriteria penuh T05-publik (isolasi egress tingkat OS penuh tidak dijalankan di WSL2/container/firewall; Dicky memutuskan lanjut persiapan pilot terbatas dengan risiko residual egress OS online dicatat apa adanya). Flag publik tetap nonaktif (`enabled=false`, `transport_verified=false`, `approval=null`); jendela waktu O-02 belum diisi; tidak ada DNS/HTTP atau scan ke 5 host Gresik.
+- Branch / source yang diuji: `feature/beranda-dan-crawler` @ `09a934db66775d38c59ceb8ad4f9716f6c2509c0` (`ahead 6`, worktree bersih sebelum pencatatan `TASKS.md`, `bootstrap/cache/config.php` tidak ada).
+- Bukti uji offline terbatas Windows (`PASS_LIMITED_OFFLINE`, 2026-12-04 00:38:16–00:40:27 WIB, Airplane Mode):
+  - Skrip & harness lokal ter-ignore: `storage/app/private/verification/run-t05-offline-proof.ps1` (7-bit ASCII, `NON_ASCII_BYTES=0`, `PARSE_ERRORS=0`) dan `test-t05-offline-proof.ps1` (**24/24 kasus lulus**, exit `0`).
+  - Log ringkasan non-sensitif: `storage/app/private/verification/t05-offline-egress-proof.log` (tanpa output mentah tes/error, tanpa kredensial/proxy/approval).
+  - `PRE-NETWORK` & `POST-NETWORK`: `OfflineConfirmed=True` (`BlockingAdapters=0`, `ConnectedIpIf=0`, `RoutableNonLoopbackRoutes=0`, `NonLoopbackActiveIPs=0`, `ProxyEnvSet=False`, `WinHTTPDirect=True`, `WinINETDirect=True`; keterbatasan Windows tercatat eksplisit: `UnboundHiddenVirtual=8`, `DormantRoutesOnDisconnectedIf=2`).
+  - `PRE-CANARY-NEGATIVE` & `POST-CANARY-NEGATIVE`: `AllNegativeCanariesBlocked=True` (`.NET TcpClient 1.1.1.1:443` `socket_error_HostUnreachable`; `curl.exe https://1.1.1.1/` exit `7`; `curl.exe https://example.com/` exit `6`; PHP tanpa `GUARD_TEST_NETWORK` `guard_env_empty=True`, `socket_ok=False`, `socket_errno=10065`, `dns_ok=False`, `dns_count=0`).
+  - `LOOPBACK-POSITIVE`: `ipv4_ok=True`, `ipv6_ok=True`.
+  - Full suite offline (`php artisan test --compact`): **exit `0`, `371/371` lulus (`0` gagal), `1.391` assertion, `122.040 ms`**.
+  - `php artisan scan:public-preflight`: exit `1` (`blocked_as_expected=True`).
+- Risiko residual yang dicatat jujur:
+  1. `PASS_LIMITED_OFFLINE` adalah bukti point-in-time selama Airplane Mode di Windows, **bukan** isolasi firewall/network-namespace OS permanen, sehingga tidak menandai T05-publik `DONE`.
+  2. Ketika pilot kelak dijalankan **online** di laptop Windows/Herd, **tidak ada** pembatasan egress firewall/sandbox OS yang memblokir proses atau subprocess non-PHP; pengamanan bertumpu pada kontrak aplikasi (`PublicPilotGate`, allowlist 5 host literal, validasi DNS/IP, pinning `CURLOPT_RESOLVE` + verifikasi TLS, `DatasetGuard` + `PrivatePathGuard`, jendela 2 jam O-02, batas 2 request/host, jeda 2 detik, redirect off) dan uji bertahap mulai 1 host dulu.
+  3. Keterbatasan bawaan Windows: 8 adapter virtual tersembunyi tanpa binding IP/rute dan 2 rute cache pada interface `Disconnected` saat Airplane Mode, serta keterbatasan ACL Windows yang telah tercatat pada entri 2026-12-03 (`SYSTEM`/`Administrators`, jendela TOCTOU, pemeriksaan direktori induk langsung).
+- Persiapan penyimpanan database publik terpisah (2026-12-04 07:17–07:18 WIB, tanpa UAC, tanpa ubah ACL induk/global, tanpa ubah `.env`):
+  - Folder privat baru: `storage/app/private/pilot-public-db` (diabaikan Git melalui `storage/app/private/.gitignore`; bukan `public/` dan bukan folder bersama).
+  - Pembatasan ACL hanya pada folder baru: `icacls.exe` (`/inheritance:r`, exit `0`; `PARENT_ACL_UNCHANGED=True`; `PROTECTED_INHERITANCE=True`; tepat 3 ACE `Allow FullControl` untuk akun operator lokal saat ini, `NT AUTHORITY\SYSTEM`, dan `BUILTIN\Administrators`). Lolos `PrivatePathGuard::assertPrivateParentDirectory` (exit `0`).
+  - Bootstrap SQLite publik baru: `php artisan scan:init-public-database storage/app/private/pilot-public-db/pilot-public.sqlite --no-interaction` (exit `0`). Path kanonis `d:/2026/ai-subdomain-guard/storage/app/private/pilot-public-db/pilot-public.sqlite` (hash SHA256 path kanonis terverifikasi), `DISTINCT_FROM_DEMO=true`, `scan_dataset.mode=public`, `scan_dataset_bootstrap.provenance=explicit_fresh_public`, `DatasetGuard::diagnose('public')=null`, `PrivatePathGuard::assertPrivateFile` OK (exit `0`).
+  - Migrasi terisolasi hanya pada file baru (via env scoped sesi, setelah `PRAGMA database_list` terbukti menunjuk file baru): `php artisan migrate --force --no-interaction` (exit `0`) dan `php artisan migrate:status` (exit `0`; **23/23 migrasi `Ran`** pada batch 1, termasuk 2 tabel historis `index_signals` / `index_signal_review_events` sebagai tabel inert dengan 0 baris tanpa mengaktifkan fiturnya).
+  - Verifikasi integritas database publik baru: `PRAGMA integrity_check=["ok"]`, `PRAGMA foreign_key_check=[]`, seluruh tabel operasional 0 baris (`users=0`, `targets=0`, `scans=0`, `observations=0`, `findings=0`, `finding_occurrences=0`, `review_events=0`, `scan_reservations=0`, `public_request_attempts=0`, `index_signals=0`, `index_signal_review_events=0`; `scan_dataset=1`, `scan_dataset_bootstrap=1`).
+  - `php artisan scan:public-preflight` terhadap koneksi publik baru (env scoped): exit `1` yang diharapkan — tidak ada error dataset/ACL, hanya 3 gerbang sengaja terkunci (`enabled=false`, gate T05, O-02).
+  - Baseline database demo `database/database.sqlite` diverifikasi tidak berubah sebelum dan sesudah persiapan: ukuran `278.528` byte, `LastWriteUtc=2026-12-03T03:25:33.0648171Z`, SHA256 `FAE0AC72D943F96106C1876120CDA55D82B58D78B1F8EEC3D6AF6E96C7231CC5`, `PRAGMA integrity_check=["ok"]`, `PRAGMA foreign_key_check=[]`, 23 migrasi `Ran`, koneksi default tetap `fixture` ke `database/database.sqlite`; tidak ada backup/data yang dihapus.
+- Loader konfigurasi pilot lokal sementara (`PublicNetworkConfigLoader`, 2026-12-04 07:45–08:10 WIB):
+  - `config/public-network.php` dipertahankan tetap literal `false`/`false`/`null`/`null`; seluruh pembaca (`PublicPilotGate`, `PinnedHttpsTransport`, `PublicScanRunner`, `AppServiceProvider`/`RequestMutex`, `PublicPreflight`) memakai `PublicNetworkConfigLoader::resolve()` secara konsisten.
+  - File JSON pilot hanya dibaca pada `APP_ENV=local` di luar `GUARD_TEST_NETWORK=1` dan di luar `config:cache`, wajib lolos `PrivatePathGuard::assertPrivateFile()`, wajib diabaikan/tidak terlacak Git (dengan preservasi case path), ukuran ≤ 64 KiB, boolean ketat, skema root ketat, dan error tidak membocorkan isi/path sensitif.
+  - Bukti Artisan terisolasi (`tests/Feature/PublicNetworkConfigLoaderTest.php`): `php artisan config:cache` dengan `PUBLIC_NETWORK_CONFIG_FILE` aktif tetap menyerialkan `enabled=false`, `transport_verified=false`, `approval=null` tanpa referensi/host privat; saat config cache aktif, `scan:public-preflight` dan `scan:public` keduanya gagal fail-closed (`0` scan tercipta); jendela berakhir gagal fail-closed.
+  - Verifikasi akhir: fokus `43/43` (`221` assertion, exit `0`), full suite `377/377` (`1.476` assertion, `127.615 ms`, exit `0`), Pint exit `0`, PHPStan `0` error (exit `0`), `npm run build` exit `0`, `git diff --check` exit `0`. Operator privat pada `pilot-public.sqlite` (`dicky@diskominfo.local`, `bagus@diskominfo.local`) disiapkan dengan kredensial privat ter-ignore Git; tidak ada file approval aktif dibuat dan `T05-publik` tetap `BLOCKED`.
 
 **Tindak lanjut review 1b5f990 (hapus cleanup `@unlink` & privasi ACL Windows) — 2026-12-03 02:15 +07:00 (WIB)**
 
