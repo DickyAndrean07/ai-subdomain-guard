@@ -59,8 +59,11 @@ final class PinnedHttpsTransport implements HttpsFetcher
     {
         if (! $endpoint->fixture) {
             $resolved = app(PublicNetworkConfigLoader::class)->resolve();
+            $pilotGate = app(PublicPilotGate::class);
+            $transportAllowed = $resolved['transport_verified'] === true
+                || $pilotGate->hasActiveRiskAcceptedSession();
             if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
-                || $resolved['enabled'] !== true || $resolved['transport_verified'] !== true) {
+                || $resolved['enabled'] !== true || ! $transportAllowed) {
                 throw new DomainException('Transport publik dinonaktifkan.');
             }
         }

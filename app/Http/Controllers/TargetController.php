@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PublicScanSession;
 use App\Models\Target;
+use App\Scanning\DatasetGuard;
+use App\Scanning\PublicPilotGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +18,10 @@ class TargetController extends Controller
 {
     public function index(): View
     {
-        return view('targets.index', ['targets' => Target::orderBy('host')->get()]);
+        return view('targets.index', [
+            'targets' => Target::orderBy('host')->get(),
+            ...$this->publicUiContext(),
+        ]);
     }
 
     public function create(): View
@@ -52,9 +58,17 @@ class TargetController extends Controller
 
     public function show(Target $target): View
     {
+        $publicContext = $this->publicUiContext();
+        $isPublicDataset = $publicContext['isPublicDataset'];
+
         return view('targets.show', [
             'target' => $target,
             'latestScan' => $target->scans()->latest()->first(),
+            'hasActiveScan' => $target->scans()->whereIn('status', ['queued', 'running'])->exists(),
+            'targetInPublicScope' => $isPublicDataset
+                ? app(PublicPilotGate::class)->isHostWithinConfiguredScope($target->host)
+                : false,
+            ...$publicContext,
         ]);
     }
 
@@ -112,5 +126,38 @@ class TargetController extends Controller
         }
 
         return redirect()->route('targets.show', $target)->with('status', 'Target dinonaktifkan. Riwayat tetap tersimpan.');
+    }
+
+    /**
+     * @return array{
+     *     isPublicDataset: bool,
+     *     activePublicSession: PublicScanSession|null,
+     *     publicScopeDomains: list<string>,
+     *     publicPreSessionIssues: list<string>,
+     *     publicMaxSessionMinutes: int
+     * }
+     */
+    private function publicUiContext(): array
+    {
+        $isPublicDataset = app(DatasetGuard::class)->diagnose('public') === null;
+        if (! $isPublicDataset) {
+            return [
+                'isPublicDataset' => false,
+                'activePublicSession' => null,
+                'publicScopeDomains' => [],
+                'publicPreSessionIssues' => [],
+                'publicMaxSessionMinutes' => PublicPilotGate::MAX_SESSION_MINUTES,
+            ];
+        }
+
+        $gate = app(PublicPilotGate::class);
+
+        return [
+            'isPublicDataset' => true,
+            'activePublicSession' => $gate->activeRiskAcceptedSession(),
+            'publicScopeDomains' => $gate->approvedDomains(),
+            'publicPreSessionIssues' => $gate->domainScopePreSessionIssues(),
+            'publicMaxSessionMinutes' => $gate->maxSessionMinutes(),
+        ];
     }
 }

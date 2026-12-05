@@ -6,6 +6,7 @@ use App\Models\Finding;
 use App\Models\ReviewEvent;
 use App\Models\Scan;
 use App\Models\Target;
+use App\Scanning\DatasetGuard;
 use Illuminate\View\View;
 
 final class DashboardController extends Controller
@@ -21,6 +22,7 @@ final class DashboardController extends Controller
         $reviews = ReviewEvent::with('finding.target')->latest()->orderByDesc('id')->limit(6)->get();
 
         return view('dashboard', [
+            'isPublicDataset' => app(DatasetGuard::class)->diagnose('public') === null,
             'day' => $day, 'todayCounts' => $todayCounts,
             'reviewCount' => Finding::needsReview()->count(),
             'findings' => Finding::needsReview()->with(['target', 'latestOccurrence'])

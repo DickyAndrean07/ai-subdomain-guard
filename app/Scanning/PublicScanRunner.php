@@ -14,7 +14,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Sleep;
 use Throwable;
 
-/** Shared bounded public run, callable by an authorized trigger; no public scheduler is registered. */
+/** Shared bounded public run, callable by CLI or queued UI trigger; no public scheduler is registered. */
 final class PublicScanRunner
 {
     public function __construct(
@@ -32,17 +32,91 @@ final class PublicScanRunner
             throw new DomainException('Target atau pemicu tidak valid.');
         }
         $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
+        $activeSession = $this->gate->activeRiskAcceptedSession();
         try {
             $scan = Scan::query()->create([
                 'target_id' => $target->id, 'user_id' => $actor?->id, 'trigger' => $trigger,
                 'status' => 'running', 'started_at' => now()->utc(),
                 'checker_version' => 'public-transport-1.0.0',
-                'configuration' => ['mode' => 'public', 'approval' => $approval,
-                    'redirects' => false, 'max_bytes' => 2097152, 'connect_timeout' => 5, 'timeout' => 15],
+                'configuration' => [
+                    'mode' => 'public',
+                    'public_session_id' => $activeSession?->id,
+                    'approval' => $approval,
+                    'redirects' => false,
+                    'max_bytes' => 2097152,
+                    'connect_timeout' => 5,
+                    'timeout' => 15,
+                ],
             ]);
         } catch (UniqueConstraintViolationException) {
             throw new DomainException('Target sudah memiliki scan aktif.');
         }
+
+        return $this->executeScan($scan, $target, $approval);
+    }
+
+    public function runQueued(int $scanId): ?Scan
+    {
+        $claimed = Scan::query()
+            ->whereKey($scanId)
+            ->where('status', 'queued')
+            ->update([
+                'status' => 'running',
+                'started_at' => now()->utc(),
+            ]);
+
+        if ($claimed !== 1) {
+            return null;
+        }
+
+        $scan = Scan::query()->with('target')->find($scanId);
+        if (! $scan instanceof Scan) {
+            return null;
+        }
+
+        $target = $scan->target;
+        if (! $target instanceof Target || ($scan->configuration['mode'] ?? null) !== 'public') {
+            $scan->update([
+                'status' => 'cancelled',
+                'finished_at' => now()->utc(),
+                'failure_reason' => 'Konteks scan publik tidak valid.',
+            ]);
+
+            return $scan;
+        }
+
+        if (! $target->fresh()?->is_active) {
+            $scan->update([
+                'status' => 'cancelled',
+                'finished_at' => now()->utc(),
+                'failure_reason' => 'Target dinonaktifkan sebelum pemeriksaan publik dijalankan.',
+            ]);
+
+            return $scan;
+        }
+
+        try {
+            $this->gate->assertReady($target->host);
+        } catch (DomainException) {
+            $scan->update([
+                'status' => 'cancelled',
+                'finished_at' => now()->utc(),
+                'failure_reason' => 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum request.',
+            ]);
+
+            return $scan;
+        }
+
+        $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
+
+        return $this->executeScan($scan, $target, $approval);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $approval
+     */
+    private function executeScan(Scan $scan, Target $target, ?array $approval): Scan
+    {
         $failure = null;
         try {
             foreach (['regular_user', 'bot_simulated'] as $index => $identity) {

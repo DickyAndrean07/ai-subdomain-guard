@@ -4,6 +4,8 @@
             <div><p class="kicker">Inventaris · {{ $targets->count() }} target</p><h1>Target</h1></div>
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
+        @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
+        @include('targets.partials.public-session-panel')
         @if ($targets->isEmpty())
             <p>Belum ada target.</p>
         @else
