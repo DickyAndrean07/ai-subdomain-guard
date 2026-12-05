@@ -7,7 +7,9 @@
 @endphp
 <div class="bento">
     <section class="tile intro">
-        <div class="kicker"><span class="indicator"></span> {{ ! empty($isPublicDataset) ? 'Dataset publik terbatas' : 'Simulasi lokal' }}</div>
+        @if (empty($isPublicDataset))
+            <div class="kicker"><span class="indicator"></span> Simulasi lokal</div>
+        @endif
         <h1>Ringkasan <br>operator</h1><p class="sub">Halo, {{ auth()->user()->name }}.</p>
         <div class="intro-foot"><p>Beranda · Dua identitas<br>Jadwal {{ config('fixture-scheduler.enabled') ? 'diaktifkan di konfigurasi' : 'dinonaktifkan' }}</p>
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
