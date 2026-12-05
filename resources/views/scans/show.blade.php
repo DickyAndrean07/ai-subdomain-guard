@@ -3,7 +3,10 @@
         <div class="section-banner">
             <div>
                 <h1 id="scan-detail-heading" class="text-2xl font-semibold">Detail scan #{{ $scan['id'] }}</h1>
-                <p class="mt-1">Target: {{ $scan['target_host'] }}</p>
+                <p class="mt-1">Target: {{ $scan['target_host'] }} · Path: <code>{{ $scan['target_path'] }}</code></p>
+                @if ($scan['target_url'])
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-300">URL snapshot scan: <code>{{ $scan['target_url'] }}</code></p>
+                @endif
             </div>
             <a class="rounded border border-zinc-400 px-3 py-2 underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ route('scans.index') }}">Kembali ke riwayat</a>
         </div>

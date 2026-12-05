@@ -14,6 +14,7 @@
                     <li><a href="{{ route('targets.show', $target) }}">
                         <x-target-state :active="$target->is_active" />
                         <strong>{{ $target->host }}</strong>
+                        @if ($target->normalizedPath() !== '/')<code>{{ $target->normalizedPath() }}</code>@endif
                         @if ($target->label)<span>{{ $target->label }}</span>@endif
                         <span class="registry-link">Detail target →</span>
                     </a></li>

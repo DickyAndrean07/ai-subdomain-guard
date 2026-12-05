@@ -8,6 +8,7 @@
         @error('scan') <p role="alert">{{ $message }}</p> @enderror
         <dl class="space-y-4">
             <div><dt>Status target</dt><dd><x-target-state :active="$target->is_active" /></dd></div>
+            <div><dt>Halaman utama</dt><dd><code>{{ $target->entryUrl() }}</code> <span class="text-sm text-zinc-600 dark:text-zinc-300">(path: <code>{{ $target->normalizedPath() }}</code>)</span></dd></div>
             <div><dt>Nama</dt><dd>{{ $target->label ?: '-' }}</dd></div>
             <div><dt>Catatan scope dan persetujuan</dt><dd class="whitespace-pre-wrap">{{ $target->scope_notes ?: '-' }}</dd></div>
         </dl>
@@ -16,7 +17,10 @@
             <section class="space-y-3 rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="public-scan-heading">
                 <h2 id="public-scan-heading" class="font-semibold">Pemeriksaan Publik Terbatas</h2>
                 <p class="text-sm">
-                    Memeriksa beranda <code>https://{{ $target->host }}/</code> (GET /, maks 2 identitas, redirect nonaktif, validasi DNS/IP publik &amp; TLS pinning, diproses melalui antrean worker).
+                    Akan diperiksa: <strong><code>{{ $target->entryUrl() }}</code></strong>
+                </p>
+                <p class="text-sm">
+                    GET hanya ke URL di atas (maks 2 identitas, redirect nonaktif, tidak mengikuti link lain, validasi DNS/IP publik &amp; TLS pinning, diproses melalui antrean worker).
                 </p>
                 @if ($latestScan)
                     <p class="text-sm">
@@ -64,7 +68,7 @@
             </section>
         @endif
         <div class="flex flex-wrap items-center gap-4">
-            <a class="underline" href="{{ route('targets.edit', $target) }}">Edit metadata</a>
+            <a class="underline" href="{{ route('targets.edit', $target) }}">Edit metadata &amp; path</a>
             <a class="underline" href="{{ route('targets.index') }}">Daftar target</a>
             @if ($target->is_active)
                 <form method="POST" action="{{ route('targets.destroy', $target) }}">

@@ -71,7 +71,7 @@ final class PinnedHttpsTransport implements HttpsFetcher
             throw new DomainException('TLS fixture hanya untuk testing.');
         }
         if (! $endpoint->fixture) {
-            app(PublicPilotGate::class)->assertReady($endpoint->host);
+            app(PublicPilotGate::class)->assertReady($endpoint->host, $endpoint->path);
         }
         $options = $this->options($endpoint, $identity);
         $curl = curl_init();

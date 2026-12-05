@@ -22,6 +22,7 @@ class Target extends Model
 
     protected $fillable = [
         'host',
+        'path',
         'label',
         'scope_notes',
         'is_active',
@@ -40,6 +41,24 @@ class Target extends Model
     public function setHostAttribute(string $value): void
     {
         $this->attributes['host'] = strtolower(trim($value));
+    }
+
+    public function setPathAttribute(?string $value): void
+    {
+        $trimmed = trim((string) $value);
+        $this->attributes['path'] = $trimmed === '' ? '/' : $trimmed;
+    }
+
+    public function normalizedPath(): string
+    {
+        $path = $this->getAttribute('path');
+
+        return is_string($path) && $path !== '' ? $path : '/';
+    }
+
+    public function entryUrl(): string
+    {
+        return 'https://'.$this->host.$this->normalizedPath();
     }
 
     /** @return HasMany<Scan, $this> */

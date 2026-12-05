@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\PublicScanSession;
 use App\Models\Target;
+use App\Network\TargetEntryPolicy;
 use App\Scanning\DatasetGuard;
 use App\Scanning\PublicPilotGate;
+use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -32,12 +34,19 @@ class TargetController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'host' => ['required', 'string', 'max:253', 'regex:/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/i'],
+            'host' => ['required', 'string', 'max:512'],
             'label' => ['nullable', 'string', 'max:255'],
             'scope_notes' => ['nullable', 'string', 'max:10000'],
-        ], ['host.regex' => 'Masukkan nama host yang valid tanpa skema, port, atau path.']);
+        ]);
 
-        $data['host'] = strtolower($data['host']);
+        try {
+            $parsed = (new TargetEntryPolicy)->parseTargetInput($data['host']);
+        } catch (DomainException $exception) {
+            throw ValidationException::withMessages(['host' => $exception->getMessage()]);
+        }
+
+        $data['host'] = $parsed['host'];
+        $data['path'] = $parsed['path'];
         Validator::make($data, ['host' => ['unique:targets,host']])->validate();
         $data['is_active'] = false;
         try {
@@ -81,12 +90,21 @@ class TargetController extends Controller
     {
         $data = $request->validate([
             'version' => ['required', 'integer', 'min:0'],
+            'path' => ['sometimes', 'nullable', 'string', 'max:255'],
             'label' => ['nullable', 'string', 'max:255'],
             'scope_notes' => [$target->is_active ? 'required' : 'nullable', 'string', 'max:10000', 'regex:/\S/u'],
         ], [
             'scope_notes.required' => 'Catatan scope dan persetujuan wajib diisi untuk target aktif.',
             'scope_notes.regex' => 'Catatan scope dan persetujuan tidak boleh hanya berisi spasi.',
         ]);
+
+        if (array_key_exists('path', $data)) {
+            try {
+                $data['path'] = (new TargetEntryPolicy)->normalizeOptionalPath($data['path']);
+            } catch (DomainException $exception) {
+                throw ValidationException::withMessages(['path' => $exception->getMessage()]);
+            }
+        }
 
         $version = $data['version'];
         unset($data['version']);

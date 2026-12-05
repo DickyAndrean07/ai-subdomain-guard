@@ -81,15 +81,18 @@ final class ScanEvidenceController extends Controller
         $scans = $query
             ->paginate(15, [
                 'id', 'target_id', 'trigger', 'status', 'started_at', 'finished_at',
-                'checker_version', 'failure_reason', 'created_at',
+                'checker_version', 'failure_reason', 'configuration', 'created_at',
             ])
             ->withQueryString()
             ->through(function (Scan $scan): array {
                 $target = $scan->getRelationValue('target');
+                $targetHost = $target instanceof Target ? (string) $target->getAttribute('host') : 'Target tidak tersedia';
+                $snapshotPath = $this->resolveSnapshotPath($scan, null);
 
                 return [
                     'id' => $scan->getKey(),
-                    'target_host' => $target instanceof Target ? $target->getAttribute('host') : 'Target tidak tersedia',
+                    'target_host' => $targetHost,
+                    'target_path' => $snapshotPath,
                     'trigger' => $scan->getAttribute('trigger'),
                     'status' => $scan->getAttribute('status'),
                     'started_at' => $this->formatTime($scan->getAttribute('started_at')),
@@ -196,11 +199,17 @@ final class ScanEvidenceController extends Controller
             });
 
         $target = $scan->getRelationValue('target');
+        $targetHost = $target instanceof Target ? (string) $target->getAttribute('host') : 'Target tidak tersedia';
+        $firstObsUrl = $rawObservations->first()?->getAttribute('requested_url');
+        $snapshotPath = $this->resolveSnapshotPath($scan, is_string($firstObsUrl) ? $firstObsUrl : null);
+        $snapshotUrl = $this->resolveSnapshotUrl($scan, $target instanceof Target ? $targetHost : null, $snapshotPath, is_string($firstObsUrl) ? $firstObsUrl : null);
 
         return view('scans.show', [
             'scan' => [
                 'id' => $scan->getKey(),
-                'target_host' => $target instanceof Target ? $target->getAttribute('host') : 'Target tidak tersedia',
+                'target_host' => $targetHost,
+                'target_path' => $snapshotPath,
+                'target_url' => $snapshotUrl,
                 'trigger' => $scan->getAttribute('trigger'),
                 'status' => $scan->getAttribute('status'),
                 'started_at' => $this->formatTime($scan->getAttribute('started_at')),
@@ -213,6 +222,41 @@ final class ScanEvidenceController extends Controller
             'occurrences' => $occurrences,
             'errorMessage' => null,
         ]);
+    }
+
+    private function resolveSnapshotPath(Scan $scan, ?string $firstObservationUrl): string
+    {
+        $config = $scan->configuration;
+        if (is_array($config) && is_string($config['target_path'] ?? null) && $config['target_path'] !== '') {
+            return $config['target_path'];
+        }
+
+        if ($firstObservationUrl !== null && $firstObservationUrl !== '') {
+            $parsedPath = parse_url($firstObservationUrl, PHP_URL_PATH);
+            if (is_string($parsedPath) && $parsedPath !== '') {
+                return $parsedPath;
+            }
+        }
+
+        return '/';
+    }
+
+    private function resolveSnapshotUrl(Scan $scan, ?string $targetHost, string $snapshotPath, ?string $firstObservationUrl): ?string
+    {
+        $config = $scan->configuration;
+        if (is_array($config) && is_string($config['target_url'] ?? null) && $config['target_url'] !== '') {
+            return $config['target_url'];
+        }
+
+        if ($firstObservationUrl !== null && $firstObservationUrl !== '') {
+            return $firstObservationUrl;
+        }
+
+        if ($targetHost !== null && is_array($config) && ($config['mode'] ?? null) === 'public') {
+            return 'https://'.$targetHost.$snapshotPath;
+        }
+
+        return null;
     }
 
     private function formatTime(mixed $value): ?string

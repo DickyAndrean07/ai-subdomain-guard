@@ -9,6 +9,7 @@ use App\Models\Target;
 use App\Models\User;
 use App\Network\ObservationWriter;
 use App\Network\PublicTransport;
+use App\Network\TargetEntryPolicy;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Sleep;
@@ -26,7 +27,10 @@ final class PublicScanRunner
 
     public function run(Target $target, ?User $actor = null, string $trigger = 'manual'): Scan
     {
-        $this->gate->assertReady($target->host);
+        $targetPath = (new TargetEntryPolicy)->assertValidPath($target->normalizedPath());
+        $targetUrl = 'https://'.$target->host.$targetPath;
+
+        $this->gate->assertReady($target->host, $targetPath);
         if (! in_array($trigger, ['manual', 'scheduled'], true)
             || ! $target->fresh()?->is_active) {
             throw new DomainException('Target atau pemicu tidak valid.');
@@ -40,6 +44,8 @@ final class PublicScanRunner
                 'checker_version' => 'public-transport-1.0.0',
                 'configuration' => [
                     'mode' => 'public',
+                    'target_path' => $targetPath,
+                    'target_url' => $targetUrl,
                     'public_session_id' => $activeSession?->id,
                     'approval' => $approval,
                     'redirects' => false,
@@ -52,7 +58,7 @@ final class PublicScanRunner
             throw new DomainException('Target sudah memiliki scan aktif.');
         }
 
-        return $this->executeScan($scan, $target, $approval);
+        return $this->executeScan($scan, $target, $targetPath, $approval);
     }
 
     public function runQueued(int $scanId): ?Scan
@@ -95,8 +101,13 @@ final class PublicScanRunner
             return $scan;
         }
 
+        $rawPath = $scan->configuration['target_path'] ?? '/';
         try {
-            $this->gate->assertReady($target->host);
+            if (! is_string($rawPath)) {
+                throw new DomainException('Snapshot path tidak valid.');
+            }
+            $targetPath = (new TargetEntryPolicy)->assertValidPath($rawPath);
+            $this->gate->assertReady($target->host, $targetPath);
         } catch (DomainException) {
             $scan->update([
                 'status' => 'cancelled',
@@ -109,15 +120,16 @@ final class PublicScanRunner
 
         $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
 
-        return $this->executeScan($scan, $target, $approval);
+        return $this->executeScan($scan, $target, $targetPath, $approval);
     }
 
     /**
      * @param  array<string, mixed>|null  $approval
      */
-    private function executeScan(Scan $scan, Target $target, ?array $approval): Scan
+    private function executeScan(Scan $scan, Target $target, string $targetPath, ?array $approval): Scan
     {
         $failure = null;
+        $targetUrl = 'https://'.$target->host.$targetPath;
         try {
             foreach (['regular_user', 'bot_simulated'] as $index => $identity) {
                 $time = now()->utc();
@@ -129,7 +141,7 @@ final class PublicScanRunner
                         'error' => 'request_denied_or_failed', 'user_agent' => null,
                         'location' => null, 'content_type' => null];
                 }
-                $this->writer->write($scan, $identity, 'https://'.$target->host.'/', $response, $time, $start);
+                $this->writer->write($scan, $identity, $targetUrl, $response, $time, $start);
                 if ($response['error'] !== null || $response['truncated'] || $response['location'] !== null || $response['status'] !== 200) {
                     break;
                 }

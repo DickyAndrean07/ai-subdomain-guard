@@ -40,7 +40,7 @@ test('host validation rejects unsafe or invalid inputs', function (string $host)
         ->post('/targets', ['host' => $host])
         ->assertSessionHasErrors('host');
     expect(Target::count())->toBe(0);
-})->with(['https://example.org', 'example.org/path', 'example.org?x=1', 'user@example.org', '*.example.org', 'example.org:443', '127.0.0.1', '::1', 'example..org', '-example.org', 'example.org.', 'localhost', '123.456.789.012']);
+})->with(['http://example.org', 'example.org/path', 'example.org?x=1', 'user@example.org', '*.example.org', 'example.org:443', '127.0.0.1', '::1', 'example..org', '-example.org', 'example.org.', 'localhost', '123.456.789.012']);
 
 test('hosts are unique regardless of case', function () {
     Target::factory()->create(['host' => 'example.org']);

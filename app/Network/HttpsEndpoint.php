@@ -14,19 +14,22 @@ final readonly class HttpsEndpoint
         public int $port,
         public ?string $caFile,
         public bool $fixture,
+        public string $path = '/',
     ) {}
 
-    public static function publicHost(string $host, string $ip): self
+    public static function publicHost(string $host, string $ip, string $path = '/'): self
     {
         if (! (new PublicHostPolicy)->valid($host) || ! (new PublicIpPolicy)->allows($ip)) {
             throw new DomainException('Endpoint publik tidak valid.');
         }
 
-        return new self($host, $ip, 443, null, false);
+        $validatedPath = (new TargetEntryPolicy)->assertValidPath($path);
+
+        return new self($host, $ip, 443, null, false, $validatedPath);
     }
 
     /** Dedicated TLS fixture, never used by public policy or configured via forms. */
-    public static function loopbackFixture(string $host, string $ip, int $port, string $caFile): self
+    public static function loopbackFixture(string $host, string $ip, int $port, string $caFile, string $path = '/'): self
     {
         if (! app()->environment('testing') || ! str_ends_with($host, '.test')
             || ! (new PublicHostPolicy)->valid($host)
@@ -35,11 +38,13 @@ final readonly class HttpsEndpoint
             throw new DomainException('Endpoint TLS fixture tidak valid.');
         }
 
-        return new self($host, $ip, $port, $caFile, true);
+        $validatedPath = (new TargetEntryPolicy)->assertValidPath($path);
+
+        return new self($host, $ip, $port, $caFile, true, $validatedPath);
     }
 
     public function url(): string
     {
-        return 'https://'.$this->host.($this->port === 443 ? '' : ':'.$this->port).'/';
+        return 'https://'.$this->host.($this->port === 443 ? '' : ':'.$this->port).$this->path;
     }
 }

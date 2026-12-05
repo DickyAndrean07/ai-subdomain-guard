@@ -77,7 +77,7 @@
                     <tbody>
                         @foreach ($scans as $item)
                             <tr class="border-b border-zinc-200 last:border-0 dark:border-zinc-800">
-                                <td class="px-4 py-3">{{ $item['target_host'] }}</td>
+                                <td class="px-4 py-3">{{ $item['target_host'] }} <code class="text-xs text-zinc-600 dark:text-zinc-300">{{ $item['target_path'] }}</code></td>
                                 <td class="px-4 py-3">{{ $item['trigger'] }}</td>
                                 <td class="px-4 py-3">{{ $item['status'] }}</td>
                                 <td class="px-4 py-3">{{ $item['started_at'] ?? 'Belum dimulai' }}</td>

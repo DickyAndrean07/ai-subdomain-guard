@@ -27,7 +27,12 @@ final class PublicTransport
     public function fetch(Scan $scan, string $identity): array
     {
         $host = $scan->target->host;
-        $this->pilot->assertReady($host);
+        $rawPath = $scan->configuration['target_path'] ?? '/';
+        if (! is_string($rawPath)) {
+            throw new DomainException('Snapshot path scan publik tidak valid.');
+        }
+        $path = (new TargetEntryPolicy)->assertValidPath($rawPath);
+        $this->pilot->assertReady($host, $path);
         if (($scan->configuration['mode'] ?? null) !== 'public' || $scan->status !== 'running'
             || ! in_array($identity, ['regular_user', 'bot_simulated'], true)
             || $scan->observations()->count() >= 2
@@ -35,13 +40,13 @@ final class PublicTransport
             throw new DomainException('Konteks scan publik tidak valid.');
         }
 
-        return $this->mutex->run(function () use ($scan, $host, $identity): array {
+        return $this->mutex->run(function () use ($scan, $host, $path, $identity): array {
             $reservation = $this->reservations->reserve($host, $scan->id);
             if ($reservation === null) {
                 throw new DomainException('Reservasi request ditolak.');
             }
             try {
-                $this->pilot->assertReady($host);
+                $this->pilot->assertReady($host, $path);
                 $this->assertActive($scan, $host);
                 $attempts = DB::table('public_request_attempts')->where('scan_id', $scan->id)->get();
                 if ($attempts->contains('identity', $identity)
@@ -56,7 +61,7 @@ final class PublicTransport
                 ]);
                 // Fresh resolution for EACH request, under the I/O lock; no cached target IP.
                 $ips = (new PublicIpPolicy)->validateAll($this->dns->resolve($host));
-                $this->pilot->assertReady($host);
+                $this->pilot->assertReady($host, $path);
                 $this->assertActive($scan, $host);
                 if ($this->reservations->authorizeForRequest($reservation) === null) {
                     throw new DomainException('Target/scan/reservasi berubah sebelum koneksi.');
@@ -65,7 +70,7 @@ final class PublicTransport
                     'pinned_ip' => $ips[0], 'resolved_addresses' => json_encode($ips, JSON_THROW_ON_ERROR), 'validated_at' => now()->utc(),
                 ]);
 
-                $response = $this->transport->fetch(HttpsEndpoint::publicHost($host, $ips[0]), $identity);
+                $response = $this->transport->fetch(HttpsEndpoint::publicHost($host, $ips[0], $path), $identity);
                 if ($response['status'] === 200 && $response['error'] === null
                     && ! $response['truncated'] && $response['location'] === null) {
                     DB::table('public_request_attempts')->where('scan_id', $scan->id)

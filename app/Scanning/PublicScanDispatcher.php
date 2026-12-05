@@ -8,6 +8,7 @@ use App\Jobs\RunPublicScan;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Models\User;
+use App\Network\TargetEntryPolicy;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -28,13 +29,16 @@ final class PublicScanDispatcher
             throw new DomainException('Pemicu scan publik hanya mendukung pemicu manual.');
         }
 
-        $this->gate->assertReady($target->host);
+        $targetPath = (new TargetEntryPolicy)->assertValidPath($target->normalizedPath());
+        $targetUrl = 'https://'.$target->host.$targetPath;
+
+        $this->gate->assertReady($target->host, $targetPath);
 
         $activeSession = $this->gate->activeRiskAcceptedSession();
         $approvedDomains = $this->gate->approvedDomains();
 
         try {
-            return DB::transaction(function () use ($target, $actor, $trigger, $activeSession, $approvedDomains): Scan {
+            return DB::transaction(function () use ($target, $actor, $trigger, $activeSession, $approvedDomains, $targetPath, $targetUrl): Scan {
                 if (! Target::query()->whereKey($target->id)->where('is_active', true)->exists()) {
                     throw new DomainException('Target harus aktif sebelum scan publik dijadwalkan.');
                 }
@@ -47,6 +51,8 @@ final class PublicScanDispatcher
                     'checker_version' => 'public-transport-1.0.0',
                     'configuration' => [
                         'mode' => 'public',
+                        'target_path' => $targetPath,
+                        'target_url' => $targetUrl,
                         'public_session_id' => $activeSession?->id,
                         'scope_domains' => $approvedDomains,
                         'redirects' => false,

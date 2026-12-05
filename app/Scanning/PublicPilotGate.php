@@ -6,6 +6,7 @@ namespace App\Scanning;
 
 use App\Models\PublicScanSession;
 use App\Network\PublicHostPolicy;
+use App\Network\TargetEntryPolicy;
 use DateTimeImmutable;
 use DomainException;
 use Illuminate\Support\Facades\Schema;
@@ -188,11 +189,13 @@ final class PublicPilotGate
         return is_array($hosts) && $policy->valid($host) && in_array($host, $hosts, true);
     }
 
-    public function assertReady(string $host): void
+    public function assertReady(string $host, string $path = '/'): void
     {
         if ($this->issues() !== []) {
             throw new DomainException('Pilot publik diblokir oleh gate kesiapan.');
         }
+
+        $validatedPath = (new TargetEntryPolicy)->assertValidPath($path);
 
         $approval = $this->configLoader->resolve()['approval'];
         if (! is_array($approval)) {
@@ -203,6 +206,9 @@ final class PublicPilotGate
         if ($this->isDomainScopeApproval($approval)) {
             $policy->assertAllowedInDomains($host, $this->approvedDomains());
         } else {
+            if ($validatedPath !== '/') {
+                throw new DomainException('Mode pilot host literal hanya mengizinkan path beranda /.');
+            }
             if (! is_array($approval['hosts'] ?? null)) {
                 throw new DomainException('Pilot publik diblokir oleh gate kesiapan.');
             }
