@@ -43,7 +43,7 @@
     </section>
     <section class="tile target-map">
         <div class="tile-head"><h2>Target terdaftar</h2><a class="jump" href="{{ route('targets.index') }}">Semua target →</a></div>
-        <div class="target-overview">
+        <div class="target-overview" data-category-scope>
             <div class="target-summary">
                 <div class="target-total">
                     <div class="big">{{ $targetCount }}</div>
@@ -51,7 +51,7 @@
                 </div>
                 <ul class="cat-legend tile-scroll" tabindex="0" aria-label="Ringkasan kategori Layanan Publik">
                     @foreach ($categoryBreakdown as $cat)
-                        <li @class(['cat-row', 'is-zero' => $cat['count'] === 0])>
+                        <li @class(['cat-row', 'is-zero' => $cat['count'] === 0]) data-cat-row="{{ $cat['key'] }}" style="--cat-color: {{ $cat['color'] }}" tabindex="0">
                             <span class="cat-swatch" style="background: {{ $cat['color'] }}" aria-hidden="true"></span>
                             <span class="cat-label" title="{{ $cat['label'] }}">{{ $cat['label'] }}</span>
                             <span class="cat-count">{{ $cat['count'] }}</span>
@@ -66,7 +66,7 @@
                             $scan = $target->latestScan;
                             $catMeta = $target->serviceCategoryMeta();
                         @endphp
-                        <a class="host host-mini" href="{{ route('targets.show', $target) }}" title="{{ $target->displayName() }} · {{ $catMeta['label'] }}">
+                        <a class="host host-mini" href="{{ route('targets.show', $target) }}" data-cat-card="{{ $catMeta['key'] }}" style="--cat-color: {{ $catMeta['color'] }}" title="{{ $target->displayName() }} · {{ $catMeta['label'] }}">
                             <div class="host-mini-top">
                                 <span class="host-mini-state">{{ $scan ? ($statuses[$scan->status] ?? $scan->status) : 'Belum dipindai' }}</span>
                                 <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-label="{{ $catMeta['label'] }}"></span>
@@ -82,7 +82,7 @@
                 </div>
                 <div class="cat-bar" role="img" aria-label="Proporsi kategori target terdaftar">
                     @forelse ($categoryBarSegments as $seg)
-                        <span class="cat-bar-seg" style="width: {{ number_format($seg['exact_percent'], 3, '.', '') }}%; background: {{ $seg['color'] }}" title="{{ $seg['label'] }}: {{ $seg['count'] }} ({{ $seg['percent'] }}%)"></span>
+                        <span class="cat-bar-seg" data-cat-seg="{{ $seg['key'] }}" style="width: {{ number_format($seg['exact_percent'], 3, '.', '') }}%; background: {{ $seg['color'] }}; --cat-color: {{ $seg['color'] }}" title="{{ $seg['label'] }}: {{ $seg['count'] }}"></span>
                     @empty
                         <span class="cat-bar-empty"></span>
                     @endforelse

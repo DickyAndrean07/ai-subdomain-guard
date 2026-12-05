@@ -51,15 +51,15 @@
 .target-summary {display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
 .target-total .big {font-size:clamp(3rem,4.6vw,5.4rem);line-height:.98}
 .target-total .sub {margin-top:4px;font-size:.82rem}
-.cat-legend {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-height:0}
-.cat-row {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:.8rem;line-height:1.25;color:#eef1ea}
+.cat-legend {list-style:none;margin:0;padding:4px 8px;display:flex;flex-direction:column;gap:4px;min-height:0}
+.cat-row {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;padding:3px 6px;border-radius:8px;font-size:.8rem;line-height:1.25;color:#eef1ea;cursor:default}
 .cat-row.is-zero {opacity:.42}
 .cat-swatch {width:9px;height:9px;border-radius:3px;display:inline-block}
 .cat-label {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cat-count {font-variant-numeric:tabular-nums;font-weight:600;color:#f6f7f1;text-align:right}
 .target-showcase {display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px}
 .hosts {flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
-.hosts-bento {grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));align-content:start}
+.hosts-bento {grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));align-content:start;padding:4px}
 .host {display:grid;align-content:start;border-radius:14px;border:1px solid #383e38;padding:15px;gap:4px}
 .host-mini {display:flex;flex-direction:column;justify-content:space-between;min-height:84px;padding:11px 12px;border-radius:14px;border:1px solid #2d332d;background:#1e221f;gap:10px}
 .host-mini-top {display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -68,10 +68,21 @@
 .host-mini-bottom {min-width:0}
 .host-mini-bottom strong {display:block;font-size:.86rem;font-weight:600;color:#eef1ea;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .host-mini-bottom small {display:block;font-size:.7rem;color:#959e92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-.cat-bar {display:flex;align-items:stretch;gap:4px;height:10px;width:100%;flex-shrink:0}
-.cat-bar-seg {height:100%;border-radius:4px;min-width:4px}
+.cat-bar {display:flex;align-items:stretch;gap:4px;height:10px;width:100%;flex-shrink:0;padding-block:2px}
+.cat-bar-seg {height:100%;border-radius:4px;min-width:4px;cursor:default}
 .cat-bar-empty {flex:1;height:100%;border-radius:4px;background:#2a302b}
 .host:hover {background:#252c25;border-color:#98a78a}
+.target-overview.has-cat-focus .host-mini:not(.is-active) {opacity:.36}
+.target-overview.has-cat-focus .cat-bar-seg:not(.is-active) {opacity:.22}
+.target-overview.has-cat-focus .cat-row:not(.is-active) {opacity:.34}
+.host-mini.is-active {opacity:1;background:#252c26;border-color:var(--cat-color,#c5e891);box-shadow:0 0 0 1px var(--cat-color,#c5e891),0 6px 18px color-mix(in srgb,var(--cat-color,#c5e891) 30%,transparent)}
+.host-mini.is-active .cat-dot {box-shadow:0 0 8px var(--cat-color,#c5e891)}
+.cat-bar-seg.is-active {opacity:1;filter:brightness(1.2);box-shadow:0 0 12px var(--cat-color,#c5e891),0 0 4px var(--cat-color,#c5e891);transform:scaleY(1.5)}
+.cat-row.is-active {opacity:1;background:color-mix(in srgb,var(--cat-color,#c5e891) 18%,#242a25);color:#fff;font-weight:700;transform:scale(1.04);transform-origin:left center}
+.cat-row.is-active .cat-swatch {transform:scale(1.25);box-shadow:0 0 8px var(--cat-color,#c5e891)}
+@media (prefers-reduced-motion: no-preference) {
+    .cat-row,.cat-swatch,.cat-bar-seg,.host-mini {transition:opacity 150ms ease,transform 150ms ease,box-shadow 150ms ease,background-color 150ms ease,border-color 150ms ease,filter 150ms ease}
+}
 .guard-page {min-height:70vh;background:#fafbf7;color:#202620;border-radius:24px;padding:clamp(8px,2vw,28px);overflow-wrap:anywhere}
 .dark .guard-page {color-scheme:dark;background:#191c1a;color:#f3f5ef}
 .guard-page :is(section,form,li,div).rounded.border {border-radius:15px;border-color:#858d805c}
