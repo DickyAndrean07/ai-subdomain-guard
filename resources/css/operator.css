@@ -62,8 +62,7 @@
 .hosts-bento {grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));align-content:start;padding:4px}
 .host {display:grid;align-content:start;border-radius:14px;border:1px solid #383e38;padding:15px;gap:4px}
 .host-mini {display:flex;flex-direction:column;justify-content:space-between;min-height:84px;padding:11px 12px;border-radius:14px;border:1px solid #2d332d;background:#1e221f;gap:10px}
-.host-mini-top {display:flex;align-items:center;justify-content:space-between;gap:8px}
-.host-mini-state {font-size:.7rem;color:#99a297;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.host-mini-top {display:flex;align-items:center;justify-content:flex-end}
 .cat-dot {width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
 .host-mini-bottom {min-width:0}
 .host-mini-bottom strong {display:block;font-size:.86rem;font-weight:600;color:#eef1ea;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -62,13 +62,9 @@
             <div class="target-showcase">
                 <div class="hosts hosts-bento tile-scroll" tabindex="0" aria-label="Daftar target terdaftar">
                     @forelse ($targets as $target)
-                        @php
-                            $scan = $target->latestScan;
-                            $catMeta = $target->serviceCategoryMeta();
-                        @endphp
+                        @php $catMeta = $target->serviceCategoryMeta(); @endphp
                         <a class="host host-mini" href="{{ route('targets.show', $target) }}" data-cat-card="{{ $catMeta['key'] }}" style="--cat-color: {{ $catMeta['color'] }}" title="{{ $target->displayName() }} · {{ $catMeta['label'] }}">
                             <div class="host-mini-top">
-                                <span class="host-mini-state">{{ $scan ? ($statuses[$scan->status] ?? $scan->status) : 'Belum dipindai' }}</span>
                                 <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-label="{{ $catMeta['label'] }}"></span>
                             </div>
                             <div class="host-mini-bottom">
