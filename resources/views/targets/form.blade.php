@@ -29,6 +29,18 @@
                 @error('label') <p role="alert">{{ $message }}</p> @enderror
             </div>
             <div>
+                <label for="service_category" class="block">Kategori Layanan Publik (opsional)</label>
+                <select id="service_category" name="service_category" class="w-full rounded border border-zinc-400 bg-transparent p-2">
+                    <option value="">Belum dikategorikan</option>
+                    @foreach ($serviceCategories as $category)
+                        <option value="{{ $category['key'] }}" @selected(old('service_category', $target->service_category ?? '') === $category['key'])>
+                            {{ $category['label'] }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('service_category') <p role="alert">{{ $message }}</p> @enderror
+            </div>
+            <div>
                 <label for="scope_notes" class="block">Catatan scope dan persetujuan (wajib untuk target aktif)</label>
                 <textarea id="scope_notes" name="scope_notes" maxlength="10000" rows="5" class="w-full rounded border border-zinc-400 bg-transparent p-2">{{ old('scope_notes', $target->scope_notes ?? '') }}</textarea>
                 @error('scope_notes') <p role="alert">{{ $message }}</p> @enderror

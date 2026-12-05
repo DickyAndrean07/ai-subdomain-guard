@@ -18,6 +18,14 @@
             <div><dt>Host</dt><dd><code>{{ $target->host }}</code></dd></div>
             <div><dt>Halaman utama</dt><dd><code>{{ $target->entryUrl() }}</code> <span class="text-sm text-zinc-600 dark:text-zinc-300">(path: <code>{{ $target->normalizedPath() }}</code>)</span></dd></div>
             <div><dt>Nama</dt><dd>{{ $target->label ?: '-' }}</dd></div>
+            @php $categoryMeta = $target->serviceCategoryMeta(); @endphp
+            <div>
+                <dt>Kategori layanan</dt>
+                <dd class="flex items-center gap-2">
+                    <span class="inline-block h-2.5 w-2.5 rounded-sm" style="background: {{ $categoryMeta['color'] }}" aria-hidden="true"></span>
+                    <span>{{ $categoryMeta['label'] }}</span>
+                </dd>
+            </div>
             <div><dt>Catatan scope dan persetujuan</dt><dd class="whitespace-pre-wrap">{{ $target->scope_notes ?: '-' }}</dd></div>
         </dl>
 

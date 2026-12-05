@@ -8,6 +8,7 @@ use App\Network\SameHostRedirectSuggestion;
 use App\Network\TargetEntryPolicy;
 use App\Scanning\DatasetGuard;
 use App\Scanning\PublicPilotGate;
+use App\Support\ServiceCategory;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -15,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TargetController extends Controller
@@ -29,7 +31,9 @@ class TargetController extends Controller
 
     public function create(): View
     {
-        return view('targets.form');
+        return view('targets.form', [
+            'serviceCategories' => ServiceCategory::all(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -37,6 +41,7 @@ class TargetController extends Controller
         $data = $request->validate([
             'host' => ['required', 'string', 'max:512'],
             'label' => ['nullable', 'string', 'max:255'],
+            'service_category' => ['nullable', 'string', Rule::in(ServiceCategory::keys())],
             'scope_notes' => ['nullable', 'string', 'max:10000'],
         ]);
 
@@ -127,7 +132,10 @@ class TargetController extends Controller
 
     public function edit(Target $target): View
     {
-        return view('targets.form', compact('target'));
+        return view('targets.form', [
+            'target' => $target,
+            'serviceCategories' => ServiceCategory::all(),
+        ]);
     }
 
     public function update(Request $request, Target $target): RedirectResponse
@@ -136,6 +144,7 @@ class TargetController extends Controller
             'version' => ['required', 'integer', 'min:0'],
             'path' => ['sometimes', 'nullable', 'string', 'max:512'],
             'label' => ['nullable', 'string', 'max:255'],
+            'service_category' => ['sometimes', 'nullable', 'string', Rule::in(ServiceCategory::keys())],
             'scope_notes' => [$target->is_active ? 'required' : 'nullable', 'string', 'max:10000', 'regex:/\S/u'],
         ], [
             'scope_notes.required' => 'Catatan scope dan persetujuan wajib diisi untuk target aktif.',

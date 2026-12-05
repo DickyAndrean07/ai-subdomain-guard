@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ServiceCategory;
 use Database\Factories\TargetFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,6 +25,7 @@ class Target extends Model
         'host',
         'path',
         'label',
+        'service_category',
         'scope_notes',
         'is_active',
     ];
@@ -66,6 +68,16 @@ class Target extends Model
         $label = trim((string) ($this->getAttribute('label') ?? ''));
 
         return $label !== '' ? $label : $this->host;
+    }
+
+    /**
+     * @return array{key: string, label: string, color: string}
+     */
+    public function serviceCategoryMeta(): array
+    {
+        $raw = $this->getAttribute('service_category');
+
+        return ServiceCategory::metaFor(is_string($raw) ? $raw : null);
     }
 
     /** @return HasMany<TargetPage, $this> */

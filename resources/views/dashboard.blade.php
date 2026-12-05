@@ -42,26 +42,53 @@
     </section>
     <section class="tile target-map">
         <div class="tile-head"><h2>Target terdaftar</h2><a class="jump" href="{{ route('targets.index') }}">Semua target →</a></div>
-        <div class="target-body"><div><div class="big">{{ $targetCount }}</div><p class="sub">{{ $activeCount }} aktif<br>{{ $targetCount-$activeCount }} nonaktif</p></div>
-        <div class="hosts tile-scroll" tabindex="0" aria-label="Daftar target terdaftar">@forelse ($targets as $target)
-            @php
-                $scan = $target->latestScan;
-                $analysis = $scan?->observations->pluck('analysis_status') ?? collect();
-                $assessment = match (true) {
-                    $analysis->contains('suspicious_content') => 'Indikasi konten',
-                    $analysis->count() === 2 && $analysis->every(fn ($v) => $v === 'no_signal') => 'Tanpa sinyal di beranda',
-                    default => 'Belum dapat disimpulkan',
-                };
-            @endphp
-            <a class="host" href="{{ route('targets.show', $target) }}">
-                <x-target-state :active="$target->is_active" />
-                <strong>{{ $target->host }}</strong>
-                @if ($target->label)<span>{{ $target->label }}</span>@endif
-                <span>{{ $scan ? ($statuses[$scan->status] ?? $scan->status) : 'Belum dipindai' }}</span>
-                @if ($scan)<span>{{ $assessment }}</span>@if($scan->started_at)<small>{{ $scan->started_at->timezone('Asia/Jakarta')->format('d/m H.i') }} WIB</small>@endif @endif
-            </a>
-        @empty<div class="empty"><p>Belum ada target terdaftar.</p><a class="jump" href="{{ route('targets.create') }}">Tambah target pertama →</a></div>@endforelse
-        </div></div>
+        <div class="target-overview">
+            <div class="target-summary">
+                <div class="target-total">
+                    <div class="big">{{ $targetCount }}</div>
+                    <p class="sub">{{ $activeCount }} aktif · {{ $targetCount - $activeCount }} nonaktif</p>
+                </div>
+                <ul class="cat-legend tile-scroll" tabindex="0" aria-label="Ringkasan kategori Layanan Publik">
+                    @foreach ($categoryBreakdown as $cat)
+                        <li @class(['cat-row', 'is-zero' => $cat['count'] === 0])>
+                            <span class="cat-swatch" style="background: {{ $cat['color'] }}" aria-hidden="true"></span>
+                            <span class="cat-label" title="{{ $cat['label'] }}">{{ $cat['label'] }}</span>
+                            <span class="cat-count">{{ $cat['count'] }}</span>
+                            <span class="cat-pct">{{ $cat['percent'] }}%</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+            <div class="target-showcase">
+                <div class="hosts hosts-bento tile-scroll" tabindex="0" aria-label="Daftar target terdaftar">
+                    @forelse ($targets as $target)
+                        @php
+                            $scan = $target->latestScan;
+                            $catMeta = $target->serviceCategoryMeta();
+                        @endphp
+                        <a class="host host-mini" href="{{ route('targets.show', $target) }}" title="{{ $target->displayName() }} · {{ $catMeta['label'] }}">
+                            <div class="host-mini-top">
+                                <span class="host-mini-state">{{ $scan ? ($statuses[$scan->status] ?? $scan->status) : 'Belum dipindai' }}</span>
+                                <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-label="{{ $catMeta['label'] }}"></span>
+                            </div>
+                            <div class="host-mini-bottom">
+                                <strong>{{ $target->displayName() }}</strong>
+                                <small>{{ $target->host }}</small>
+                            </div>
+                        </a>
+                    @empty
+                        <div class="empty"><p>Belum ada target terdaftar.</p><a class="jump" href="{{ route('targets.create') }}">Tambah target pertama →</a></div>
+                    @endforelse
+                </div>
+                <div class="cat-bar" role="img" aria-label="Proporsi kategori target terdaftar">
+                    @forelse ($categoryBarSegments as $seg)
+                        <span class="cat-bar-seg" style="width: {{ number_format($seg['exact_percent'], 3, '.', '') }}%; background: {{ $seg['color'] }}" title="{{ $seg['label'] }}: {{ $seg['count'] }} ({{ $seg['percent'] }}%)"></span>
+                    @empty
+                        <span class="cat-bar-empty"></span>
+                    @endforelse
+                </div>
+            </div>
+        </div>
     </section>
     <section class="tile stream"><div class="tile-head"><h2>Aktivitas terbaru</h2><flux:icon.clock aria-hidden="true" /></div>
         <div class="tile-scroll" tabindex="0" aria-label="Daftar aktivitas terbaru">
