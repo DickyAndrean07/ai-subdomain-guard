@@ -5,6 +5,7 @@
         <p>Aktivasi adalah status administrasi, bukan izin melakukan crawl. Pemeriksaan memerlukan persetujuan dan kebijakan jaringan terpisah.</p>
         @error('scope_notes') <p role="alert">{{ $message }} <a class="underline" href="{{ route('targets.edit', $target) }}">Edit catatan scope</a></p> @enderror
         @error('version') <p role="alert">{{ $message }}</p> @enderror
+        @error('path') <p role="alert">{{ $message }}</p> @enderror
         @error('scan') <p role="alert">{{ $message }}</p> @enderror
         <dl class="space-y-4">
             <div><dt>Status target</dt><dd><x-target-state :active="$target->is_active" /></dd></div>
@@ -12,6 +13,24 @@
             <div><dt>Nama</dt><dd>{{ $target->label ?: '-' }}</dd></div>
             <div><dt>Catatan scope dan persetujuan</dt><dd class="whitespace-pre-wrap">{{ $target->scope_notes ?: '-' }}</dd></div>
         </dl>
+        @if ($redirectSuggestion)
+            <section class="space-y-2 rounded border border-sky-500/60 bg-sky-50/60 p-4 dark:border-sky-400/40 dark:bg-sky-950/20" aria-labelledby="redirect-suggestion-heading">
+                <h2 id="redirect-suggestion-heading" class="font-semibold">Saran Halaman Utama dari Redirect Tersimpan</h2>
+                <p class="text-sm">
+                    Scan #{{ $redirectSuggestion['scan_id'] }} mencatat redirect HTTP {{ $redirectSuggestion['status'] }} ke alamat HTTPS pada host yang sama:
+                    <strong><code>{{ $redirectSuggestion['url'] }}</code></strong>
+                </p>
+                <p class="text-xs text-zinc-700 dark:text-zinc-300">
+                    Klik tombol di bawah hanya mengubah path target menjadi <code>{{ $redirectSuggestion['path'] }}</code>; tidak otomatis mengikuti redirect atau menjalankan scan ulang.
+                </p>
+                <form method="POST" action="{{ route('targets.apply-redirect-path', $target) }}">
+                    @csrf
+                    <input type="hidden" name="version" value="{{ $target->version }}">
+                    <input type="hidden" name="scan_id" value="{{ $redirectSuggestion['scan_id'] }}">
+                    <button type="submit" class="rounded border border-sky-600 px-3 py-1.5 text-sm font-medium">Gunakan alamat ini</button>
+                </form>
+            </section>
+        @endif
         @if ($isPublicDataset)
             @include('targets.partials.public-session-panel')
             <section class="space-y-3 rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="public-scan-heading">

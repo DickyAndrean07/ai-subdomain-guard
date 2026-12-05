@@ -20,6 +20,25 @@
             Batas pemeriksaan: pemeriksaan hanya melihat beranda saat diperiksa; status <code>no_signal</code> tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.
         </p>
 
+        @if (! empty($redirectSuggestion) && $scan['target_id'] !== null && $scan['target_version'] !== null)
+            <section class="space-y-2 rounded border border-sky-500/60 bg-sky-50/60 p-4 dark:border-sky-400/40 dark:bg-sky-950/20" aria-labelledby="scan-redirect-suggestion-heading">
+                <h2 id="scan-redirect-suggestion-heading" class="font-semibold">Saran Halaman Utama dari Redirect Tersimpan</h2>
+                <p class="text-sm">
+                    Scan ini mencatat redirect HTTP {{ $redirectSuggestion['status'] }} ke alamat HTTPS pada host yang sama:
+                    <strong><code>{{ $redirectSuggestion['url'] }}</code></strong>
+                </p>
+                <p class="text-xs text-zinc-700 dark:text-zinc-300">
+                    Klik tombol di bawah hanya mengubah path target menjadi <code>{{ $redirectSuggestion['path'] }}</code>; tidak otomatis mengikuti redirect atau menjalankan scan ulang.
+                </p>
+                <form method="POST" action="{{ route('targets.apply-redirect-path', $scan['target_id']) }}">
+                    @csrf
+                    <input type="hidden" name="version" value="{{ $scan['target_version'] }}">
+                    <input type="hidden" name="scan_id" value="{{ $redirectSuggestion['scan_id'] }}">
+                    <button type="submit" class="rounded border border-sky-600 px-3 py-1.5 text-sm font-medium">Gunakan alamat ini</button>
+                </form>
+            </section>
+        @endif
+
         <section class="rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="lifecycle-heading">
             <h2 id="lifecycle-heading" class="font-semibold">Status lifecycle</h2>
             <dl class="mt-3 grid gap-3 sm:grid-cols-2">

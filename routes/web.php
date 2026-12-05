@@ -23,6 +23,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('public-scan-sessions/{session}/revoke', [PublicScanSessionController::class, 'revoke'])->name('public-scan-sessions.revoke');
     Route::post('targets/{target}/scans/fixture', [FixtureScanController::class, 'store'])->name('targets.scans.fixture');
     Route::post('targets/{target}/scans/public', [PublicScanController::class, 'store'])->name('targets.scans.public');
+    Route::post('targets/{target}/apply-redirect-path', [TargetController::class, 'applyRedirectPath'])->name('targets.apply-redirect-path');
     Route::post('targets/{target}/activate', [TargetController::class, 'activate'])->name('targets.activate');
     Route::resource('targets', TargetController::class);
 });

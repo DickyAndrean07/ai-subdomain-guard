@@ -10,6 +10,7 @@ use App\Models\Observation;
 use App\Models\ReviewEvent;
 use App\Models\Scan;
 use App\Models\Target;
+use App\Network\SameHostRedirectSuggestion;
 use App\Scanning\IdentityComparisonAnalyzer;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -137,7 +138,7 @@ final class ScanEvidenceController extends Controller
 
     public function show(Scan $scan, IdentityComparisonAnalyzer $comparisonAnalyzer): View
     {
-        $scan->load('target:id,host');
+        $scan->load('target:id,host,path,version');
         $rawObservations = Observation::query()
             ->where('scan_id', $scan->getKey())
             ->orderByRaw("case identity when 'regular_user' then 0 when 'bot_simulated' then 1 else 2 end")
@@ -203,10 +204,15 @@ final class ScanEvidenceController extends Controller
         $firstObsUrl = $rawObservations->first()?->getAttribute('requested_url');
         $snapshotPath = $this->resolveSnapshotPath($scan, is_string($firstObsUrl) ? $firstObsUrl : null);
         $snapshotUrl = $this->resolveSnapshotUrl($scan, $target instanceof Target ? $targetHost : null, $snapshotPath, is_string($firstObsUrl) ? $firstObsUrl : null);
+        $redirectSuggestion = $target instanceof Target
+            ? (new SameHostRedirectSuggestion)->suggest($target, $scan)
+            : null;
 
         return view('scans.show', [
             'scan' => [
                 'id' => $scan->getKey(),
+                'target_id' => $target instanceof Target ? $target->getKey() : null,
+                'target_version' => $target instanceof Target ? (int) $target->getAttribute('version') : null,
                 'target_host' => $targetHost,
                 'target_path' => $snapshotPath,
                 'target_url' => $snapshotUrl,
@@ -217,6 +223,7 @@ final class ScanEvidenceController extends Controller
                 'checker_version' => $scan->getAttribute('checker_version'),
                 'failure_reason' => $scan->getAttribute('failure_reason'),
             ],
+            'redirectSuggestion' => $redirectSuggestion,
             'comparison' => $comparison,
             'observations' => $observations,
             'occurrences' => $occurrences,

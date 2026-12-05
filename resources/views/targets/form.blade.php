@@ -10,15 +10,15 @@
                 <p>Host: <strong>{{ $target->host }}</strong></p>
                 <p>Host tidak dapat diubah. Untuk host lain, tambahkan target baru.</p>
                 <div>
-                    <label for="path" class="block">Halaman Utama Target (Path)</label>
-                    <input id="path" name="path" value="{{ old('path', $target->normalizedPath()) }}" maxlength="255" placeholder="/" class="w-full rounded border border-zinc-400 bg-transparent p-2">
-                    <p>Default <code>/</code>. Contoh: <code>/layanan</code>. Perubahan path hanya berlaku untuk scan berikutnya dan tidak mengubah riwayat scan lama.</p>
+                    <label for="path" class="block">Halaman Utama Target (Path atau URL HTTPS host ini)</label>
+                    <input id="path" name="path" value="{{ old('path', $target->normalizedPath()) }}" maxlength="512" autocomplete="off" placeholder="/ atau https://{{ $target->host }}/layanan" class="w-full rounded border border-zinc-400 bg-transparent p-2">
+                    <p>Default <code>/</code>. Contoh: <code>/layanan</code> atau tempel <code>https://{{ $target->host }}/layanan</code>. Perubahan path hanya berlaku untuk scan berikutnya dan tidak mengubah riwayat scan lama.</p>
                     @error('path') <p role="alert">{{ $message }}</p> @enderror
                 </div>
             @else
                 <div>
                     <label for="host" class="block">Target (host atau URL HTTPS lengkap)</label>
-                    <input id="host" name="host" value="{{ old('host') }}" required maxlength="512" placeholder="mpp.gresikkab.go.id atau https://mpp.gresikkab.go.id/layanan" class="w-full rounded border border-zinc-400 bg-transparent p-2">
+                    <input id="host" name="host" value="{{ old('host') }}" required maxlength="512" autocomplete="off" placeholder="mpp.gresikkab.go.id atau https://mpp.gresikkab.go.id/layanan" class="w-full rounded border border-zinc-400 bg-transparent p-2">
                     <p>Contoh: <code>mpp.gresikkab.go.id</code> (otomatis memakai path <code>/</code>) atau <code>https://mpp.gresikkab.go.id/layanan</code>. Hanya HTTPS port 443 tanpa query/fragment. Target baru berstatus nonaktif.</p>
                     @error('host') <p role="alert">{{ $message }}</p> @enderror
                 </div>

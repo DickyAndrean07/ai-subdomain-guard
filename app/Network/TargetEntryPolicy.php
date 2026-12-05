@@ -101,4 +101,27 @@ final class TargetEntryPolicy
 
         return $this->assertValidPath($trimmed);
     }
+
+    public function normalizePathForHost(?string $raw, string $expectedHost): string
+    {
+        if ($raw === null) {
+            return '/';
+        }
+
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return '/';
+        }
+
+        if (str_contains($trimmed, '://')) {
+            $parsed = $this->parseTargetInput($trimmed);
+            if ($parsed['host'] !== strtolower($expectedHost)) {
+                throw new DomainException('URL harus menggunakan host yang sama ('.$expectedHost.'). Untuk host lain, tambahkan target baru.');
+            }
+
+            return $parsed['path'];
+        }
+
+        return $this->assertValidPath($trimmed);
+    }
 }

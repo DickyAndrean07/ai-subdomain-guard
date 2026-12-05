@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PublicScanSession;
 use App\Models\Target;
+use App\Network\SameHostRedirectSuggestion;
 use App\Network\TargetEntryPolicy;
 use App\Scanning\DatasetGuard;
 use App\Scanning\PublicPilotGate;
@@ -69,10 +70,12 @@ class TargetController extends Controller
     {
         $publicContext = $this->publicUiContext();
         $isPublicDataset = $publicContext['isPublicDataset'];
+        $latestScan = $target->scans()->latest()->first();
 
         return view('targets.show', [
             'target' => $target,
-            'latestScan' => $target->scans()->latest()->first(),
+            'latestScan' => $latestScan,
+            'redirectSuggestion' => (new SameHostRedirectSuggestion)->suggest($target, $latestScan),
             'hasActiveScan' => $target->scans()->whereIn('status', ['queued', 'running'])->exists(),
             'targetInPublicScope' => $isPublicDataset
                 ? app(PublicPilotGate::class)->isHostWithinConfiguredScope($target->host)
@@ -90,7 +93,7 @@ class TargetController extends Controller
     {
         $data = $request->validate([
             'version' => ['required', 'integer', 'min:0'],
-            'path' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'path' => ['sometimes', 'nullable', 'string', 'max:512'],
             'label' => ['nullable', 'string', 'max:255'],
             'scope_notes' => [$target->is_active ? 'required' : 'nullable', 'string', 'max:10000', 'regex:/\S/u'],
         ], [
@@ -100,7 +103,7 @@ class TargetController extends Controller
 
         if (array_key_exists('path', $data)) {
             try {
-                $data['path'] = (new TargetEntryPolicy)->normalizeOptionalPath($data['path']);
+                $data['path'] = (new TargetEntryPolicy)->normalizePathForHost($data['path'], $target->host);
             } catch (DomainException $exception) {
                 throw ValidationException::withMessages(['path' => $exception->getMessage()]);
             }
@@ -118,6 +121,38 @@ class TargetController extends Controller
         }
 
         return redirect()->route('targets.show', $target)->with('status', 'Metadata target diperbarui.');
+    }
+
+    public function applyRedirectPath(Request $request, Target $target): RedirectResponse
+    {
+        $validated = $request->validate([
+            'version' => ['required', 'integer', 'min:0'],
+            'scan_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $scan = $target->scans()->find((int) $validated['scan_id']);
+        $suggestion = (new SameHostRedirectSuggestion)->suggest($target, $scan);
+        if ($suggestion === null) {
+            throw ValidationException::withMessages([
+                'path' => 'Tidak ada saran redirect HTTPS pada host yang sama yang valid dari scan tersebut.',
+            ]);
+        }
+
+        if (! Target::whereKey($target->id)
+            ->where('version', (int) $validated['version'])
+            ->update([
+                'path' => $suggestion['path'],
+                'version' => DB::raw('version + 1'),
+            ])) {
+            throw ValidationException::withMessages([
+                'version' => 'Target telah berubah. Muat ulang dan periksa kembali.',
+            ]);
+        }
+
+        return redirect()->route('targets.show', $target)->with(
+            'status',
+            'Halaman utama target diperbarui ke '.$suggestion['url'].'. Belum menjalankan scan ulang.'
+        );
     }
 
     public function activate(Request $request, Target $target): RedirectResponse
