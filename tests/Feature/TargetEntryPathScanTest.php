@@ -167,10 +167,10 @@ test('creating target with bare host defaults path to / and creating with full H
         ->assertOk()
         ->assertSee('Akan diperiksa:')
         ->assertSee('https://mpp.gresikkab.go.id/layanan')
-        ->assertSee('Scan Publik');
+        ->assertSee('Scan halaman ini');
 
     $html = (string) $response->getContent();
-    expect(strpos($html, 'Akan diperiksa:'))->toBeLessThan(strpos($html, '>Scan Publik</button>'));
+    expect(strpos($html, 'Akan diperiksa:'))->toBeLessThan(strpos($html, '>Scan halaman ini</button>'));
 });
 
 test('editing existing MPP target path to /layanan updates in place, preserves old / scan history, and snapshots queued job path', function () {

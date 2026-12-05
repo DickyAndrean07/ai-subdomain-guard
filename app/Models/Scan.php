@@ -17,6 +17,7 @@ class Scan extends Model
 
     protected $fillable = [
         'target_id',
+        'target_path',
         'trigger',
         'user_id',
         'status',

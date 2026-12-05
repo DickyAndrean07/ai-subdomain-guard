@@ -184,12 +184,23 @@
 .section-banner .action {margin:0}
 .section-banner p,.report-banner p.text-zinc-600 {color:#c6cdbf}
 .section-banner .kicker {font: .78rem/1.5 ui-monospace,monospace;margin-bottom:6px}
-.registry {display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
-.registry a {height:100%;display:flex;flex-direction:column;gap:7px;padding:20px;border-radius:16px;color:#f3f5ed;background:#252b25}
-.registry strong {font-size:1.05rem;overflow-wrap:anywhere}
-.registry-link {color:#d1eaa3}
-.registry-link {margin-top:auto;padding-top:14px;font-size:.85rem}
-.registry a:hover {background:#323a31}
+.registry {display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.registry li {margin:0;padding:0}
+.registry-card {display:flex;align-items:center;justify-content:space-between;gap:16px 24px;padding:18px 22px;border-radius:16px;border:1px solid #343b34;color:#f3f5ed;background:#222822;text-decoration:none}
+.registry-card:hover {background:#2b332b;border-color:#536050}
+.registry-main {min-width:0;flex:1;display:flex;flex-direction:column;gap:8px}
+.registry-head {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.registry-title {font-size:1.08rem;font-weight:700;line-height:1.35;color:#f7f9f2;overflow-wrap:break-word;word-break:normal}
+.registry-meta {display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:.87rem;line-height:1.45;color:#c0c7bd}
+.registry-meta code {font-family:ui-monospace,monospace;font-size:.83rem;color:#dce5d6;background:#181c18;padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.registry-host {font-family:ui-monospace,monospace;font-size:.86rem;color:#dce3d8;overflow-wrap:anywhere}
+.registry-link {color:#d1eaa3;font-size:.88rem;font-weight:600;white-space:nowrap;flex-shrink:0}
+.registry-card .target-state {margin-bottom:0}
+@media (max-width: 640px) {
+    .registry-card {flex-direction:column;align-items:stretch;gap:12px;padding:16px}
+    .registry-meta {gap:6px 12px;font-size:.84rem}
+    .registry-link {align-self:flex-start}
+}
 
 .guard-shell .target-state {
     display: inline-flex;

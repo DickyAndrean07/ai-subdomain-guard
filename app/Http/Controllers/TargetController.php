@@ -22,7 +22,7 @@ class TargetController extends Controller
     public function index(): View
     {
         return view('targets.index', [
-            'targets' => Target::orderBy('host')->get(),
+            'targets' => Target::with('pages:id,target_id,path')->orderBy('host')->get(),
             ...$this->publicUiContext(),
         ]);
     }
@@ -70,13 +70,54 @@ class TargetController extends Controller
     {
         $publicContext = $this->publicUiContext();
         $isPublicDataset = $publicContext['isPublicDataset'];
-        $latestScan = $target->scans()->latest()->first();
+        $target->load('pages');
+        $latestScan = $target->scans()->latest('id')->first();
+
+        $allScans = $target->scans()
+            ->latest('id')
+            ->get(['id', 'target_id', 'target_path', 'status', 'configuration', 'started_at', 'finished_at', 'created_at']);
+
+        $latestByPath = [];
+        $activeByPath = [];
+        foreach ($allScans as $scan) {
+            $scanPath = is_string($scan->getAttribute('target_path')) && $scan->getAttribute('target_path') !== ''
+                ? (string) $scan->getAttribute('target_path')
+                : (is_array($scan->configuration) && is_string($scan->configuration['target_path'] ?? null)
+                    ? $scan->configuration['target_path']
+                    : '/');
+            if (! isset($latestByPath[$scanPath])) {
+                $latestByPath[$scanPath] = $scan;
+            }
+            if (in_array($scan->status, ['queued', 'running'], true)) {
+                $activeByPath[$scanPath] = true;
+            }
+        }
+
+        $registeredPages = [];
+        $idlePageCount = 0;
+        $activePageCount = 0;
+        foreach ($target->registeredPages() as $page) {
+            $hasActive = isset($activeByPath[$page['path']]);
+            if ($hasActive) {
+                $activePageCount++;
+            } else {
+                $idlePageCount++;
+            }
+            $registeredPages[] = [
+                ...$page,
+                'latest_scan' => $latestByPath[$page['path']] ?? null,
+                'has_active_scan' => $hasActive,
+            ];
+        }
 
         return view('targets.show', [
             'target' => $target,
             'latestScan' => $latestScan,
+            'registeredPages' => $registeredPages,
+            'idlePageCount' => $idlePageCount,
+            'activePageCount' => $activePageCount,
             'redirectSuggestion' => (new SameHostRedirectSuggestion)->suggest($target, $latestScan),
-            'hasActiveScan' => $target->scans()->whereIn('status', ['queued', 'running'])->exists(),
+            'hasActiveScan' => $activePageCount > 0,
             'targetInPublicScope' => $isPublicDataset
                 ? app(PublicPilotGate::class)->isHostWithinConfiguredScope($target->host)
                 : false,
@@ -120,6 +161,10 @@ class TargetController extends Controller
             throw ValidationException::withMessages(['version' => 'Target telah berubah. Muat ulang dan periksa kembali.']);
         }
 
+        if (isset($data['path']) && is_string($data['path'])) {
+            $target->pages()->where('path', $data['path'])->delete();
+        }
+
         return redirect()->route('targets.show', $target)->with('status', 'Metadata target diperbarui.');
     }
 
@@ -148,6 +193,8 @@ class TargetController extends Controller
                 'version' => 'Target telah berubah. Muat ulang dan periksa kembali.',
             ]);
         }
+
+        $target->pages()->where('path', $suggestion['path'])->delete();
 
         return redirect()->route('targets.show', $target)->with(
             'status',

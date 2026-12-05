@@ -21,7 +21,7 @@ final class PublicScanDispatcher
         private readonly DatasetGuard $dataset,
     ) {}
 
-    public function dispatch(Target $target, ?User $actor, string $trigger = 'manual'): Scan
+    public function dispatch(Target $target, ?User $actor, string $trigger = 'manual', ?string $path = null): Scan
     {
         $this->dataset->assertMode('public');
 
@@ -29,9 +29,76 @@ final class PublicScanDispatcher
             throw new DomainException('Pemicu scan publik hanya mendukung pemicu manual.');
         }
 
-        $targetPath = (new TargetEntryPolicy)->assertValidPath($target->normalizedPath());
-        $targetUrl = 'https://'.$target->host.$targetPath;
+        $targetPath = $path !== null
+            ? (new TargetEntryPolicy)->assertValidPath(trim($path))
+            : $target->normalizedPath();
 
+        $registeredPaths = array_column($target->registeredPages(), 'path');
+        if (! in_array($targetPath, $registeredPaths, true)) {
+            throw new DomainException('Path yang diminta belum terdaftar pada target ini.');
+        }
+
+        return $this->dispatchValidatedPath($target, $actor, $trigger, $targetPath);
+    }
+
+    /**
+     * Queue one separate scan job per registered page on this target, skipping pages already active.
+     *
+     * @return array{queued: list<Scan>, skipped_paths: list<string>, total_pages: int}
+     */
+    public function dispatchAllRegisteredPages(Target $target, ?User $actor, string $trigger = 'manual'): array
+    {
+        $this->dataset->assertMode('public');
+
+        if ($trigger !== 'manual') {
+            throw new DomainException('Pemicu scan publik hanya mendukung pemicu manual.');
+        }
+
+        $pages = $target->registeredPages();
+        $queued = [];
+        $skippedPaths = [];
+
+        foreach ($pages as $page) {
+            $pagePath = $page['path'];
+            $this->gate->assertReady($target->host, $pagePath);
+
+            if (Scan::query()
+                ->where('target_id', $target->id)
+                ->where('target_path', $pagePath)
+                ->whereIn('status', ['queued', 'running'])
+                ->exists()) {
+                $skippedPaths[] = $pagePath;
+
+                continue;
+            }
+
+            try {
+                $queued[] = $this->dispatchValidatedPath($target, $actor, $trigger, $pagePath);
+            } catch (DomainException $exception) {
+                if ($exception->getMessage() === 'Halaman ini sudah memiliki scan yang sedang antre atau berjalan.') {
+                    $skippedPaths[] = $pagePath;
+
+                    continue;
+                }
+
+                throw $exception;
+            }
+        }
+
+        if ($queued === []) {
+            throw new DomainException('Semua halaman terdaftar pada target ini sedang antre atau berjalan.');
+        }
+
+        return [
+            'queued' => $queued,
+            'skipped_paths' => $skippedPaths,
+            'total_pages' => count($pages),
+        ];
+    }
+
+    private function dispatchValidatedPath(Target $target, ?User $actor, string $trigger, string $targetPath): Scan
+    {
+        $targetUrl = 'https://'.$target->host.$targetPath;
         $this->gate->assertReady($target->host, $targetPath);
 
         $activeSession = $this->gate->activeRiskAcceptedSession();
@@ -45,6 +112,7 @@ final class PublicScanDispatcher
 
                 $scan = Scan::query()->create([
                     'target_id' => $target->id,
+                    'target_path' => $targetPath,
                     'trigger' => $trigger,
                     'user_id' => $actor?->id,
                     'status' => 'queued',
@@ -79,8 +147,12 @@ final class PublicScanDispatcher
                 return $scan;
             });
         } catch (UniqueConstraintViolationException $exception) {
-            if (Scan::query()->where('target_id', $target->id)->whereIn('status', ['queued', 'running'])->exists()) {
-                throw new DomainException('Target sudah memiliki scan yang sedang antre atau berjalan.', previous: $exception);
+            if (Scan::query()
+                ->where('target_id', $target->id)
+                ->where('target_path', $targetPath)
+                ->whereIn('status', ['queued', 'running'])
+                ->exists()) {
+                throw new DomainException('Halaman ini sudah memiliki scan yang sedang antre atau berjalan.', previous: $exception);
             }
 
             throw $exception;

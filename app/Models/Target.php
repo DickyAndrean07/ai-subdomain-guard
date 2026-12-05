@@ -61,6 +61,59 @@ class Target extends Model
         return 'https://'.$this->host.$this->normalizedPath();
     }
 
+    public function displayName(): string
+    {
+        $label = trim((string) ($this->getAttribute('label') ?? ''));
+
+        return $label !== '' ? $label : $this->host;
+    }
+
+    /** @return HasMany<TargetPage, $this> */
+    public function pages(): HasMany
+    {
+        return $this->hasMany(TargetPage::class)->orderBy('id');
+    }
+
+    /**
+     * @return list<array{id: int|null, is_primary: bool, path: string, url: string, label: string|null}>
+     */
+    public function registeredPages(): array
+    {
+        $primaryPath = $this->normalizedPath();
+        $list = [
+            [
+                'id' => null,
+                'is_primary' => true,
+                'path' => $primaryPath,
+                'url' => 'https://'.$this->host.$primaryPath,
+                'label' => 'Halaman utama',
+            ],
+        ];
+
+        $seen = [$primaryPath => true];
+        $extraPages = $this->relationLoaded('pages') ? $this->pages : $this->pages()->get();
+        foreach ($extraPages as $page) {
+            if (isset($seen[$page->path])) {
+                continue;
+            }
+            $seen[$page->path] = true;
+            $list[] = [
+                'id' => $page->id,
+                'is_primary' => false,
+                'path' => $page->path,
+                'url' => 'https://'.$this->host.$page->path,
+                'label' => $page->label,
+            ];
+        }
+
+        return $list;
+    }
+
+    public function registeredPageCount(): int
+    {
+        return count($this->registeredPages());
+    }
+
     /** @return HasMany<Scan, $this> */
     public function scans(): HasMany
     {

@@ -39,7 +39,7 @@ final class PublicScanRunner
         $activeSession = $this->gate->activeRiskAcceptedSession();
         try {
             $scan = Scan::query()->create([
-                'target_id' => $target->id, 'user_id' => $actor?->id, 'trigger' => $trigger,
+                'target_id' => $target->id, 'target_path' => $targetPath, 'user_id' => $actor?->id, 'trigger' => $trigger,
                 'status' => 'running', 'started_at' => now()->utc(),
                 'checker_version' => 'public-transport-1.0.0',
                 'configuration' => [
@@ -119,6 +119,17 @@ final class PublicScanRunner
         }
 
         $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
+        $delaySeconds = is_array($approval) && is_int($approval['delay_seconds'] ?? null)
+            ? max(2, $approval['delay_seconds'])
+            : 2;
+
+        // Respect global/host cooldown when back-to-back queued page scans run sequentially.
+        if (Scan::query()
+            ->whereKeyNot($scan->id)
+            ->where('finished_at', '>=', now()->utc()->subSeconds($delaySeconds + 1))
+            ->exists()) {
+            Sleep::for($delaySeconds + 1)->seconds();
+        }
 
         return $this->executeScan($scan, $target, $targetPath, $approval);
     }

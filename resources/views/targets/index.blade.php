@@ -11,13 +11,23 @@
         @else
             <ul class="registry">
                 @foreach ($targets as $target)
-                    <li><a href="{{ route('targets.show', $target) }}">
-                        <x-target-state :active="$target->is_active" />
-                        <strong>{{ $target->host }}</strong>
-                        @if ($target->normalizedPath() !== '/')<code>{{ $target->normalizedPath() }}</code>@endif
-                        @if ($target->label)<span>{{ $target->label }}</span>@endif
-                        <span class="registry-link">Detail target →</span>
-                    </a></li>
+                    @php $pageCount = $target->registeredPageCount(); @endphp
+                    <li>
+                        <a class="registry-card" href="{{ route('targets.show', $target) }}">
+                            <div class="registry-main">
+                                <div class="registry-head">
+                                    <strong class="registry-title">{{ $target->displayName() }}</strong>
+                                    <x-target-state :active="$target->is_active" />
+                                </div>
+                                <div class="registry-meta">
+                                    <span class="registry-host">{{ $target->host }}</span>
+                                    <span>Halaman utama: <code>{{ $target->normalizedPath() }}</code></span>
+                                    <span>{{ $pageCount }} halaman terdaftar</span>
+                                </div>
+                            </div>
+                            <span class="registry-link">Detail target →</span>
+                        </a>
+                    </li>
                 @endforeach
             </ul>
         @endif

@@ -15,13 +15,37 @@ final class PublicScanController extends Controller
 {
     public function store(Request $request, Target $target, PublicScanDispatcher $dispatcher): RedirectResponse
     {
+        $rawPath = $request->input('path');
+        $path = is_string($rawPath) && trim($rawPath) !== '' ? trim($rawPath) : null;
+
         try {
-            $dispatcher->dispatch($target, $request->user(), 'manual');
+            $scan = $dispatcher->dispatch($target, $request->user(), 'manual', $path);
         } catch (DomainException $exception) {
             throw ValidationException::withMessages(['scan' => $exception->getMessage()]);
         }
 
+        $url = 'https://'.$target->host.($scan->configuration['target_path'] ?? $target->normalizedPath());
+
         return redirect()->route('targets.show', $target)
-            ->with('status', 'Scan publik masuk antrean. Jalankan worker queue untuk memprosesnya.');
+            ->with('status', 'Scan publik untuk '.$url.' masuk antrean. Worker queue akan memprosesnya.');
+    }
+
+    public function storeAll(Request $request, Target $target, PublicScanDispatcher $dispatcher): RedirectResponse
+    {
+        try {
+            $result = $dispatcher->dispatchAllRegisteredPages($target, $request->user(), 'manual');
+        } catch (DomainException $exception) {
+            throw ValidationException::withMessages(['scan' => $exception->getMessage()]);
+        }
+
+        $queuedCount = count($result['queued']);
+        $skippedCount = count($result['skipped_paths']);
+        $total = $result['total_pages'];
+
+        $message = $skippedCount > 0
+            ? "{$queuedCount} dari {$total} halaman terdaftar masuk antrean scan terpisah ({$skippedCount} halaman sudah antre/berjalan)."
+            : "{$queuedCount} halaman terdaftar masuk antrean sebagai scan terpisah. Worker queue akan memprosesnya satu per satu.";
+
+        return redirect()->route('targets.show', $target)->with('status', $message);
     }
 }
