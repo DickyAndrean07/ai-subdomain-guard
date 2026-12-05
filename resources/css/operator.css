@@ -52,12 +52,11 @@
 .target-total .big {font-size:clamp(3rem,4.6vw,5.4rem);line-height:.98}
 .target-total .sub {margin-top:4px;font-size:.82rem}
 .cat-legend {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-height:0}
-.cat-row {display:grid;grid-template-columns:10px minmax(0,1fr) auto 34px;align-items:center;gap:8px;font-size:.8rem;line-height:1.25;color:#eef1ea}
+.cat-row {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:.8rem;line-height:1.25;color:#eef1ea}
 .cat-row.is-zero {opacity:.42}
 .cat-swatch {width:9px;height:9px;border-radius:3px;display:inline-block}
 .cat-label {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cat-count {font-variant-numeric:tabular-nums;font-weight:600;color:#f6f7f1;text-align:right}
-.cat-pct {font-variant-numeric:tabular-nums;font-size:.75rem;color:#9ea69b;text-align:right}
 .target-showcase {display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px}
 .hosts {flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
 .hosts-bento {grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr));align-content:start}

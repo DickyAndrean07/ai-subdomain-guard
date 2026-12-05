@@ -86,8 +86,7 @@ test('dashboard Target terdaftar tile renders real category counts, percentages,
         ->toContain('Pajak dan Pendapatan Negara')
         ->toContain('Layanan Lainnya')
         ->toContain('Belum dikategorikan')
-        ->toContain('50%')
-        ->toContain('25%')
+        ->not->toContain('cat-pct')
         ->toContain('cat-bar')
         ->toContain('host-mini');
 });

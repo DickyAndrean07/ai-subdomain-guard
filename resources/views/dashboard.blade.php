@@ -54,7 +54,6 @@
                             <span class="cat-swatch" style="background: {{ $cat['color'] }}" aria-hidden="true"></span>
                             <span class="cat-label" title="{{ $cat['label'] }}">{{ $cat['label'] }}</span>
                             <span class="cat-count">{{ $cat['count'] }}</span>
-                            <span class="cat-pct">{{ $cat['percent'] }}%</span>
                         </li>
                     @endforeach
                 </ul>
