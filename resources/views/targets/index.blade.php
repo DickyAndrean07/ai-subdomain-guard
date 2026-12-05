@@ -11,21 +11,31 @@
         @else
             <ul class="registry">
                 @foreach ($targets as $target)
-                    @php $pageCount = $target->registeredPageCount(); @endphp
+                    @php
+                        $pages = $target->registeredPages();
+                        $pageCount = count($pages);
+                        $visiblePages = array_slice($pages, 0, 4);
+                        $hiddenCount = $pageCount - count($visiblePages);
+                    @endphp
                     <li>
                         <a class="registry-card" href="{{ route('targets.show', $target) }}">
-                            <div class="registry-main">
-                                <div class="registry-head">
-                                    <strong class="registry-title">{{ $target->displayName() }}</strong>
-                                    <x-target-state :active="$target->is_active" />
-                                </div>
-                                <div class="registry-meta">
-                                    <span class="registry-host">{{ $target->host }}</span>
-                                    <span>Halaman utama: <code>{{ $target->normalizedPath() }}</code></span>
-                                    <span>{{ $pageCount }} halaman terdaftar</span>
-                                </div>
+                            <div class="registry-head">
+                                <strong class="registry-title">{{ $target->displayName() }}</strong>
+                                <x-target-state :active="$target->is_active" />
                             </div>
-                            <span class="registry-link">Detail target →</span>
+                            <span class="registry-host">{{ $target->host }}</span>
+                            <div class="registry-pages" aria-label="Daftar halaman terdaftar">
+                                @foreach ($visiblePages as $page)
+                                    <code>{{ $page['path'] }}</code>
+                                @endforeach
+                                @if ($hiddenCount > 0)
+                                    <span class="registry-more">+{{ $hiddenCount }} lainnya</span>
+                                @endif
+                            </div>
+                            <div class="registry-foot">
+                                <span class="registry-count">{{ $pageCount }} halaman terdaftar</span>
+                                <span class="registry-link">Detail target →</span>
+                            </div>
                         </a>
                     </li>
                 @endforeach
