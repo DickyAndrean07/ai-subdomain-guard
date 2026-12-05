@@ -21,7 +21,8 @@ it('offers the first target from the empty workspace', function () {
     $this->actingAs(User::factory()->create())->get(route('dashboard'))
         ->assertOk()
         ->assertSee('guard-shell-home', false)
-        ->assertSee('Daftar aktivitas terbaru')
+        ->assertSee('Daftar target terdaftar')
+        ->assertDontSee('Aktivitas terbaru')
         ->assertSee('Belum ada target')
         ->assertSee(route('targets.create'))
         ->assertDontSee('injeksi sering berada di path dalam');

@@ -1,7 +1,6 @@
 <x-layouts::app title="Ringkasan">
 @php
     $statuses = ['completed'=>'Selesai', 'partial'=>'Parsial', 'failed'=>'Gagal', 'running'=>'Berjalan', 'queued'=>'Dalam antrean', 'cancelled'=>'Dibatalkan'];
-    $reviews = ['needs_review'=>'Perlu ditinjau', 'confirmed'=>'Dikonfirmasi', 'dismissed'=>'Ditolak', 'resolved'=>'Diselesaikan'];
     $total = $todayCounts->sum();
     $offset = 0;
 @endphp
@@ -89,21 +88,6 @@
                     @endforelse
                 </div>
             </div>
-        </div>
-    </section>
-    <section class="tile stream"><div class="tile-head"><h2>Aktivitas terbaru</h2><flux:icon.clock aria-hidden="true" /></div>
-        <div class="tile-scroll" tabindex="0" aria-label="Daftar aktivitas terbaru">
-        @forelse ($activity as $event)
-            <div class="entry"><div><small>{{ $event->created_at?->timezone('Asia/Jakarta')->format('d/m H.i') }} WIB</small>
-                @if ($event instanceof \App\Models\Scan)
-                    <strong><a href="{{ route('scans.show', $event) }}">{{ $event->target->host }} →</a></strong>
-                    <p>Scan {{ $event->trigger === 'scheduled' ? 'terjadwal' : 'manual' }} · {{ $statuses[$event->status] ?? $event->status }}</p>
-                @else
-                    <strong><a href="{{ route('targets.show', $event->finding->target) }}">{{ $event->finding->target->host }} →</a></strong>
-                    <p>Tinjauan · {{ $reviews[$event->to_status] ?? $event->to_status }}</p>
-                @endif
-            </div></div>
-        @empty<div class="empty"><p>Riwayat akan muncul setelah pemeriksaan atau tinjauan pertama.</p></div>@endforelse
         </div>
     </section>
 </div>

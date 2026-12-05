@@ -36,7 +36,7 @@
 .arc path:not(.track){stroke:var(--swatch,#ccc)}
 .legend {display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.77rem;color:#c7cec3}
 .legend i {display:inline-block;background:var(--swatch,#ccc);width:8px;height:8px;border-radius:3px;margin-right:5px}
-.queue {grid-column:span 6}.target-map {grid-column:span 8}.stream {grid-column:span 4}
+.queue {grid-column:span 6}.target-map {grid-column:span 12}
 .tile-head,.entry,.target-body {display:flex;justify-content:space-between;align-items:center;gap:16px}
 .tile-head {margin-bottom:20px}
 .number {border-radius:30px;padding:8px 14px;background:#303630;color:#dce2da;font-size:1.4rem}
