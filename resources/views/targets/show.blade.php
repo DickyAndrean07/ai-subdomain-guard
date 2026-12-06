@@ -69,9 +69,11 @@
             @if ($isPublicDataset)
                 <div class="space-y-2 rounded border border-zinc-300/80 p-3 dark:border-zinc-700">
                     <p class="text-sm">
-                        <strong>Scan Publik</strong> — {{ count($registeredPages) }} halaman terdaftar
+                        <strong>Scan Publik Terpadu</strong> — {{ count($registeredPages) }} halaman terdaftar
                         ({{ $idlePageCount }} siap diantrekan, {{ $activePageCount }} sedang berjalan/antre).
-                        Setiap halaman diantrekan sebagai scan terpisah (maks 2 identitas per halaman, jeda antar request, DNS/IP/TLS divalidasi sebelum setiap request).
+                    </p>
+                    <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                        Cakupan request sebelum klik: setiap halaman memakai <strong>maks 2 GET</strong> HTTPS (indikasi judol/SEO spam + pemakaian ulang bukti HTTP scan untuk B03; konfirmasi B03 ke-2 hanya bila percobaan #1 gagal koneksi/DNS/timeout) ditambah <strong>1 koneksi TLS port 443</strong> sekali per hostname <code>{{ $target->host }}</code> untuk B04 (tanpa redirect, jeda &ge; 2 detik, validasi DNS/IP/TLS sebelum setiap koneksi).
                     </p>
                     @if (! $target->is_active)
                         <p class="text-sm">Aktifkan target terlebih dahulu sebelum menjalankan scan publik.</p>
@@ -85,7 +87,7 @@
                         <p class="text-sm">Semua {{ count($registeredPages) }} halaman terdaftar sedang antre atau berjalan. Muat ulang halaman untuk memantau progres.</p>
                     @else
                         <form method="POST" action="{{ route('targets.scans.public-all', $target) }}"
-                              onsubmit="if(!confirm('Antrekan {{ $idlePageCount }} scan publik terpisah untuk {{ $idlePageCount }} halaman terdaftar pada {{ $target->host }}?')){return false;} const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan semua halaman...';}">
+                              onsubmit="if(!confirm('Antrekan scan terpadu untuk {{ $idlePageCount }} halaman terdaftar pada {{ $target->host }}? (Maks 2 GET per halaman untuk judol+B03 dan 1 koneksi TLS B04 sekali untuk host {{ $target->host }})')){return false;} const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan semua halaman...';}">
                             @csrf
                             <button type="submit" class="rounded border border-zinc-400 px-4 py-2 text-sm font-medium">
                                 Scan semua halaman terdaftar ({{ $idlePageCount }} halaman)
@@ -112,6 +114,9 @@
                                 <p class="break-all text-sm">
                                     @if ($isPublicDataset)
                                         Akan diperiksa: <strong><code>{{ $page['url'] }}</code></strong>
+                                        <span class="block text-xs text-zinc-600 dark:text-zinc-400">
+                                            Cakupan klik &ldquo;Scan halaman ini&rdquo;: judol/SEO spam + B03 URL ini (maks 2 GET, reuse bukti HTTP) + 1 TLS B04 host <code>{{ $target->host }}</code>.
+                                        </span>
                                     @else
                                         URL terdaftar: <strong><code>{{ $page['url'] }}</code></strong>
                                     @endif

@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $target_id
+ * @property int|null $scan_id
+ * @property string|null $unified_run_id
  * @property string $target_path
  * @property string $target_url
  * @property int|null $user_id
@@ -24,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $attempt_count
  * @property int $max_attempts
  * @property bool $recheck_performed
+ * @property bool $reused_from_scan
  * @property bool $threshold_reached
  * @property string|null $in_app_notice
  * @property string|null $reason
@@ -38,6 +41,8 @@ class AvailabilityCheck extends Model
 
     protected $fillable = [
         'target_id',
+        'scan_id',
+        'unified_run_id',
         'target_path',
         'target_url',
         'user_id',
@@ -51,6 +56,7 @@ class AvailabilityCheck extends Model
         'attempt_count',
         'max_attempts',
         'recheck_performed',
+        'reused_from_scan',
         'threshold_reached',
         'in_app_notice',
         'reason',
@@ -65,6 +71,7 @@ class AvailabilityCheck extends Model
     {
         return [
             'recheck_performed' => 'boolean',
+            'reused_from_scan' => 'boolean',
             'threshold_reached' => 'boolean',
             'attempts_log' => 'array',
             'started_at' => 'immutable_datetime',
@@ -76,6 +83,12 @@ class AvailabilityCheck extends Model
     public function target(): BelongsTo
     {
         return $this->belongsTo(Target::class);
+    }
+
+    /** @return BelongsTo<Scan, $this> */
+    public function scan(): BelongsTo
+    {
+        return $this->belongsTo(Scan::class);
     }
 
     /** @return BelongsTo<User, $this> */

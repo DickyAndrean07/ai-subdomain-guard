@@ -27,7 +27,7 @@ final class PublicScanController extends Controller
         $url = 'https://'.$target->host.($scan->configuration['target_path'] ?? $target->normalizedPath());
 
         return redirect()->route('targets.show', $target)
-            ->with('status', 'Scan publik untuk '.$url.' masuk antrean. Worker queue akan memprosesnya.');
+            ->with('status', 'Scan terpadu (judol/SEO spam + B03 untuk '.$url.' serta B04 sekali untuk host '.$target->host.') masuk antrean. Worker queue akan memprosesnya.');
     }
 
     public function storeAll(Request $request, Target $target, PublicScanDispatcher $dispatcher): RedirectResponse
@@ -43,8 +43,8 @@ final class PublicScanController extends Controller
         $total = $result['total_pages'];
 
         $message = $skippedCount > 0
-            ? "{$queuedCount} dari {$total} halaman terdaftar masuk antrean scan terpisah ({$skippedCount} halaman sudah antre/berjalan)."
-            : "{$queuedCount} halaman terdaftar masuk antrean sebagai scan terpisah. Worker queue akan memprosesnya satu per satu.";
+            ? "{$queuedCount} dari {$total} halaman terdaftar masuk antrean scan terpadu (judol + B03 per halaman, B04 sekali untuk host {$target->host}; {$skippedCount} halaman sudah antre/berjalan)."
+            : "{$queuedCount} halaman terdaftar masuk antrean scan terpadu (judol + B03 per halaman, B04 sekali untuk host {$target->host}). Worker queue akan memprosesnya satu per satu.";
 
         return redirect()->route('targets.show', $target)->with('status', $message);
     }

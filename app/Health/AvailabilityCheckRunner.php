@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Health;
 
 use App\Models\AvailabilityCheck;
+use App\Models\CertificateCheck;
+use App\Models\Scan;
 use App\Models\Target;
 use App\Network\DnsResolver;
 use App\Network\HttpsEndpoint;
@@ -16,6 +18,7 @@ use App\Scanning\PublicPilotGate;
 use App\Scanning\Reservation\RequestMutex;
 use App\Scanning\Reservation\ReservationGate;
 use DomainException;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
 use Throwable;
 
@@ -87,6 +90,34 @@ final class AvailabilityCheckRunner
             ? max(2, $approval['delay_seconds'])
             : 2;
 
+        if ($this->hasRecentNetworkActivity($delaySeconds + 1, $check->id)) {
+            Sleep::for($delaySeconds + 1)->seconds();
+
+            if (! Target::query()->whereKey($target->id)->where('is_active', true)->exists()) {
+                $check->update([
+                    'status' => 'cancelled',
+                    'classification' => 'inconclusive',
+                    'finished_at' => now()->utc(),
+                    'reason' => 'Target dinonaktifkan sebelum pemeriksaan ketersediaan dijalankan.',
+                ]);
+
+                return $check;
+            }
+
+            try {
+                $this->gate->assertReady($target->host, $targetPath);
+            } catch (DomainException) {
+                $check->update([
+                    'status' => 'cancelled',
+                    'classification' => 'inconclusive',
+                    'finished_at' => now()->utc(),
+                    'reason' => 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown.',
+                ]);
+
+                return $check;
+            }
+        }
+
         $attempts = [];
         $attemptsLog = [];
         $maxAttempts = max(1, min(AvailabilityCheck::MAX_ATTEMPTS, $check->max_attempts));
@@ -139,6 +170,125 @@ final class AvailabilityCheckRunner
         ]);
 
         return $check;
+    }
+
+    /**
+     * Complete a unified-scan AvailabilityCheck by reusing attempt #1 from the HTTP scan.
+     *
+     * Performs 0 extra HTTP requests when attempt #1 received ANY HTTP status (200..599).
+     * Performs at most 1 bounded confirmation GET (attempt #2, staying within max_requests=2)
+     * ONLY when attempt #1 failed with a DNS/connection/timeout error.
+     *
+     * @param  array{
+     *     observed_at: string,
+     *     duration_ms: int,
+     *     pinned_ip: string|null,
+     *     http_status: int|null,
+     *     redirect_location: string|null,
+     *     error_type: string|null
+     * }  $firstAttempt
+     */
+    public function completeFromScan(AvailabilityCheck $check, Target $target, string $targetPath, array $firstAttempt): AvailabilityCheck
+    {
+        $claimed = AvailabilityCheck::query()
+            ->whereKey($check->id)
+            ->where('status', 'queued')
+            ->update([
+                'status' => 'running',
+                'started_at' => now()->utc(),
+            ]);
+
+        if ($claimed !== 1) {
+            return $check->fresh() ?? $check;
+        }
+
+        $recordedFirst = [
+            'attempt' => 1,
+            'source' => 'scan_http_reuse',
+            'observed_at' => $firstAttempt['observed_at'],
+            'duration_ms' => $firstAttempt['duration_ms'],
+            'pinned_ip' => $firstAttempt['pinned_ip'],
+            'http_status' => $firstAttempt['http_status'],
+            'redirect_location' => $firstAttempt['redirect_location'],
+            'error_type' => $firstAttempt['error_type'],
+        ];
+
+        $attempts = [[
+            'http_status' => $firstAttempt['http_status'],
+            'error_type' => $firstAttempt['error_type'],
+            'redirect_location' => $firstAttempt['redirect_location'],
+        ]];
+        $attemptsLog = [$recordedFirst];
+
+        $maxAttempts = max(1, min(AvailabilityCheck::MAX_ATTEMPTS, $check->max_attempts));
+
+        // Only perform bounded confirmation #2 if attempt #1 had NO HTTP response due to a transport/network
+        // error (never retry policy/SSRF/reservation denials recorded as request_denied_or_failed).
+        if ($firstAttempt['http_status'] === null
+            && $firstAttempt['error_type'] !== 'request_denied_or_failed'
+            && $maxAttempts >= 2) {
+            $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
+            $delaySeconds = is_array($approval) && is_int($approval['delay_seconds'] ?? null)
+                ? max(2, $approval['delay_seconds'])
+                : 2;
+
+            Sleep::for($delaySeconds)->seconds();
+
+            $canRecheck = Target::query()->whereKey($target->id)->where('is_active', true)->exists();
+            if ($canRecheck) {
+                try {
+                    $this->gate->assertReady($target->host, $targetPath);
+                } catch (DomainException) {
+                    $canRecheck = false;
+                }
+            }
+
+            if ($canRecheck) {
+                $second = $this->probeOnce($check, $target, $targetPath, 2);
+                $attempts[] = [
+                    'http_status' => $second['http_status'],
+                    'error_type' => $second['error_type'],
+                    'redirect_location' => $second['redirect_location'],
+                ];
+                $attemptsLog[] = $second;
+            }
+        }
+
+        $classified = $this->classifier->classify($attempts, $maxAttempts);
+
+        $check->update([
+            'status' => 'completed',
+            'classification' => $classified['classification'],
+            'http_status' => $classified['http_status'],
+            'redirect_location' => $classified['redirect_location'],
+            'error_type' => $classified['error_type'],
+            'attempt_count' => count($attempts),
+            'recheck_performed' => $classified['recheck_performed'],
+            'reused_from_scan' => true,
+            'threshold_reached' => $classified['threshold_reached'],
+            'in_app_notice' => $classified['in_app_notice'],
+            'reason' => $classified['reason'],
+            'attempts_log' => $attemptsLog,
+            'finished_at' => now()->utc(),
+        ]);
+
+        return $check->fresh() ?? $check;
+    }
+
+    private function hasRecentNetworkActivity(int $windowSeconds, int $excludeAvailabilityId): bool
+    {
+        $cutoff = now()->utc()->subSeconds($windowSeconds);
+
+        if (Scan::query()->where('finished_at', '>=', $cutoff)->exists()) {
+            return true;
+        }
+
+        if (AvailabilityCheck::query()->whereKeyNot($excludeAvailabilityId)->where('finished_at', '>=', $cutoff)->exists()) {
+            return true;
+        }
+
+        return Schema::hasTable('certificate_checks')
+            && CertificateCheck::query()->where('finished_at', '>=', $cutoff)->exists();
     }
 
     /**

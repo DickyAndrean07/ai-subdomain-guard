@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Scanning;
 
+use App\Health\AvailabilityCheckRunner;
+use App\Models\AvailabilityCheck;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Models\User;
@@ -12,6 +14,8 @@ use App\Network\PublicTransport;
 use App\Network\TargetEntryPolicy;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
 use Throwable;
 
@@ -87,6 +91,7 @@ final class PublicScanRunner
                 'finished_at' => now()->utc(),
                 'failure_reason' => 'Konteks scan publik tidak valid.',
             ]);
+            $this->cancelLinkedAvailability($scan->id, 'Konteks scan publik tidak valid.');
 
             return $scan;
         }
@@ -97,6 +102,7 @@ final class PublicScanRunner
                 'finished_at' => now()->utc(),
                 'failure_reason' => 'Target dinonaktifkan sebelum pemeriksaan publik dijalankan.',
             ]);
+            $this->cancelLinkedAvailability($scan->id, 'Target dinonaktifkan sebelum pemeriksaan publik dijalankan.');
 
             return $scan;
         }
@@ -114,6 +120,7 @@ final class PublicScanRunner
                 'finished_at' => now()->utc(),
                 'failure_reason' => 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum request.',
             ]);
+            $this->cancelLinkedAvailability($scan->id, 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum request.');
 
             return $scan;
         }
@@ -129,6 +136,30 @@ final class PublicScanRunner
             ->where('finished_at', '>=', now()->utc()->subSeconds($delaySeconds + 1))
             ->exists()) {
             Sleep::for($delaySeconds + 1)->seconds();
+
+            if (! Target::query()->whereKey($target->id)->where('is_active', true)->exists()) {
+                $scan->update([
+                    'status' => 'cancelled',
+                    'finished_at' => now()->utc(),
+                    'failure_reason' => 'Target dinonaktifkan saat menunggu cooldown.',
+                ]);
+                $this->cancelLinkedAvailability($scan->id, 'Target dinonaktifkan saat menunggu cooldown.');
+
+                return $scan;
+            }
+
+            try {
+                $this->gate->assertReady($target->host, $targetPath);
+            } catch (DomainException) {
+                $scan->update([
+                    'status' => 'cancelled',
+                    'finished_at' => now()->utc(),
+                    'failure_reason' => 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown.',
+                ]);
+                $this->cancelLinkedAvailability($scan->id, 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown.');
+
+                return $scan;
+            }
         }
 
         return $this->executeScan($scan, $target, $targetPath, $approval);
@@ -141,6 +172,7 @@ final class PublicScanRunner
     {
         $failure = null;
         $targetUrl = 'https://'.$target->host.$targetPath;
+        $firstAttempt = null;
         try {
             foreach (['regular_user', 'bot_simulated'] as $index => $identity) {
                 $time = now()->utc();
@@ -151,6 +183,21 @@ final class PublicScanRunner
                     $response = ['status' => null, 'body' => '', 'truncated' => false,
                         'error' => 'request_denied_or_failed', 'user_agent' => null,
                         'location' => null, 'content_type' => null];
+                }
+                $durationMs = (int) round((hrtime(true) - $start) / 1_000_000);
+                if ($index === 0) {
+                    $pinnedIp = DB::table('public_request_attempts')
+                        ->where('scan_id', $scan->id)
+                        ->where('identity', 'regular_user')
+                        ->value('pinned_ip');
+                    $firstAttempt = [
+                        'observed_at' => $time->toIso8601String(),
+                        'duration_ms' => $durationMs,
+                        'pinned_ip' => is_string($pinnedIp) ? $pinnedIp : null,
+                        'http_status' => $response['status'],
+                        'redirect_location' => $response['location'],
+                        'error_type' => $response['error'],
+                    ];
                 }
                 $this->writer->write($scan, $identity, $targetUrl, $response, $time, $start);
                 if ($response['error'] !== null || $response['truncated'] || $response['location'] !== null || $response['status'] !== 200) {
@@ -175,6 +222,35 @@ final class PublicScanRunner
             'failure_reason' => $failure ?? ($total < 2 ? 'Stop policy menghentikan sisa request.' : null),
         ]);
 
+        if ($firstAttempt !== null && Schema::hasTable('availability_checks') && Schema::hasColumn('availability_checks', 'scan_id')) {
+            $linkedAvailability = AvailabilityCheck::query()
+                ->where('scan_id', $scan->id)
+                ->where('status', 'queued')
+                ->latest('id')
+                ->first();
+
+            if ($linkedAvailability instanceof AvailabilityCheck) {
+                app(AvailabilityCheckRunner::class)->completeFromScan($linkedAvailability, $target, $targetPath, $firstAttempt);
+            }
+        }
+
         return $scan;
+    }
+
+    private function cancelLinkedAvailability(int $scanId, string $reason): void
+    {
+        if (! Schema::hasTable('availability_checks') || ! Schema::hasColumn('availability_checks', 'scan_id')) {
+            return;
+        }
+
+        AvailabilityCheck::query()
+            ->where('scan_id', $scanId)
+            ->whereIn('status', ['queued', 'running'])
+            ->update([
+                'status' => 'cancelled',
+                'classification' => 'inconclusive',
+                'finished_at' => now()->utc(),
+                'reason' => $reason,
+            ]);
     }
 }

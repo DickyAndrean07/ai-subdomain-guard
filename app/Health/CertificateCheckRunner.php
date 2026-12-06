@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Health;
 
+use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
+use App\Models\Scan;
 use App\Models\Target;
 use App\Network\DnsResolver;
 use App\Network\HttpsEndpoint;
 use App\Network\PublicIpPolicy;
 use App\Network\TlsCertificateInspector;
+use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\Reservation\RequestMutex;
 use App\Scanning\Reservation\ReservationGate;
 use Carbon\CarbonImmutable;
 use DomainException;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 /**
@@ -78,6 +83,39 @@ final class CertificateCheckRunner
             return $check;
         }
 
+        $approval = app(PublicNetworkConfigLoader::class)->resolve()['approval'];
+        $delaySeconds = is_array($approval) && is_int($approval['delay_seconds'] ?? null)
+            ? max(2, $approval['delay_seconds'])
+            : 2;
+
+        if ($this->hasRecentNetworkActivity($delaySeconds + 1, $check->id)) {
+            Sleep::for($delaySeconds + 1)->seconds();
+
+            if (! Target::query()->whereKey($target->id)->where('is_active', true)->exists()) {
+                $check->update([
+                    'status' => 'cancelled',
+                    'classification' => 'inconclusive',
+                    'finished_at' => now()->utc(),
+                    'reason' => 'Target dinonaktifkan saat menunggu cooldown pemeriksaan TLS.',
+                ]);
+
+                return $check;
+            }
+
+            try {
+                $this->gate->assertReady($host, '/');
+            } catch (DomainException) {
+                $check->update([
+                    'status' => 'cancelled',
+                    'classification' => 'inconclusive',
+                    'finished_at' => now()->utc(),
+                    'reason' => 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown TLS.',
+                ]);
+
+                return $check;
+            }
+        }
+
         $pinnedIp = null;
         $resolvedAddresses = [];
         $checkedAt = now()->utc();
@@ -138,6 +176,22 @@ final class CertificateCheckRunner
         ]);
 
         return $check;
+    }
+
+    private function hasRecentNetworkActivity(int $windowSeconds, int $excludeCertificateId): bool
+    {
+        $cutoff = now()->utc()->subSeconds($windowSeconds);
+
+        if (Scan::query()->where('finished_at', '>=', $cutoff)->exists()) {
+            return true;
+        }
+
+        if (Schema::hasTable('availability_checks')
+            && AvailabilityCheck::query()->where('finished_at', '>=', $cutoff)->exists()) {
+            return true;
+        }
+
+        return CertificateCheck::query()->whereKeyNot($excludeCertificateId)->where('finished_at', '>=', $cutoff)->exists();
     }
 
     /**

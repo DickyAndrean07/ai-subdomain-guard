@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property int $id
  * @property int $target_id
+ * @property int|null $scan_id
+ * @property string|null $unified_run_id
  * @property string $host_snapshot
  * @property int|null $user_id
  * @property int|null $public_session_id
@@ -41,6 +43,8 @@ class CertificateCheck extends Model
 
     protected $fillable = [
         'target_id',
+        'scan_id',
+        'unified_run_id',
         'host_snapshot',
         'user_id',
         'public_session_id',
@@ -86,6 +90,12 @@ class CertificateCheck extends Model
     public function target(): BelongsTo
     {
         return $this->belongsTo(Target::class);
+    }
+
+    /** @return BelongsTo<Scan, $this> */
+    public function scan(): BelongsTo
+    {
+        return $this->belongsTo(Scan::class);
     }
 
     /** @return BelongsTo<User, $this> */

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AvailabilityCheck;
+use App\Models\CertificateCheck;
 use App\Models\Finding;
 use App\Models\FindingOccurrence;
 use App\Models\Observation;
@@ -17,6 +19,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 final class ScanEvidenceController extends Controller
 {
@@ -208,6 +211,28 @@ final class ScanEvidenceController extends Controller
             ? (new SameHostRedirectSuggestion)->suggest($target, $scan)
             : null;
 
+        $linkedAvailability = $this->resolveLinkedAvailability($scan);
+        $linkedCertificate = $this->resolveLinkedCertificate($scan);
+        $config = is_array($scan->configuration) ? $scan->configuration : [];
+        $isUnifiedScan = ($config['unified_mode'] ?? false) === true
+            || is_string($config['unified_run_id'] ?? null)
+            || $linkedAvailability !== null
+            || $linkedCertificate !== null;
+
+        $analysisStatuses = $rawObservations
+            ->pluck('analysis_status')
+            ->filter(static fn (mixed $v): bool => is_string($v) && $v !== '')
+            ->values()
+            ->all();
+
+        $judolSummaryLabel = match (true) {
+            in_array((string) $scan->getAttribute('status'), ['queued', 'running'], true) => 'Menunggu hasil analisis',
+            in_array('suspicious_content', $analysisStatuses, true) || $occurrences->isNotEmpty() => 'Terdapat indikasi mencurigakan (perlu tinjauan)',
+            in_array('no_signal', $analysisStatuses, true) && ! in_array('inconclusive', $analysisStatuses, true) => 'Tidak ada sinyal pada halaman yang diperiksa (no_signal — bukan jaminan situs aman)',
+            in_array('inconclusive', $analysisStatuses, true) => 'Belum pasti (inconclusive)',
+            default => 'Tidak ada hasil analisis konten',
+        };
+
         return view('scans.show', [
             'scan' => [
                 'id' => $scan->getKey(),
@@ -223,12 +248,93 @@ final class ScanEvidenceController extends Controller
                 'checker_version' => $scan->getAttribute('checker_version'),
                 'failure_reason' => $scan->getAttribute('failure_reason'),
             ],
+            'isUnifiedScan' => $isUnifiedScan,
+            'judolSummaryLabel' => $judolSummaryLabel,
+            'linkedAvailability' => $linkedAvailability,
+            'linkedCertificate' => $linkedCertificate,
             'redirectSuggestion' => $redirectSuggestion,
             'comparison' => $comparison,
             'observations' => $observations,
             'occurrences' => $occurrences,
             'errorMessage' => null,
         ]);
+    }
+
+    /**
+     * Resolve linked B03 availability check strictly by saved scan_id or availability_check_id (never by timestamp).
+     */
+    private function resolveLinkedAvailability(Scan $scan): ?AvailabilityCheck
+    {
+        if (! Schema::hasTable('availability_checks') || ! Schema::hasColumn('availability_checks', 'scan_id')) {
+            return null;
+        }
+
+        $byScan = AvailabilityCheck::query()
+            ->where('scan_id', $scan->getKey())
+            ->where('target_id', $scan->target_id)
+            ->latest('id')
+            ->first();
+
+        if ($byScan instanceof AvailabilityCheck) {
+            return $byScan;
+        }
+
+        $config = $scan->configuration;
+        $availId = is_array($config) && is_int($config['availability_check_id'] ?? null)
+            ? $config['availability_check_id']
+            : null;
+
+        if ($availId === null) {
+            return null;
+        }
+
+        return AvailabilityCheck::query()
+            ->whereKey($availId)
+            ->where('target_id', $scan->target_id)
+            ->first();
+    }
+
+    /**
+     * Resolve linked B04 certificate check strictly by saved certificate_check_id, unified_run_id, or scan_id (never by timestamp).
+     */
+    private function resolveLinkedCertificate(Scan $scan): ?CertificateCheck
+    {
+        if (! Schema::hasTable('certificate_checks') || ! Schema::hasColumn('certificate_checks', 'unified_run_id')) {
+            return null;
+        }
+
+        $config = is_array($scan->configuration) ? $scan->configuration : [];
+
+        $certId = is_int($config['certificate_check_id'] ?? null) ? $config['certificate_check_id'] : null;
+        if ($certId !== null) {
+            $byId = CertificateCheck::query()
+                ->whereKey($certId)
+                ->where('target_id', $scan->target_id)
+                ->first();
+            if ($byId instanceof CertificateCheck) {
+                return $byId;
+            }
+        }
+
+        $unifiedRunId = is_string($config['unified_run_id'] ?? null) && $config['unified_run_id'] !== ''
+            ? $config['unified_run_id']
+            : null;
+        if ($unifiedRunId !== null) {
+            $byRun = CertificateCheck::query()
+                ->where('unified_run_id', $unifiedRunId)
+                ->where('target_id', $scan->target_id)
+                ->latest('id')
+                ->first();
+            if ($byRun instanceof CertificateCheck) {
+                return $byRun;
+            }
+        }
+
+        return CertificateCheck::query()
+            ->where('scan_id', $scan->getKey())
+            ->where('target_id', $scan->target_id)
+            ->latest('id')
+            ->first();
     }
 
     private function resolveSnapshotPath(Scan $scan, ?string $firstObservationUrl): string

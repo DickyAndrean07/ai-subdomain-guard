@@ -23,6 +23,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
 
 afterEach(function (): void {
@@ -74,7 +75,7 @@ function bootIsolatedHealthPublicDb(): User
     app()->instance(ReservationGate::class, new ReservationGate(1, 1, 0));
     app()->instance(RequestMutex::class, new class(sys_get_temp_dir().'/b03_b04_test_mutex', 2) extends RequestMutex
     {
-        public function run(\Closure $request): mixed
+        public function run(Closure $request): mixed
         {
             return $request();
         }
@@ -502,8 +503,8 @@ test('B03 and B04 handle HTTP 403, DNS failure, expired session between attempts
         ->and($http->calls)->toBe(1);
 
     // 4. Target detail stays safe (HTTP 200) if B03/B04 tables are not migrated yet on an active DB
-    Illuminate\Support\Facades\Schema::drop('availability_checks');
-    Illuminate\Support\Facades\Schema::drop('certificate_checks');
+    Schema::drop('availability_checks');
+    Schema::drop('certificate_checks');
 
     $this->actingAs($user)
         ->get(route('targets.show', $target))

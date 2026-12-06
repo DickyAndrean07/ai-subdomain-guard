@@ -20,6 +20,105 @@
             Batas pemeriksaan: pemeriksaan hanya melihat beranda saat diperiksa; status <code>no_signal</code> tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.
         </p>
 
+        @php
+            $procStatusLabel = static fn (string $st): string => match ($st) {
+                'queued' => 'Dalam antrean',
+                'running' => 'Sedang berjalan',
+                'completed' => 'Selesai',
+                'partial' => 'Parsial',
+                'failed' => 'Gagal',
+                'cancelled' => 'Dibatalkan',
+                default => $st,
+            };
+        @endphp
+
+        <section class="space-y-3 rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="unified-summary-heading">
+            <div>
+                <h2 id="unified-summary-heading" class="text-lg font-semibold">Ringkasan Hasil Pemeriksaan Terpisah</h2>
+                <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                    Setiap hasil ditampilkan secara mandiri dan tidak digabung menjadi satu vonis tunggal &ldquo;situs aman&rdquo;.
+                </p>
+            </div>
+
+            @if ($isUnifiedScan)
+                <div class="grid gap-3 md:grid-cols-3">
+                    {{-- 1. Indikasi judol/SEO spam --}}
+                    <article class="space-y-2 rounded border border-zinc-300/80 p-3 dark:border-zinc-700">
+                        <h3 class="text-sm font-semibold">Indikasi judol/SEO spam</h3>
+                        <p class="text-xs">Status proses: <strong>{{ $procStatusLabel((string) $scan['status']) }}</strong></p>
+                        <p class="text-xs text-zinc-700 dark:text-zinc-300">{{ $judolSummaryLabel }}</p>
+                        <p class="text-xs text-zinc-600 dark:text-zinc-400">
+                            Temuan terhubung: {{ count($occurrences) }} · Observasi: {{ count($observations) }}
+                        </p>
+                    </article>
+
+                    {{-- 2. Ketersediaan akses (B03) --}}
+                    <article class="space-y-2 rounded border border-zinc-300/80 p-3 dark:border-zinc-700">
+                        <h3 class="text-sm font-semibold">Ketersediaan akses</h3>
+                        @if ($linkedAvailability)
+                            <p class="text-xs">Status proses: <strong>{{ $procStatusLabel($linkedAvailability->status) }}</strong></p>
+                            <p class="text-sm font-semibold">
+                                {{ in_array($linkedAvailability->status, ['queued', 'running'], true) ? $procStatusLabel($linkedAvailability->status) : $linkedAvailability->classificationLabel() }}
+                            </p>
+                            <p class="break-all font-mono text-xs text-zinc-600 dark:text-zinc-300">{{ $linkedAvailability->target_url }}</p>
+                            <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                                @if ($linkedAvailability->http_status !== null)
+                                    HTTP {{ $linkedAvailability->http_status }} ·
+                                @endif
+                                {{ $linkedAvailability->attempt_count }}/{{ $linkedAvailability->max_attempts }} percobaan
+                                @if ($linkedAvailability->reused_from_scan)
+                                    · Bukti HTTP scan dipakai ulang
+                                @endif
+                            </p>
+                            @if ($linkedAvailability->reason)
+                                <p class="text-xs text-zinc-600 dark:text-zinc-300">{{ $linkedAvailability->reason }}</p>
+                            @endif
+                            @if ($linkedAvailability->threshold_reached && $linkedAvailability->in_app_notice)
+                                <p role="alert" class="rounded border border-red-500/60 bg-red-500/10 p-2 text-xs text-red-800 dark:text-red-200">
+                                    {{ $linkedAvailability->in_app_notice }}
+                                </p>
+                            @endif
+                        @else
+                            <p class="text-xs text-zinc-600 dark:text-zinc-300">Tidak ada catatan pemeriksaan ketersediaan yang terhubung ke scan ini.</p>
+                        @endif
+                    </article>
+
+                    {{-- 3. Sertifikat TLS (B04) --}}
+                    <article class="space-y-2 rounded border border-zinc-300/80 p-3 dark:border-zinc-700">
+                        <h3 class="text-sm font-semibold">Sertifikat TLS</h3>
+                        @if ($linkedCertificate)
+                            <p class="text-xs">Status proses: <strong>{{ $procStatusLabel($linkedCertificate->status) }}</strong></p>
+                            <p class="text-sm font-semibold">
+                                {{ in_array($linkedCertificate->status, ['queued', 'running'], true) ? $procStatusLabel($linkedCertificate->status) : $linkedCertificate->classificationLabel() }}
+                            </p>
+                            <p class="font-mono text-xs text-zinc-600 dark:text-zinc-300">{{ $linkedCertificate->host_snapshot }}:443</p>
+                            @if ($linkedCertificate->days_remaining !== null)
+                                <p class="text-xs">Sisa masa berlaku: <strong>{{ $linkedCertificate->days_remaining }} hari</strong></p>
+                            @endif
+                            <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                                Hostname: {{ $linkedCertificate->hostname_matches === true ? 'Cocok' : ($linkedCertificate->hostname_matches === false ? 'Tidak cocok' : 'Belum pasti') }}
+                                · Chain: {{ $linkedCertificate->chain_valid === true ? 'Terverifikasi' : ($linkedCertificate->chain_valid === false ? 'Tidak valid' : 'Belum pasti') }}
+                            </p>
+                            @if ($linkedCertificate->reason)
+                                <p class="text-xs text-zinc-600 dark:text-zinc-300">{{ $linkedCertificate->reason }}</p>
+                            @endif
+                        @else
+                            <p class="text-xs text-zinc-600 dark:text-zinc-300">Tidak ada catatan pemeriksaan sertifikat TLS yang terhubung ke scan ini.</p>
+                        @endif
+                    </article>
+                </div>
+            @else
+                <article class="space-y-1.5 rounded border border-zinc-300/80 p-3 dark:border-zinc-700">
+                    <h3 class="text-sm font-semibold">Indikasi judol/SEO spam</h3>
+                    <p class="text-xs">Status proses: <strong>{{ $procStatusLabel((string) $scan['status']) }}</strong></p>
+                    <p class="text-xs text-zinc-700 dark:text-zinc-300">{{ $judolSummaryLabel }}</p>
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                        Riwayat scan lama (khusus judol/SEO spam). Tidak ada data ketersediaan (B03) atau sertifikat TLS (B04) yang dihubungkan secara otomatis ke scan ini.
+                    </p>
+                </article>
+            @endif
+        </section>
+
         @if (! empty($redirectSuggestion) && $scan['target_id'] !== null && $scan['target_version'] !== null)
             <section class="space-y-2 rounded border border-sky-500/60 bg-sky-50/60 p-4 dark:border-sky-400/40 dark:bg-sky-950/20" aria-labelledby="scan-redirect-suggestion-heading">
                 <h2 id="scan-redirect-suggestion-heading" class="font-semibold">Saran Halaman Utama dari Redirect Tersimpan</h2>
