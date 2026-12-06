@@ -28,25 +28,25 @@
 .action {display:inline-flex;background:#ceed93;color:#1f281a;border-radius:24px;padding:9px 17px;margin-top:14px;font-weight:600}
 .action:hover {background:#deffab}
 .tile .big {font-size:clamp(3.2rem,5vw,5.4rem);font-variant-numeric:tabular-nums;font-weight:300}
-.meter-dial {align-items:stretch;justify-content:space-between;background:radial-gradient(ellipse at 50% 100%,#ffffff09,transparent 62%),#121413}
+.meter-dial {position:relative;overflow:hidden;align-items:stretch;justify-content:flex-start;padding-bottom:0 !important;background:radial-gradient(ellipse at 50% 100%,#ffffff0a,transparent 65%),#121413}
 .meter-kicker-icon {font-size:.9rem;color:#c7cfc4}
-.meter-readout {text-align:center;margin:6px 0 2px}
-.meter-readout .big {font-size:clamp(2.9rem,4.4vw,4.5rem);font-weight:300;letter-spacing:-.04em;color:#f7f8f5;line-height:1}
-.meter-readout .sub {margin-top:6px;font-size:.86rem;color:#9ea69d;letter-spacing:.01em}
-.dial-stage {width:100%;display:flex;justify-content:center;align-items:center;margin:2px auto 0}
-.dial-svg {width:100%;max-width:290px;height:auto;overflow:visible}
-.dial-track {fill:none;stroke:#262927;stroke-width:15;stroke-linecap:butt}
-.dial-inner-ring {fill:none;stroke:#2f3430;stroke-width:1}
-.dial-active {fill:none;stroke:url(#meterGrad);stroke-width:15;stroke-linecap:butt;filter:drop-shadow(0 0 8px #5ce6a055)}
+.meter-readout {text-align:center;margin:4px 0 0;position:relative;z-index:2;flex-shrink:0}
+.meter-readout .big {font-size:clamp(2.8rem,4.2vw,4.3rem);font-weight:300;letter-spacing:-.04em;color:#f7f8f5;line-height:1}
+.meter-readout .sub {margin-top:5px;font-size:.84rem;color:#9ea69d;letter-spacing:.01em}
+.dial-stage {position:relative;flex:1;min-height:140px;display:flex;align-items:flex-end;justify-content:center;margin-inline:calc(clamp(18px,2vw,30px) * -1);margin-top:4px}
+.dial-svg {width:100%;height:auto;display:block;overflow:visible}
+.dial-track {fill:none;stroke:#262927;stroke-width:19;stroke-linecap:butt}
+.dial-inner-ring {fill:none;stroke:#313632;stroke-width:1.1}
+.dial-active {fill:none;stroke:url(#meterGrad);stroke-width:19;stroke-linecap:butt;filter:drop-shadow(0 0 10px #5ce6a055)}
 .dial-stop {cursor:pointer;outline:none}
 .dial-dot {fill:#767d77;transform-box:fill-box;transform-origin:center}
-.dial-stop:hover .dial-dot,.dial-stop.is-active .dial-dot {fill:#ffffff;transform:scale(1.35);filter:drop-shadow(0 0 7px #ffffffcc)}
-.meter-foot {display:flex;align-items:flex-end;justify-content:space-between;gap:10px;width:100%;margin-top:4px;padding-top:4px}
-.meter-meta {display:flex;align-items:flex-end;gap:8px;background:transparent;border:0;padding:4px 2px;cursor:pointer;text-align:left;color:#8e968e;font:inherit}
+.dial-stop:hover .dial-dot,.dial-stop.is-active .dial-dot {fill:#ffffff;transform:scale(1.38);filter:drop-shadow(0 0 8px #ffffffcc)}
+.meter-foot {position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 18px 14px;pointer-events:none}
+.meter-meta {pointer-events:auto;display:flex;align-items:flex-end;gap:7px;background:transparent;border:0;padding:2px;cursor:pointer;text-align:left;color:#8e968e;font:inherit}
 .meter-meta-right {text-align:right}
-.meter-meta-num {font-size:1.15rem;font-weight:500;font-variant-numeric:tabular-nums;color:#c9cfc8;line-height:1}
-.meter-meta strong {display:block;font-family:ui-monospace,monospace;font-size:.66rem;letter-spacing:.06em;font-weight:600;color:#8e968e}
-.meter-meta small {display:block;font-size:.64rem;color:#6e756e;margin-top:1px}
+.meter-meta-num {font-size:1.1rem;font-weight:500;font-variant-numeric:tabular-nums;color:#c9cfc8;line-height:1}
+.meter-meta strong {display:block;font-family:ui-monospace,monospace;font-size:.64rem;letter-spacing:.06em;font-weight:600;color:#8e968e}
+.meter-meta small {display:block;font-size:.62rem;color:#6e756e;margin-top:1px}
 .meter-dial[data-dial-state="left"] .meter-meta-left strong,
 .meter-dial[data-dial-state="left"] .meter-meta-left .meter-meta-num {color:#ef5ce8}
 .meter-dial[data-dial-state="right"] .meter-meta-right strong,
@@ -170,15 +170,16 @@
         font-size: .86rem;
     }
     .guard-shell-home .meter-readout .big {
-        font-size: clamp(2.2rem, 3.2vw, 3.6rem);
+        font-size: clamp(2.2rem, 3.2vw, 3.5rem);
         margin-top: 2px;
     }
     .guard-shell-home .meter-readout .sub {
         margin-top: 3px;
         font-size: .78rem;
     }
-    .guard-shell-home .dial-svg {
-        max-height: 112px;
+    .guard-shell-home .dial-stage {
+        margin-inline: calc(clamp(14px, 1.5vw, 24px) * -1);
+        min-height: 0;
     }
     .guard-shell-home .target-total .big {
         font-size: clamp(2.4rem, 3.6vw, 4rem);
