@@ -8,6 +8,7 @@ use App\Http\Controllers\PublicScanSessionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScanEvidenceController;
 use App\Http\Controllers\TargetController;
+use App\Http\Controllers\TargetHealthCheckController;
 use App\Http\Controllers\TargetPageController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('targets/{target}/scans/fixture', [FixtureScanController::class, 'store'])->name('targets.scans.fixture');
     Route::post('targets/{target}/scans/public', [PublicScanController::class, 'store'])->name('targets.scans.public');
     Route::post('targets/{target}/scans/public-all', [PublicScanController::class, 'storeAll'])->name('targets.scans.public-all');
+    Route::post('targets/{target}/checks/availability', [TargetHealthCheckController::class, 'storeAvailability'])->name('targets.checks.availability');
+    Route::post('targets/{target}/checks/certificate', [TargetHealthCheckController::class, 'storeCertificate'])->name('targets.checks.certificate');
     Route::post('targets/{target}/pages', [TargetPageController::class, 'store'])->name('targets.pages.store');
     Route::delete('targets/{target}/pages/{page}', [TargetPageController::class, 'destroy'])->name('targets.pages.destroy');
     Route::post('targets/{target}/apply-redirect-path', [TargetController::class, 'applyRedirectPath'])->name('targets.apply-redirect-path');

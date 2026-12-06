@@ -7,7 +7,9 @@ use App\Network\FixtureFetcher;
 use App\Network\FixtureTransport;
 use App\Network\HttpsFetcher;
 use App\Network\PinnedHttpsTransport;
+use App\Network\PinnedTlsCertificateInspector;
 use App\Network\SystemDnsResolver;
+use App\Network\TlsCertificateInspector;
 use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\Reservation\RequestMutex;
 use Carbon\CarbonImmutable;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FixtureFetcher::class, FixtureTransport::class);
         $this->app->bind(DnsResolver::class, SystemDnsResolver::class);
         $this->app->bind(HttpsFetcher::class, PinnedHttpsTransport::class);
+        $this->app->bind(TlsCertificateInspector::class, PinnedTlsCertificateInspector::class);
         $this->app->bind(PublicNetworkConfigLoader::class, fn (): PublicNetworkConfigLoader => new PublicNetworkConfigLoader);
         $this->app->bind(RequestMutex::class, function ($app): RequestMutex {
             $approval = $app->make(PublicNetworkConfigLoader::class)->resolve()['approval'];

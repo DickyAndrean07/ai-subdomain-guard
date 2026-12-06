@@ -13,6 +13,8 @@
         @error('path') <p role="alert">{{ $message }}</p> @enderror
         @error('page_path') <p role="alert">{{ $message }}</p> @enderror
         @error('scan') <p role="alert">{{ $message }}</p> @enderror
+        @error('availability') <p role="alert" class="rounded border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
+        @error('certificate') <p role="alert" class="rounded border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
         <dl class="space-y-4">
             <div><dt>Status target</dt><dd><x-target-state :active="$target->is_active" /></dd></div>
             <div><dt>Host</dt><dd><code>{{ $target->host }}</code></dd></div>
@@ -193,6 +195,327 @@
                 @endif
             </section>
         @endif
+
+        @php
+            $availabilityBadgeClass = static function (?string $classification, string $status): string {
+                if (in_array($status, ['queued', 'running'], true)) {
+                    return 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
+                }
+
+                return match ($classification) {
+                    'responding' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                    'responding_with_error' => 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                    'unreachable_from_probe' => 'bg-red-500/15 text-red-700 dark:text-red-300',
+                    default => 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300',
+                };
+            };
+
+            $certificateBadgeClass = static function (?string $classification, string $status): string {
+                if (in_array($status, ['queued', 'running'], true)) {
+                    return 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
+                }
+
+                return match ($classification) {
+                    'valid' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                    'expiring_soon' => 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                    'invalid' => 'bg-red-500/15 text-red-700 dark:text-red-300',
+                    default => 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300',
+                };
+            };
+
+            $statusIdLabel = static fn (string $status): string => match ($status) {
+                'queued' => 'Dalam antrean',
+                'running' => 'Sedang berjalan',
+                'completed' => 'Selesai',
+                'cancelled' => 'Dibatalkan',
+                'failed' => 'Gagal',
+                default => $status,
+            };
+        @endphp
+
+        <section class="space-y-5 rounded border border-zinc-300 p-4 dark:border-zinc-700" aria-labelledby="health-modules-heading">
+            <div class="space-y-1">
+                <h2 id="health-modules-heading" class="text-lg font-semibold">Pemantauan Kesehatan Layanan (Terpisah dari Temuan Judol)</h2>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                    Hasil pemeriksaan ketersediaan (B03) dan sertifikat TLS (B04) disimpan di riwayat terpisah, tidak mengubah temuan indikasi judol/SEO spam, dan selalu tunduk pada gate izin publik, antrean, serta jeda permintaan.
+                </p>
+            </div>
+
+            @if ($healthGateDenialReason !== null)
+                <div role="note" class="rounded border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                    <strong>Pemeriksaan manual B03/B04 saat ini diblokir:</strong> {{ $healthGateDenialReason }}
+                </div>
+            @endif
+
+            {{-- B03: Availability Checker --}}
+            <div class="space-y-4 rounded border border-zinc-300/80 p-4 dark:border-zinc-700" aria-labelledby="b03-heading">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="space-y-1">
+                        <h3 id="b03-heading" class="font-semibold">Pemeriksaan Ketersediaan (B03)</h3>
+                        <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                            Memeriksa URL halaman terdaftar secara exact (tanpa redirect otomatis). Konfirmasi ulang terbatas maks {{ $availabilityMaxAttempts }} percobaan hanya pada kegagalan koneksi/DNS/timeout; HTTP 403/429 berhenti sesuai stop policy dan HTTP 5xx dicatat sebagai server merespons dengan error.
+                        </p>
+                    </div>
+                </div>
+
+                @if ($latestAvailabilityCheck && $latestAvailabilityCheck->threshold_reached && $latestAvailabilityCheck->in_app_notice)
+                    <div role="alert" class="rounded border border-red-500/60 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-200">
+                        <p class="font-semibold">Pemberitahuan Dalam Aplikasi — Ambang Konfirmasi B03 Tercapai</p>
+                        <p class="mt-1">{{ $latestAvailabilityCheck->in_app_notice }}</p>
+                    </div>
+                @endif
+
+                <div class="space-y-2">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Status terakhir per halaman terdaftar</p>
+                    <ul class="space-y-2">
+                        @foreach ($registeredPages as $page)
+                            @php $avail = $page['latest_availability']; @endphp
+                            <li class="flex flex-wrap items-start justify-between gap-3 rounded border border-zinc-300/70 p-3 text-sm dark:border-zinc-700/80">
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <p class="break-all font-mono text-xs sm:text-sm">{{ $page['url'] }}</p>
+                                    @if ($avail)
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="rounded px-2 py-0.5 text-xs font-medium {{ $availabilityBadgeClass($avail->classification, $avail->status) }}">
+                                                @if (in_array($avail->status, ['queued', 'running'], true))
+                                                    {{ $statusIdLabel($avail->status) }}
+                                                @else
+                                                    {{ $avail->classificationLabel() }}
+                                                @endif
+                                            </span>
+                                            <span class="text-xs text-zinc-600 dark:text-zinc-300">
+                                                Status proses: {{ $statusIdLabel($avail->status) }}
+                                                @if ($avail->http_status !== null)
+                                                    · HTTP {{ $avail->http_status }}
+                                                @endif
+                                                @if ($avail->attempt_count > 0)
+                                                    · {{ $avail->attempt_count }}/{{ $avail->max_attempts }} percobaan
+                                                @endif
+                                                @if ($avail->finished_at)
+                                                    · {{ $avail->finished_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB
+                                                @endif
+                                            </span>
+                                        </div>
+                                        @if ($avail->reason)
+                                            <p class="text-xs text-zinc-600 dark:text-zinc-300">{{ $avail->reason }}</p>
+                                        @endif
+                                    @else
+                                        <p class="text-xs text-zinc-600 dark:text-zinc-300">Belum ada pemeriksaan ketersediaan untuk URL ini.</p>
+                                    @endif
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    @if ($healthGateDenialReason === null)
+                                        @if ($page['has_active_availability'])
+                                            <span class="rounded bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-700 dark:text-sky-300">
+                                                Sedang antre / berjalan
+                                            </span>
+                                        @else
+                                            <form method="POST" action="{{ route('targets.checks.availability', $target) }}"
+                                                  onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan...';}">
+                                                @csrf
+                                                <input type="hidden" name="path" value="{{ $page['path'] }}">
+                                                <button type="submit" class="rounded border border-zinc-400 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-lime-400">Cek ketersediaan</button>
+                                            </form>
+                                        @endif
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+
+                @if ($availabilityHistory->isNotEmpty())
+                    <div class="space-y-2 border-t border-zinc-300/60 pt-3 dark:border-zinc-700">
+                        <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Riwayat pemeriksaan ketersediaan ({{ $availabilityHistory->count() }} terbaru)</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse text-left text-xs">
+                                <thead>
+                                    <tr class="border-b border-zinc-300/70 text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+                                        <th class="py-1.5 pr-3">Waktu</th>
+                                        <th class="py-1.5 pr-3">URL Exact</th>
+                                        <th class="py-1.5 pr-3">Klasifikasi</th>
+                                        <th class="py-1.5 pr-3">HTTP / Percobaan</th>
+                                        <th class="py-1.5">Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-zinc-300/40 dark:divide-zinc-800">
+                                    @foreach ($availabilityHistory as $item)
+                                        <tr>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                {{ ($item->finished_at ?? $item->created_at)?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                                            </td>
+                                            <td class="break-all py-2 pr-3 font-mono">{{ $item->target_url }}</td>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                <span class="rounded px-2 py-0.5 font-medium {{ $availabilityBadgeClass($item->classification, $item->status) }}">
+                                                    {{ in_array($item->status, ['queued', 'running'], true) ? $statusIdLabel($item->status) : $item->classificationLabel() }}
+                                                </span>
+                                            </td>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                {{ $item->http_status !== null ? 'HTTP '.$item->http_status : ($item->error_type ?: '-') }}
+                                                · {{ $item->attempt_count }}/{{ $item->max_attempts }}x
+                                            </td>
+                                            <td class="py-2 text-zinc-600 dark:text-zinc-300">{{ $item->reason ?: $statusIdLabel($item->status) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @else
+                    <p class="text-xs text-zinc-600 dark:text-zinc-300">Belum ada riwayat pemeriksaan ketersediaan tersimpan.</p>
+                @endif
+            </div>
+
+            {{-- B04: Certificate / TLS Checker --}}
+            <div class="space-y-4 rounded border border-zinc-300/80 p-4 dark:border-zinc-700" aria-labelledby="b04-heading">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <h3 id="b04-heading" class="font-semibold">Sertifikat TLS (B04)</h3>
+                        <p class="text-xs text-zinc-600 dark:text-zinc-300">
+                            Diperiksa satu kali pada level hostname <code>{{ $target->host }}</code> (port 443, verifikasi TLS penuh tanpa fallback tidak aman). Ambang mendekati kedaluwarsa: &le; {{ $certificateWarningThresholdDays }} hari.
+                        </p>
+                    </div>
+
+                    <div>
+                        @if ($healthGateDenialReason === null)
+                            @if ($hasActiveCertificateCheck)
+                                <span class="rounded bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-700 dark:text-sky-300">
+                                    Sedang antre / berjalan
+                                </span>
+                            @else
+                                <form method="POST" action="{{ route('targets.checks.certificate', $target) }}"
+                                      onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan...';}">
+                                    @csrf
+                                    <button type="submit" class="rounded border border-zinc-400 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-lime-400">Cek sertifikat TLS</button>
+                                </form>
+                            @endif
+                        @endif
+                    </div>
+                </div>
+
+                @if ($latestCertificateCheck)
+                    <div class="space-y-2 rounded border border-zinc-300/70 p-3 text-sm dark:border-zinc-700/80">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded px-2 py-0.5 text-xs font-medium {{ $certificateBadgeClass($latestCertificateCheck->classification, $latestCertificateCheck->status) }}">
+                                {{ in_array($latestCertificateCheck->status, ['queued', 'running'], true) ? $statusIdLabel($latestCertificateCheck->status) : $latestCertificateCheck->classificationLabel() }}
+                            </span>
+                            <span class="text-xs text-zinc-600 dark:text-zinc-300">
+                                Host: <code>{{ $latestCertificateCheck->host_snapshot }}</code>
+                                · Status proses: {{ $statusIdLabel($latestCertificateCheck->status) }}
+                                @if ($latestCertificateCheck->checked_at)
+                                    · Diperiksa {{ $latestCertificateCheck->checked_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB
+                                @endif
+                            </span>
+                        </div>
+
+                        <dl class="grid gap-2 text-xs sm:grid-cols-2">
+                            <div>
+                                <dt class="text-zinc-500 dark:text-zinc-400">Masa berlaku</dt>
+                                <dd>
+                                    @if ($latestCertificateCheck->valid_from && $latestCertificateCheck->valid_to)
+                                        {{ $latestCertificateCheck->valid_from->timezone('Asia/Jakarta')->format('d M Y') }}
+                                        &ndash;
+                                        {{ $latestCertificateCheck->valid_to->timezone('Asia/Jakarta')->format('d M Y') }}
+                                    @else
+                                        Tidak tersedia (handshake belum membuktikan metadata)
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-zinc-500 dark:text-zinc-400">Sisa waktu</dt>
+                                <dd>
+                                    @if ($latestCertificateCheck->days_remaining !== null)
+                                        <strong>{{ $latestCertificateCheck->days_remaining }} hari</strong>
+                                    @else
+                                        -
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-zinc-500 dark:text-zinc-400">Kecocokan hostname</dt>
+                                <dd>
+                                    @if ($latestCertificateCheck->hostname_matches === true)
+                                        Cocok
+                                    @elseif ($latestCertificateCheck->hostname_matches === false)
+                                        Tidak cocok
+                                    @else
+                                        Belum dapat dipastikan
+                                    @endif
+                                </dd>
+                            </div>
+                            <div>
+                                <dt class="text-zinc-500 dark:text-zinc-400">Validasi rantai (chain)</dt>
+                                <dd>
+                                    @if ($latestCertificateCheck->chain_valid === true)
+                                        Terverifikasi
+                                    @elseif ($latestCertificateCheck->chain_valid === false)
+                                        Tidak valid / tidak tepercaya
+                                    @else
+                                        Belum dapat dipastikan
+                                    @endif
+                                </dd>
+                            </div>
+                            @if ($latestCertificateCheck->issuer_cn || $latestCertificateCheck->subject_cn)
+                                <div class="sm:col-span-2">
+                                    <dt class="text-zinc-500 dark:text-zinc-400">Subject / Issuer</dt>
+                                    <dd class="font-mono">
+                                        {{ $latestCertificateCheck->subject_cn ?: '-' }} · Issuer: {{ $latestCertificateCheck->issuer_cn ?: '-' }}
+                                    </dd>
+                                </div>
+                            @endif
+                        </dl>
+
+                        @if ($latestCertificateCheck->reason)
+                            <p class="text-xs text-zinc-600 dark:text-zinc-300">{{ $latestCertificateCheck->reason }}</p>
+                        @endif
+                    </div>
+                @else
+                    <p class="text-xs text-zinc-600 dark:text-zinc-300">Belum ada pemeriksaan sertifikat TLS untuk hostname <code>{{ $target->host }}</code>.</p>
+                @endif
+
+                @if ($certificateHistory->count() > 1)
+                    <div class="space-y-2 border-t border-zinc-300/60 pt-3 dark:border-zinc-700">
+                        <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Riwayat pemeriksaan sertifikat TLS ({{ $certificateHistory->count() }} terbaru)</p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse text-left text-xs">
+                                <thead>
+                                    <tr class="border-b border-zinc-300/70 text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+                                        <th class="py-1.5 pr-3">Waktu</th>
+                                        <th class="py-1.5 pr-3">Klasifikasi</th>
+                                        <th class="py-1.5 pr-3">Sisa hari</th>
+                                        <th class="py-1.5 pr-3">Host / Chain</th>
+                                        <th class="py-1.5">Catatan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-zinc-300/40 dark:divide-zinc-800">
+                                    @foreach ($certificateHistory as $cert)
+                                        <tr>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                {{ ($cert->checked_at ?? $cert->created_at)?->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                                            </td>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                <span class="rounded px-2 py-0.5 font-medium {{ $certificateBadgeClass($cert->classification, $cert->status) }}">
+                                                    {{ in_array($cert->status, ['queued', 'running'], true) ? $statusIdLabel($cert->status) : $cert->classificationLabel() }}
+                                                </span>
+                                            </td>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                {{ $cert->days_remaining !== null ? $cert->days_remaining.' hari' : '-' }}
+                                            </td>
+                                            <td class="whitespace-nowrap py-2 pr-3">
+                                                {{ $cert->hostname_matches === true ? 'Cocok' : ($cert->hostname_matches === false ? 'Mismatch' : '?') }}
+                                                /
+                                                {{ $cert->chain_valid === true ? 'Valid' : ($cert->chain_valid === false ? 'Gagal' : '?') }}
+                                            </td>
+                                            <td class="py-2 text-zinc-600 dark:text-zinc-300">{{ $cert->reason ?: $statusIdLabel($cert->status) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </section>
 
         <div class="flex flex-wrap items-center gap-4">
             <a class="underline" href="{{ route('targets.edit', $target) }}">Edit metadata &amp; path</a>

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AvailabilityCheck;
+use App\Models\CertificateCheck;
 use App\Models\PublicScanSession;
 use App\Models\Target;
 use App\Network\SameHostRedirectSuggestion;
@@ -15,6 +17,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -177,6 +180,35 @@ class TargetController extends Controller
             }
         }
 
+        $targetInPublicScope = $isPublicDataset
+            ? app(PublicPilotGate::class)->isHostWithinConfiguredScope($target->host)
+            : false;
+
+        $availabilityTableReady = Schema::hasTable('availability_checks');
+        $certificateTableReady = Schema::hasTable('certificate_checks');
+
+        $availabilityHistory = $availabilityTableReady
+            ? $target->availabilityChecks()->latest('id')->limit(15)->get()
+            : collect();
+        $latestAvailabilityByPath = [];
+        $activeAvailabilityByPath = [];
+        foreach ($availabilityHistory as $check) {
+            if (! isset($latestAvailabilityByPath[$check->target_path])) {
+                $latestAvailabilityByPath[$check->target_path] = $check;
+            }
+            if (in_array($check->status, ['queued', 'running'], true)) {
+                $activeAvailabilityByPath[$check->target_path] = true;
+            }
+        }
+        $latestAvailabilityCheck = $availabilityHistory->first();
+
+        $certificateHistory = $certificateTableReady
+            ? $target->certificateChecks()->latest('id')->limit(10)->get()
+            : collect();
+        $latestCertificateCheck = $certificateHistory->first();
+        $hasActiveCertificateCheck = $certificateTableReady
+            && $target->certificateChecks()->whereIn('status', ['queued', 'running'])->exists();
+
         $registeredPages = [];
         $idlePageCount = 0;
         $activePageCount = 0;
@@ -191,7 +223,22 @@ class TargetController extends Controller
                 ...$page,
                 'latest_scan' => $latestByPath[$page['path']] ?? null,
                 'has_active_scan' => $hasActive,
+                'latest_availability' => $latestAvailabilityByPath[$page['path']] ?? null,
+                'has_active_availability' => isset($activeAvailabilityByPath[$page['path']]),
             ];
+        }
+
+        $healthGateDenialReason = null;
+        if (! $isPublicDataset) {
+            $healthGateDenialReason = 'Dataset saat ini adalah mode fixture sintetis; pemeriksaan ketersediaan (B03) dan sertifikat TLS (B04) publik dinonaktifkan.';
+        } elseif (! $availabilityTableReady || ! $certificateTableReady) {
+            $healthGateDenialReason = 'Skema tabel pemeriksaan B03/B04 belum dimigrasikan pada database aktif ini.';
+        } elseif (! $target->is_active) {
+            $healthGateDenialReason = 'Aktifkan target terlebih dahulu sebelum menjalankan pemeriksaan ketersediaan atau sertifikat TLS.';
+        } elseif (! $targetInPublicScope) {
+            $healthGateDenialReason = 'Host '.$target->host.' berada di luar cakupan domain publik yang disetujui sehingga pemeriksaan diblokir.';
+        } elseif ($publicContext['activePublicSession'] === null) {
+            $healthGateDenialReason = 'Aktifkan Sesi Scan Publik Terbatas terlebih dahulu sebelum menjalankan pemeriksaan ketersediaan atau sertifikat TLS.';
         }
 
         return view('targets.show', [
@@ -202,9 +249,16 @@ class TargetController extends Controller
             'activePageCount' => $activePageCount,
             'redirectSuggestion' => (new SameHostRedirectSuggestion)->suggest($target, $latestScan),
             'hasActiveScan' => $activePageCount > 0,
-            'targetInPublicScope' => $isPublicDataset
-                ? app(PublicPilotGate::class)->isHostWithinConfiguredScope($target->host)
-                : false,
+            'targetInPublicScope' => $targetInPublicScope,
+            'healthTablesReady' => $availabilityTableReady && $certificateTableReady,
+            'healthGateDenialReason' => $healthGateDenialReason,
+            'latestAvailabilityCheck' => $latestAvailabilityCheck,
+            'availabilityHistory' => $availabilityHistory,
+            'latestCertificateCheck' => $latestCertificateCheck,
+            'certificateHistory' => $certificateHistory,
+            'hasActiveCertificateCheck' => $hasActiveCertificateCheck,
+            'certificateWarningThresholdDays' => CertificateCheck::EXPIRING_SOON_THRESHOLD_DAYS,
+            'availabilityMaxAttempts' => AvailabilityCheck::MAX_ATTEMPTS,
             ...$publicContext,
         ]);
     }

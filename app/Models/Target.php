@@ -86,6 +86,18 @@ class Target extends Model
         return $this->hasMany(TargetPage::class)->orderBy('id');
     }
 
+    /** @return HasMany<AvailabilityCheck, $this> */
+    public function availabilityChecks(): HasMany
+    {
+        return $this->hasMany(AvailabilityCheck::class)->latest('id');
+    }
+
+    /** @return HasMany<CertificateCheck, $this> */
+    public function certificateChecks(): HasMany
+    {
+        return $this->hasMany(CertificateCheck::class)->latest('id');
+    }
+
     /**
      * @return list<array{id: int|null, is_primary: bool, path: string, url: string, label: string|null}>
      */
