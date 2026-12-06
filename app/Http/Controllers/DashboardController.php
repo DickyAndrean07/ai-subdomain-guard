@@ -20,6 +20,9 @@ final class DashboardController extends Controller
             ->where('started_at', '<', $day->addDay()->utc())
             ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
+        $totalScans = Scan::count();
+        $completedScans = Scan::query()->where('status', 'completed')->count();
+
         $targetCount = Target::count();
         $rawCategoryCounts = Target::query()
             ->selectRaw('service_category, count(*) as total')
@@ -81,6 +84,8 @@ final class DashboardController extends Controller
             'isPublicDataset' => app(DatasetGuard::class)->diagnose('public') === null,
             'day' => $day,
             'todayCounts' => $todayCounts,
+            'totalScans' => $totalScans,
+            'completedScans' => $completedScans,
             'reviewCount' => Finding::needsReview()->count(),
             'findings' => Finding::needsReview()->with(['target', 'latestOccurrence'])
                 ->orderByDesc('last_seen_at')->orderByDesc('id')->limit(4)->get(),

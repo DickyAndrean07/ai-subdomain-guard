@@ -1,8 +1,26 @@
 <x-layouts::app title="Ringkasan">
 @php
-    $statuses = ['completed'=>'Selesai', 'partial'=>'Parsial', 'failed'=>'Gagal', 'running'=>'Berjalan', 'queued'=>'Dalam antrean', 'cancelled'=>'Dibatalkan'];
-    $total = $todayCounts->sum();
-    $offset = 0;
+    $todayTotal = (int) $todayCounts->sum();
+    $dialStops = [
+        'left' => [
+            'value' => $todayTotal,
+            'unit' => 'Scan Hari Ini',
+            'offset' => 0,
+            'color' => '#ef5ce8',
+        ],
+        'center' => [
+            'value' => (int) $totalScans,
+            'unit' => 'Total Pemeriksaan',
+            'offset' => -32,
+            'color' => 'url(#meterGrad)',
+        ],
+        'right' => [
+            'value' => (int) $completedScans,
+            'unit' => 'Scan Selesai Penuh',
+            'offset' => -64,
+            'color' => '#18d88a',
+        ],
+    ];
 @endphp
 <div class="bento">
     <section class="tile intro">
@@ -14,19 +32,55 @@
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
     </section>
-    <section class="tile meter">
-        <h2 class="kicker">Pemeriksaan hari ini</h2><div class="big">{{ $total }}</div><p class="sub">{{ $day->format('d.m.Y') }} · WIB</p>
-        <svg class="arc" viewBox="0 0 200 107" aria-hidden="true">
-            <path d="M 8 99 A 92 92 0 0 1 192 99" pathLength="100" class="track" />
-            @foreach ($todayCounts as $status => $count)
-                @php $width = 100 * $count / $total; @endphp
-                <path class="state-{{ $status }}" d="M 8 99 A 92 92 0 0 1 192 99" pathLength="100" stroke-dasharray="{{ $width }} {{ 100-$width }}" stroke-dashoffset="{{ -$offset }}" />
-                @php $offset += $width; @endphp
-            @endforeach
-        </svg>
-        <div class="legend">@forelse ($todayCounts as $status => $count)
-            <span><i class="state-{{ $status }}"></i>{{ $statuses[$status] ?? $status }} · {{ $count }}</span>
-        @empty<span>Belum ada scan yang dimulai hari ini.</span>@endforelse</div>
+    <section class="tile meter meter-dial" data-meter-dial data-dial-state="center" data-stops='@json($dialStops)'>
+        <h2 class="kicker"><span class="meter-kicker-icon" aria-hidden="true">◔</span> Pemeriksaan</h2>
+        <div class="meter-readout">
+            <div class="big" data-meter-value>{{ number_format($totalScans) }}</div>
+            <p class="sub" data-meter-unit>Total Pemeriksaan</p>
+        </div>
+        <div class="dial-stage">
+            <svg class="dial-svg" viewBox="0 0 260 132" role="group" aria-label="Ringkasan interaktif pemeriksaan: Hari ini, Total, dan Selesai">
+                <defs>
+                    <linearGradient id="meterGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#ef5ce8" />
+                        <stop offset="52%" stop-color="#6ee7b7" />
+                        <stop offset="100%" stop-color="#18d88a" />
+                    </linearGradient>
+                    <radialGradient id="dialGlow" cx="50%" cy="100%" r="72%">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity=".10" />
+                        <stop offset="65%" stop-color="#ffffff" stop-opacity=".02" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                    </radialGradient>
+                </defs>
+                <path d="M 22 126 A 108 108 0 0 1 238 126 Z" fill="url(#dialGlow)" />
+                <path d="M 22 126 A 108 108 0 0 1 238 126" pathLength="100" class="dial-track" />
+                <path d="M 38 126 A 92 92 0 0 1 222 126" class="dial-inner-ring" />
+                <path d="M 22 126 A 108 108 0 0 1 238 126" pathLength="100" class="dial-active" data-dial-arc stroke-dasharray="36 64" stroke-dashoffset="-32" />
+
+                <g class="dial-stop" data-dial-trigger="left" tabindex="0" role="button" aria-label="Scan hari ini: {{ $todayTotal }}">
+                    <circle cx="54" cy="96" r="24" fill="transparent" />
+                    <circle cx="54" cy="96" r="4.2" class="dial-dot" data-dial-dot="left" />
+                </g>
+                <g class="dial-stop is-active" data-dial-trigger="center" tabindex="0" role="button" aria-label="Total pemeriksaan: {{ $totalScans }}">
+                    <circle cx="130" cy="54" r="26" fill="transparent" />
+                    <circle cx="130" cy="54" r="5" class="dial-dot" data-dial-dot="center" />
+                </g>
+                <g class="dial-stop" data-dial-trigger="right" tabindex="0" role="button" aria-label="Scan selesai penuh: {{ $completedScans }}">
+                    <circle cx="206" cy="96" r="24" fill="transparent" />
+                    <circle cx="206" cy="96" r="4.2" class="dial-dot" data-dial-dot="right" />
+                </g>
+            </svg>
+        </div>
+        <div class="meter-foot">
+            <button type="button" class="meter-meta meter-meta-left" data-dial-trigger="left">
+                <span class="meter-meta-num">{{ $todayTotal }}</span>
+                <span><strong>HARI INI</strong><small>{{ $day->format('d.m.Y') }} WIB</small></span>
+            </button>
+            <button type="button" class="meter-meta meter-meta-right" data-dial-trigger="right">
+                <span><strong>SELESAI</strong><small>Status completed</small></span>
+                <span class="meter-meta-num">{{ $completedScans }}</span>
+            </button>
+        </div>
     </section>
     <section class="tile queue">
         <div class="tile-head"><h2>Perlu ditinjau</h2><span @class(['number', 'has-findings' => $reviewCount > 0])>{{ $reviewCount }}</span></div>

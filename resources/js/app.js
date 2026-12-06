@@ -234,3 +234,97 @@ function bindInstantTargetsFilter() {
 document.addEventListener('DOMContentLoaded', bindInstantTargetsFilter);
 document.addEventListener('livewire:navigated', bindInstantTargetsFilter);
 bindInstantTargetsFilter();
+
+function bindMeterDial() {
+    document.querySelectorAll('[data-meter-dial]').forEach((dial) => {
+        if (!(dial instanceof HTMLElement) || dial.dataset.dialBound === '1') {
+            return;
+        }
+        dial.dataset.dialBound = '1';
+
+        let stops;
+        try {
+            stops = JSON.parse(dial.dataset.stops || '{}');
+        } catch {
+            return;
+        }
+
+        const valueEl = dial.querySelector('[data-meter-value]');
+        const unitEl = dial.querySelector('[data-meter-unit]');
+        const arcEl = dial.querySelector('[data-dial-arc]');
+        const stopGroups = Array.from(dial.querySelectorAll('.dial-stop[data-dial-trigger]'));
+        const triggers = Array.from(dial.querySelectorAll('[data-dial-trigger]'));
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const formatter = new Intl.NumberFormat('id-ID');
+
+        let currentValue = Number(stops.center?.value ?? 0);
+        let pinnedState = 'center';
+        let rafId = 0;
+
+        const animateNumber = (targetVal) => {
+            if (!valueEl) return;
+            if (rafId) cancelAnimationFrame(rafId);
+            if (reducedMotion || currentValue === targetVal) {
+                currentValue = targetVal;
+                valueEl.textContent = formatter.format(targetVal);
+                return;
+            }
+            const startVal = currentValue;
+            const startTime = performance.now();
+            const duration = 240;
+            const step = (now) => {
+                const t = Math.min(1, (now - startTime) / duration);
+                const eased = 1 - Math.pow(1 - t, 3);
+                const val = Math.round(startVal + (targetVal - startVal) * eased);
+                valueEl.textContent = formatter.format(val);
+                if (t < 1) {
+                    rafId = requestAnimationFrame(step);
+                } else {
+                    currentValue = targetVal;
+                    valueEl.textContent = formatter.format(targetVal);
+                    rafId = 0;
+                }
+            };
+            rafId = requestAnimationFrame(step);
+        };
+
+        const setState = (stateKey) => {
+            const stop = stops[stateKey];
+            if (!stop) return;
+            dial.dataset.dialState = stateKey;
+            animateNumber(Number(stop.value));
+            if (unitEl) unitEl.textContent = String(stop.unit);
+            if (arcEl instanceof SVGElement) {
+                arcEl.setAttribute('stroke-dashoffset', String(stop.offset));
+                arcEl.style.stroke = String(stop.color);
+            }
+            stopGroups.forEach((g) => {
+                g.classList.toggle('is-active', g.getAttribute('data-dial-trigger') === stateKey);
+            });
+        };
+
+        triggers.forEach((el) => {
+            const stateKey = el.getAttribute('data-dial-trigger');
+            if (!stateKey) return;
+            el.addEventListener('pointerenter', () => setState(stateKey));
+            el.addEventListener('focus', () => setState(stateKey));
+            el.addEventListener('click', () => {
+                pinnedState = stateKey;
+                setState(stateKey);
+            });
+            el.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    pinnedState = stateKey;
+                    setState(stateKey);
+                }
+            });
+        });
+
+        dial.addEventListener('pointerleave', () => setState(pinnedState));
+    });
+}
+
+document.addEventListener('DOMContentLoaded', bindMeterDial);
+document.addEventListener('livewire:navigated', bindMeterDial);
+bindMeterDial();

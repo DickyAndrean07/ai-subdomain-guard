@@ -14,22 +14,49 @@
 .guard-account button,.guard-account a {cursor:pointer;text-decoration:underline}
 .guard-skip:not(:focus) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .guard-shell :focus-visible {outline:3px solid #77a42c;outline-offset:3px}
-.bento {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
-.tile {background:#191c1a;color:#f6f7f1;border-radius:24px;padding:clamp(20px,2vw,36px);min-width:0;overflow-wrap:anywhere}
-.tile h1,.tile h2,.tile .big,.tile .number {letter-spacing:-.055em;line-height:1.03}
-.tile h2 {font-size:clamp(1.35rem,2vw,2rem);font-weight:500}
-.tile .kicker,.tile small,.intro-foot p {font-family:ui-monospace,monospace;font-size:.76rem;letter-spacing:.02em;color:#c5cbc1}
+.bento {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+.tile {background:#131514;color:#f6f7f1;border:1px solid #242825;border-radius:22px;padding:clamp(18px,2vw,30px);min-width:0;overflow-wrap:anywhere;box-shadow:inset 0 1px 0 #ffffff0a}
+.tile h1,.tile h2,.tile .big,.tile .number {letter-spacing:-.045em;line-height:1.04}
+.tile h2 {font-size:clamp(1.25rem,1.8vw,1.75rem);font-weight:500}
+.tile .kicker,.tile small,.intro-foot p {font-family:ui-monospace,monospace;font-size:.73rem;letter-spacing:.04em;color:#9ea69c}
 .tile .kicker {text-transform:uppercase;display:flex;align-items:center;gap:8px;line-height:1.4}
 .indicator {width:8px;height:8px;border-radius:50%;background:#c4e680}
 .intro,.meter {grid-column:span 3;display:flex;flex-direction:column;align-items:flex-start}
-.intro {background:radial-gradient(ellipse at top right,#9cbe7226,transparent 55%),radial-gradient(#a3b29a26 .8px,transparent 1px) 0 0 / 7px 7px,#191c1a}
-.intro h1 {font-size:clamp(2.6rem,4.3vw,4.9rem);font-weight:450;margin:32px 0 10px}
+.intro {background:radial-gradient(ellipse at top right,#9cbe7222,transparent 55%),radial-gradient(#a3b29a1f .8px,transparent 1px) 0 0 / 7px 7px,#131514}
+.intro h1 {font-size:clamp(2.4rem,4vw,4.4rem);font-weight:400;margin:28px 0 10px}
 .intro-foot {margin-top:auto;padding-top:24px}
 .action {display:inline-flex;background:#ceed93;color:#1f281a;border-radius:24px;padding:9px 17px;margin-top:14px;font-weight:600}
 .action:hover {background:#deffab}
-.tile .big {font-size:clamp(3.7rem,5.8vw,7rem);font-variant-numeric:tabular-nums;font-weight:400}
-.meter .big {margin-top:24px}
-.sub,.entry p,.host span,.empty {color:#c0c7bd;font-size:.9rem}
+.tile .big {font-size:clamp(3.2rem,5vw,5.4rem);font-variant-numeric:tabular-nums;font-weight:300}
+.meter-dial {align-items:stretch;justify-content:space-between;background:radial-gradient(ellipse at 50% 100%,#ffffff09,transparent 62%),#121413}
+.meter-kicker-icon {font-size:.9rem;color:#c7cfc4}
+.meter-readout {text-align:center;margin:6px 0 2px}
+.meter-readout .big {font-size:clamp(2.9rem,4.4vw,4.5rem);font-weight:300;letter-spacing:-.04em;color:#f7f8f5;line-height:1}
+.meter-readout .sub {margin-top:6px;font-size:.86rem;color:#9ea69d;letter-spacing:.01em}
+.dial-stage {width:100%;display:flex;justify-content:center;align-items:center;margin:2px auto 0}
+.dial-svg {width:100%;max-width:290px;height:auto;overflow:visible}
+.dial-track {fill:none;stroke:#262927;stroke-width:15;stroke-linecap:butt}
+.dial-inner-ring {fill:none;stroke:#2f3430;stroke-width:1}
+.dial-active {fill:none;stroke:url(#meterGrad);stroke-width:15;stroke-linecap:butt;filter:drop-shadow(0 0 8px #5ce6a055)}
+.dial-stop {cursor:pointer;outline:none}
+.dial-dot {fill:#767d77;transform-box:fill-box;transform-origin:center}
+.dial-stop:hover .dial-dot,.dial-stop.is-active .dial-dot {fill:#ffffff;transform:scale(1.35);filter:drop-shadow(0 0 7px #ffffffcc)}
+.meter-foot {display:flex;align-items:flex-end;justify-content:space-between;gap:10px;width:100%;margin-top:4px;padding-top:4px}
+.meter-meta {display:flex;align-items:flex-end;gap:8px;background:transparent;border:0;padding:4px 2px;cursor:pointer;text-align:left;color:#8e968e;font:inherit}
+.meter-meta-right {text-align:right}
+.meter-meta-num {font-size:1.15rem;font-weight:500;font-variant-numeric:tabular-nums;color:#c9cfc8;line-height:1}
+.meter-meta strong {display:block;font-family:ui-monospace,monospace;font-size:.66rem;letter-spacing:.06em;font-weight:600;color:#8e968e}
+.meter-meta small {display:block;font-size:.64rem;color:#6e756e;margin-top:1px}
+.meter-dial[data-dial-state="left"] .meter-meta-left strong,
+.meter-dial[data-dial-state="left"] .meter-meta-left .meter-meta-num {color:#ef5ce8}
+.meter-dial[data-dial-state="right"] .meter-meta-right strong,
+.meter-dial[data-dial-state="right"] .meter-meta-right .meter-meta-num {color:#18d88a}
+@media (prefers-reduced-motion: no-preference) {
+    .dial-active {transition:stroke-dashoffset 280ms cubic-bezier(.22,1,.36,1),filter 220ms ease}
+    .dial-dot {transition:transform 200ms cubic-bezier(.22,1,.36,1),fill 180ms ease,filter 180ms ease}
+    .meter-meta strong,.meter-meta-num {transition:color 180ms ease}
+}
+.sub,.entry p,.host span,.empty {color:#aeb6ac;font-size:.88rem}
 .arc {align-self:center;margin:18px auto 8px;width:90%;max-height:108px;fill:none;stroke-width:9}
 .arc .track {stroke:#393f39}
 .state-completed {--swatch:#c5e891}.state-partial {--swatch:#f4ca77}.state-failed {--swatch:#fa9d90}.state-running {--swatch:#9fcbe7}.state-cancelled {--swatch:#bfaecc}
@@ -142,9 +169,16 @@
         padding: 7px 14px;
         font-size: .86rem;
     }
-    .guard-shell-home .meter .big,
-    .guard-shell-home .target-body .big {
-        font-size: clamp(2.6rem, 4.3vw, 5rem);
+    .guard-shell-home .meter-readout .big {
+        font-size: clamp(2.2rem, 3.2vw, 3.6rem);
+        margin-top: 2px;
+    }
+    .guard-shell-home .meter-readout .sub {
+        margin-top: 3px;
+        font-size: .78rem;
+    }
+    .guard-shell-home .dial-svg {
+        max-height: 112px;
     }
     .guard-shell-home .target-total .big {
         font-size: clamp(2.4rem, 3.6vw, 4rem);
@@ -153,13 +187,6 @@
         min-height: 74px;
         padding: 9px 11px;
         gap: 8px;
-    }
-    .guard-shell-home .meter .big {
-        margin-top: 8px;
-    }
-    .guard-shell-home .arc {
-        margin: 8px auto 4px;
-        max-height: 80px;
     }
     .guard-shell-home .tile-head {
         margin-bottom: 10px;
