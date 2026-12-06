@@ -40,8 +40,8 @@ final class AvailabilityCheckDispatcher
             throw new DomainException('Path yang diminta belum terdaftar pada target ini.');
         }
 
-        $this->gate->assertReady($target->host, $targetPath);
-        $activeSession = $this->gate->activeRiskAcceptedSession();
+        $snapshot = $this->gate->assertReadyAndSnapshot($target->host, $targetPath);
+        $activeSession = $snapshot['active_session'];
         $targetUrl = 'https://'.$target->host.$targetPath;
 
         try {

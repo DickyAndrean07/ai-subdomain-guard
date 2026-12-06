@@ -30,8 +30,8 @@ final class CertificateCheckDispatcher
             throw new DomainException('Pemeriksaan sertifikat TLS publik hanya mendukung pemicu manual.');
         }
 
-        $this->gate->assertReady($target->host, '/');
-        $activeSession = $this->gate->activeRiskAcceptedSession();
+        $snapshot = $this->gate->assertReadyAndSnapshot($target->host, '/');
+        $activeSession = $snapshot['active_session'];
 
         try {
             return DB::transaction(function () use ($target, $actor, $trigger, $activeSession): CertificateCheck {

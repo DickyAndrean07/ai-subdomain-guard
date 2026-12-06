@@ -22,7 +22,15 @@ final class PublicPilotGate
     /** @return list<string> */
     public function issues(): array
     {
-        $resolved = $this->configLoader->resolve();
+        return $this->issuesForResolved($this->configLoader->resolve());
+    }
+
+    /**
+     * @param  array{enabled: bool, transport_verified: bool, approval: array<string, mixed>|null, config_error: string|null}  $resolved
+     * @return list<string>
+     */
+    private function issuesForResolved(array $resolved): array
+    {
         $approval = $resolved['approval'];
         $domainMode = $this->isDomainScopeApproval($approval);
 
@@ -39,7 +47,7 @@ final class PublicPilotGate
 
         if ($domainMode) {
             $issues = [...$issues, ...$this->domainScopeContractIssues($approval)];
-            $activeSession = $this->activeRiskAcceptedSession();
+            $activeSession = $this->activeRiskAcceptedSessionForResolved($resolved);
             if ($activeSession === null) {
                 $issues[] = 'Sesi scan publik terbatas dengan penerimaan risiko operator belum aktif atau telah berakhir.';
             }
@@ -96,7 +104,15 @@ final class PublicPilotGate
      */
     public function approvedDomains(): array
     {
-        $approval = $this->configLoader->resolve()['approval'];
+        return $this->approvedDomainsFromApproval($this->configLoader->resolve()['approval']);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $approval
+     * @return list<string>
+     */
+    private function approvedDomainsFromApproval(?array $approval): array
+    {
         if (! is_array($approval) || ! $this->isDomainScopeApproval($approval)) {
             return [];
         }
@@ -129,13 +145,20 @@ final class PublicPilotGate
 
     public function activeRiskAcceptedSession(): ?PublicScanSession
     {
-        $resolved = $this->configLoader->resolve();
+        return $this->activeRiskAcceptedSessionForResolved($this->configLoader->resolve());
+    }
+
+    /**
+     * @param  array{enabled: bool, transport_verified: bool, approval: array<string, mixed>|null, config_error: string|null}  $resolved
+     */
+    private function activeRiskAcceptedSessionForResolved(array $resolved): ?PublicScanSession
+    {
         $approval = $resolved['approval'];
         if ($resolved['enabled'] !== true || ! is_array($approval) || ! $this->isDomainScopeApproval($approval)) {
             return null;
         }
 
-        $approvedDomains = $this->approvedDomains();
+        $approvedDomains = $this->approvedDomainsFromApproval($approval);
         if ($approvedDomains === []) {
             return null;
         }
@@ -175,7 +198,7 @@ final class PublicPilotGate
 
         $policy = new PublicHostPolicy;
         if ($this->isDomainScopeApproval($approval)) {
-            foreach ($this->approvedDomains() as $domain) {
+            foreach ($this->approvedDomainsFromApproval($approval) as $domain) {
                 if ($policy->isSubdomainOf($host, $domain)) {
                     return true;
                 }
@@ -189,22 +212,31 @@ final class PublicPilotGate
         return is_array($hosts) && $policy->valid($host) && in_array($host, $hosts, true);
     }
 
-    public function assertReady(string $host, string $path = '/'): void
+    /**
+     * Validate readiness once and return the validated context (active session + approved domains)
+     * so dispatchers do not repeatedly re-run OS ACL subprocesses for the same request.
+     *
+     * @return array{active_session: PublicScanSession|null, approved_domains: list<string>}
+     */
+    public function assertReadyAndSnapshot(string $host, string $path = '/'): array
     {
-        if ($this->issues() !== []) {
+        $resolved = $this->configLoader->resolve();
+        if ($this->issuesForResolved($resolved) !== []) {
             throw new DomainException('Pilot publik diblokir oleh gate kesiapan.');
         }
 
         $validatedPath = (new TargetEntryPolicy)->assertValidPath($path);
 
-        $approval = $this->configLoader->resolve()['approval'];
+        $approval = $resolved['approval'];
         if (! is_array($approval)) {
             throw new DomainException('Pilot publik diblokir oleh gate kesiapan.');
         }
 
         $policy = new PublicHostPolicy;
+        $approvedDomains = [];
         if ($this->isDomainScopeApproval($approval)) {
-            $policy->assertAllowedInDomains($host, $this->approvedDomains());
+            $approvedDomains = $this->approvedDomainsFromApproval($approval);
+            $policy->assertAllowedInDomains($host, $approvedDomains);
         } else {
             if ($validatedPath !== '/') {
                 throw new DomainException('Mode pilot host literal hanya mengizinkan path beranda /.');
@@ -218,6 +250,69 @@ final class PublicPilotGate
         }
 
         app(DatasetGuard::class)->assertMode('public');
+
+        return [
+            'active_session' => $this->activeRiskAcceptedSessionForResolved($resolved),
+            'approved_domains' => $approvedDomains,
+        ];
+    }
+
+    public function assertReady(string $host, string $path = '/'): void
+    {
+        $this->assertReadyAndSnapshot($host, $path);
+    }
+
+    /**
+     * Single-pass UI context snapshot so GET /targets and GET /targets/{id} run config/ACL validation once.
+     *
+     * @return array{
+     *     activePublicSession: PublicScanSession|null,
+     *     publicScopeDomains: list<string>,
+     *     publicPreSessionIssues: list<string>,
+     *     publicMaxSessionMinutes: int,
+     *     targetInPublicScope: bool
+     * }
+     */
+    public function uiSnapshot(?string $targetHost = null): array
+    {
+        $resolved = $this->configLoader->resolve();
+        $approval = $resolved['approval'];
+        $approvedDomains = $this->approvedDomainsFromApproval($approval);
+
+        $preIssues = $this->baseRuntimeAndConfigIssues($resolved);
+        if (! is_array($approval) || ! $this->isDomainScopeApproval($approval)) {
+            $preIssues[] = 'Persetujuan cakupan domain publik privat belum dikonfigurasi.';
+        } else {
+            $preIssues = [...$preIssues, ...$this->domainScopeContractIssues($approval)];
+        }
+
+        $maxMinutes = is_array($approval) && is_int($approval['max_session_minutes'] ?? null)
+            ? max(1, min(self::MAX_SESSION_MINUTES, $approval['max_session_minutes']))
+            : self::MAX_SESSION_MINUTES;
+
+        $inScope = false;
+        if ($targetHost !== null && is_array($approval)) {
+            $policy = new PublicHostPolicy;
+            if ($this->isDomainScopeApproval($approval)) {
+                foreach ($approvedDomains as $domain) {
+                    if ($policy->isSubdomainOf($targetHost, $domain)) {
+                        $inScope = true;
+                        break;
+                    }
+                }
+            } else {
+                $hosts = $approval['hosts'] ?? null;
+                $inScope = is_array($hosts) && $policy->valid($targetHost) && in_array($targetHost, $hosts, true);
+            }
+        }
+
+        return [
+            'activePublicSession' => $this->activeRiskAcceptedSessionForResolved($resolved),
+            'publicScopeDomains' => $approvedDomains,
+            'publicPreSessionIssues' => $preIssues,
+            'publicMaxSessionMinutes' => $maxMinutes,
+            'targetInPublicScope' => $inScope,
+        ];
     }
 
     /**

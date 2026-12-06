@@ -155,7 +155,7 @@ class TargetController extends Controller
 
     public function show(Target $target): View
     {
-        $publicContext = $this->publicUiContext();
+        $publicContext = $this->publicUiContext($target->host);
         $isPublicDataset = $publicContext['isPublicDataset'];
         $target->load('pages');
         $latestScan = $target->scans()->latest('id')->first();
@@ -180,9 +180,7 @@ class TargetController extends Controller
             }
         }
 
-        $targetInPublicScope = $isPublicDataset
-            ? app(PublicPilotGate::class)->isHostWithinConfiguredScope($target->host)
-            : false;
+        $targetInPublicScope = $publicContext['targetInPublicScope'];
 
         $availabilityTableReady = Schema::hasTable('availability_checks');
         $certificateTableReady = Schema::hasTable('certificate_checks');
@@ -376,10 +374,11 @@ class TargetController extends Controller
      *     activePublicSession: PublicScanSession|null,
      *     publicScopeDomains: list<string>,
      *     publicPreSessionIssues: list<string>,
-     *     publicMaxSessionMinutes: int
+     *     publicMaxSessionMinutes: int,
+     *     targetInPublicScope: bool
      * }
      */
-    private function publicUiContext(): array
+    private function publicUiContext(?string $targetHost = null): array
     {
         $isPublicDataset = app(DatasetGuard::class)->diagnose('public') === null;
         if (! $isPublicDataset) {
@@ -389,17 +388,13 @@ class TargetController extends Controller
                 'publicScopeDomains' => [],
                 'publicPreSessionIssues' => [],
                 'publicMaxSessionMinutes' => PublicPilotGate::MAX_SESSION_MINUTES,
+                'targetInPublicScope' => false,
             ];
         }
 
-        $gate = app(PublicPilotGate::class);
-
         return [
             'isPublicDataset' => true,
-            'activePublicSession' => $gate->activeRiskAcceptedSession(),
-            'publicScopeDomains' => $gate->approvedDomains(),
-            'publicPreSessionIssues' => $gate->domainScopePreSessionIssues(),
-            'publicMaxSessionMinutes' => $gate->maxSessionMinutes(),
+            ...app(PublicPilotGate::class)->uiSnapshot($targetHost),
         ];
     }
 }
