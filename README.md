@@ -143,6 +143,13 @@ PDF menampilkan lifecycle scan, finding, occurrence, ringkasan status review saa
 - Tombol manual di halaman detail target (`/targets/{id}`) hanya tampil dan aktif bila seluruh gate publik terpenuhi (dataset `public`, skema B03/B04 tersedia, target aktif, host berada di dalam cakupan domain resmi, dan Sesi Scan Publik Terbatas aktif). Bila tabel B03/B04 belum dimigrasikan pada database yang sedang berjalan, halaman detail target tetap terbuka aman dengan pesan penolakan yang jelas.
 - Sebelum menerapkan migrasi additive (`2026_12_06_000005`, `2026_12_06_000006`, `2026_12_07_000001`) ke database riil yang berisi riwayat, wajib membuat backup privat terverifikasi dan rehearsal pada salinan terlebih dahulu. Catatan metodologi dan evaluasi tersedia di [docs/B03-B04-EVALUATION.md](docs/B03-B04-EVALUATION.md).
 
+## Jadwal Otomatis Harian WIB (terpisah dari sesi manual)
+
+- Panel operator `/schedule` (**Jadwal Otomatis**) memungkinkan pengaktifan/penonaktifan jadwal harian sekali sehari dengan jam WIB (`Asia/Jakarta`) dan tanggal berakhir izin yang dipilih dari UI (default **Nonaktif**).
+- Pemicu `scheduled` memerlukan blok kontrak privat `scheduled_daily` (`allowed: true`, referensi, batas hari, batas target/halaman) dan penerimaan risiko operasi tanpa operator yang terpisah dari sesi manual 120 menit. Setiap siklus mencakup semua target aktif dalam cakupan domain beserta seluruh halaman exact terdaftarnya (Scan Terpadu judol+B03 per halaman, B04 sekali per hostname).
+- Bila perangkat mati melewati jendela 15 menit dari jam jadwal WIB, siklus hari itu dicatat sebagai `Terlewat` tanpa catch-up dan tidak pernah dijalankan dua kali pada tanggal WIB yang sama (`UNIQUE(scheduled_date_wib)`).
+- Scheduler (`php artisan schedule:work`) dan queue worker (`php artisan queue:work database --queue=scans`) adalah proses terpisah dari web server. Rancangan lengkap laptop & server tersedia di [docs/SCHEDULED-DAILY-SCAN.md](docs/SCHEDULED-DAILY-SCAN.md). Tidak ada Windows Scheduled Task, cron server, atau jadwal publik live yang diaktifkan saat ini; `T05-publik` strict tetap `BLOCKED`.
+
 ## Mencoba versi Ruang Operator
 
 Pada checkout perbandingan ini, buka http://127.0.0.1:8046/dashboard dan masuk dengan akun operator demo. SQLite berada di folder database checkout ini. Riwayat awal berasal dari salinan demo lokal. Halaman Ringkasan menampilkan scan yang dimulai sejak tengah malam WIB, target terdaftar, antrean temuan, serta aktivitas scan dan tinjauan. Dari kartu target buka detail, lalu gunakan tombol antrekan scan fixture. Periksa hasilnya di Riwayat scan. PDF dapat diunduh dari Laporan sesudah menerapkan filter.

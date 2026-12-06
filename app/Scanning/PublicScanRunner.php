@@ -6,6 +6,7 @@ namespace App\Scanning;
 
 use App\Health\AvailabilityCheckRunner;
 use App\Models\AvailabilityCheck;
+use App\Models\PublicScheduleRun;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Models\User;
@@ -103,6 +104,7 @@ final class PublicScanRunner
                 'failure_reason' => 'Target dinonaktifkan sebelum pemeriksaan publik dijalankan.',
             ]);
             $this->cancelLinkedAvailability($scan->id, 'Target dinonaktifkan sebelum pemeriksaan publik dijalankan.');
+            $this->syncScheduleProgress($scan);
 
             return $scan;
         }
@@ -113,14 +115,18 @@ final class PublicScanRunner
                 throw new DomainException('Snapshot path tidak valid.');
             }
             $targetPath = (new TargetEntryPolicy)->assertValidPath($rawPath);
-            $this->gate->assertReady($target->host, $targetPath);
+            $this->gate->assertReadyForTrigger($scan->trigger, $target->host, $targetPath);
         } catch (DomainException) {
+            $reason = $scan->trigger === 'scheduled'
+                ? 'Izin jadwal otomatis tidak lagi aktif atau kedaluwarsa sebelum request.'
+                : 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum request.';
             $scan->update([
                 'status' => 'cancelled',
                 'finished_at' => now()->utc(),
-                'failure_reason' => 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum request.',
+                'failure_reason' => $reason,
             ]);
-            $this->cancelLinkedAvailability($scan->id, 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum request.');
+            $this->cancelLinkedAvailability($scan->id, $reason);
+            $this->syncScheduleProgress($scan);
 
             return $scan;
         }
@@ -144,19 +150,24 @@ final class PublicScanRunner
                     'failure_reason' => 'Target dinonaktifkan saat menunggu cooldown.',
                 ]);
                 $this->cancelLinkedAvailability($scan->id, 'Target dinonaktifkan saat menunggu cooldown.');
+                $this->syncScheduleProgress($scan);
 
                 return $scan;
             }
 
             try {
-                $this->gate->assertReady($target->host, $targetPath);
+                $this->gate->assertReadyForTrigger($scan->trigger, $target->host, $targetPath);
             } catch (DomainException) {
+                $reason = $scan->trigger === 'scheduled'
+                    ? 'Izin jadwal otomatis berakhir saat menunggu cooldown.'
+                    : 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown.';
                 $scan->update([
                     'status' => 'cancelled',
                     'finished_at' => now()->utc(),
-                    'failure_reason' => 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown.',
+                    'failure_reason' => $reason,
                 ]);
-                $this->cancelLinkedAvailability($scan->id, 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown.');
+                $this->cancelLinkedAvailability($scan->id, $reason);
+                $this->syncScheduleProgress($scan);
 
                 return $scan;
             }
@@ -234,7 +245,21 @@ final class PublicScanRunner
             }
         }
 
+        $this->syncScheduleProgress($scan);
+
         return $scan;
+    }
+
+    private function syncScheduleProgress(Scan $scan): void
+    {
+        if ($scan->trigger !== 'scheduled') {
+            return;
+        }
+
+        $unifiedRunId = is_array($scan->configuration) && is_string($scan->configuration['unified_run_id'] ?? null)
+            ? $scan->configuration['unified_run_id']
+            : null;
+        PublicScheduleRun::syncProgressForUnifiedRun($unifiedRunId);
     }
 
     private function cancelLinkedAvailability(int $scanId, string $reason): void

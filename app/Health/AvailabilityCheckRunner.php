@@ -73,7 +73,7 @@ final class AvailabilityCheckRunner
 
         try {
             $targetPath = (new TargetEntryPolicy)->assertValidPath($check->target_path);
-            $this->gate->assertReady($target->host, $targetPath);
+            $this->gate->assertReadyForTrigger($check->trigger, $target->host, $targetPath);
         } catch (DomainException) {
             $check->update([
                 'status' => 'cancelled',
@@ -105,7 +105,7 @@ final class AvailabilityCheckRunner
             }
 
             try {
-                $this->gate->assertReady($target->host, $targetPath);
+                $this->gate->assertReadyForTrigger($check->trigger, $target->host, $targetPath);
             } catch (DomainException) {
                 $check->update([
                     'status' => 'cancelled',
@@ -131,7 +131,7 @@ final class AvailabilityCheckRunner
                 }
 
                 try {
-                    $this->gate->assertReady($target->host, $targetPath);
+                    $this->gate->assertReadyForTrigger($check->trigger, $target->host, $targetPath);
                 } catch (DomainException) {
                     break;
                 }
@@ -237,7 +237,7 @@ final class AvailabilityCheckRunner
             $canRecheck = Target::query()->whereKey($target->id)->where('is_active', true)->exists();
             if ($canRecheck) {
                 try {
-                    $this->gate->assertReady($target->host, $targetPath);
+                    $this->gate->assertReadyForTrigger($check->trigger, $target->host, $targetPath);
                 } catch (DomainException) {
                     $canRecheck = false;
                 }
@@ -325,7 +325,7 @@ final class AvailabilityCheckRunner
                 }
 
                 try {
-                    $this->gate->assertReady($host, $targetPath);
+                    $this->gate->assertReadyForTrigger($check->trigger, $host, $targetPath);
                     if (! Target::query()->whereKey($target->id)->where('host', $host)->where('is_active', true)->exists()) {
                         return [
                             'attempt' => $attemptNumber,
@@ -353,7 +353,7 @@ final class AvailabilityCheckRunner
                     }
 
                     $pinnedIp = $ips[0];
-                    $this->gate->assertReady($host, $targetPath);
+                    $this->gate->assertReadyForTrigger($check->trigger, $host, $targetPath);
                     if ($this->reservations->authorizeForRequest($reservation) === null) {
                         return [
                             'attempt' => $attemptNumber,

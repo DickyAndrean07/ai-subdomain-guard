@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Scanning;
 
 use App\Models\PublicScanSession;
+use App\Models\PublicScheduleSetting;
 use App\Network\PublicHostPolicy;
 use App\Network\TargetEntryPolicy;
+use Carbon\CarbonInterface;
 use DateTimeImmutable;
 use DomainException;
 use Illuminate\Support\Facades\Schema;
@@ -260,6 +262,176 @@ final class PublicPilotGate
     public function assertReady(string $host, string $path = '/'): void
     {
         $this->assertReadyAndSnapshot($host, $path);
+    }
+
+    /**
+     * Validate explicit unattended daily schedule contract from private config.
+     *
+     * @return list<string>
+     */
+    public function scheduledContractIssues(): array
+    {
+        $resolved = $this->configLoader->resolve();
+        $issues = $this->baseRuntimeAndConfigIssues($resolved);
+        $approval = $resolved['approval'];
+
+        if (! is_array($approval) || ! $this->isDomainScopeApproval($approval)) {
+            $issues[] = 'Persetujuan cakupan domain publik privat belum dikonfigurasi.';
+
+            return $issues;
+        }
+
+        $issues = [...$issues, ...$this->domainScopeContractIssues($approval)];
+
+        return [...$issues, ...$this->scheduledDailyBlockIssues($approval)];
+    }
+
+    /**
+     * @return array{reference: string, max_days: int, max_targets_per_run: int, max_pages_per_run: int}|null
+     */
+    public function scheduledContract(): ?array
+    {
+        $resolved = $this->configLoader->resolve();
+        $approval = $resolved['approval'];
+        if (! is_array($approval) || ! $this->isDomainScopeApproval($approval)) {
+            return null;
+        }
+
+        if ($this->scheduledDailyBlockIssues($approval) !== []) {
+            return null;
+        }
+
+        /** @var array<string, mixed> $block */
+        $block = $approval['scheduled_daily'];
+
+        return [
+            'reference' => trim((string) $block['reference']),
+            'max_days' => (int) $block['max_days'],
+            'max_targets_per_run' => (int) $block['max_targets_per_run'],
+            'max_pages_per_run' => (int) $block['max_pages_per_run'],
+        ];
+    }
+
+    public function hasActiveScheduledAuthorization(?CarbonInterface $moment = null): bool
+    {
+        if ($this->scheduledContractIssues() !== []) {
+            return false;
+        }
+
+        return PublicScheduleSetting::activeAuthorized($moment) !== null;
+    }
+
+    /**
+     * Separate fail-closed readiness gate for trigger='scheduled' (never bypasses manual 120-min session).
+     *
+     * @return array{setting: PublicScheduleSetting, approved_domains: list<string>, contract: array{reference: string, max_days: int, max_targets_per_run: int, max_pages_per_run: int}}
+     */
+    public function assertScheduledReadyAndSnapshot(string $host, string $path = '/', ?CarbonInterface $moment = null): array
+    {
+        $resolved = $this->configLoader->resolve();
+        $approval = $resolved['approval'];
+        $issues = $this->baseRuntimeAndConfigIssues($resolved);
+
+        if (! is_array($approval) || ! $this->isDomainScopeApproval($approval)) {
+            throw new DomainException('Jadwal publik otomatis diblokir: persetujuan cakupan domain publik belum dikonfigurasi.');
+        }
+
+        $issues = [
+            ...$issues,
+            ...$this->domainScopeContractIssues($approval),
+            ...$this->scheduledDailyBlockIssues($approval),
+        ];
+
+        if ($issues !== []) {
+            throw new DomainException('Jadwal publik otomatis diblokir oleh gate kesiapan.');
+        }
+
+        $setting = PublicScheduleSetting::activeAuthorized($moment);
+        if ($setting === null) {
+            throw new DomainException('Izin jadwal publik otomatis tidak aktif atau telah kedaluwarsa.');
+        }
+
+        (new TargetEntryPolicy)->assertValidPath($path);
+        $approvedDomains = $this->approvedDomainsFromApproval($approval);
+        (new PublicHostPolicy)->assertAllowedInDomains($host, $approvedDomains);
+        app(DatasetGuard::class)->assertMode('public');
+
+        /** @var array<string, mixed> $block */
+        $block = $approval['scheduled_daily'];
+
+        return [
+            'setting' => $setting,
+            'approved_domains' => $approvedDomains,
+            'contract' => [
+                'reference' => trim((string) $block['reference']),
+                'max_days' => (int) $block['max_days'],
+                'max_targets_per_run' => (int) $block['max_targets_per_run'],
+                'max_pages_per_run' => (int) $block['max_pages_per_run'],
+            ],
+        ];
+    }
+
+    public function assertScheduledReady(string $host, string $path = '/', ?CarbonInterface $moment = null): void
+    {
+        $this->assertScheduledReadyAndSnapshot($host, $path, $moment);
+    }
+
+    public function assertReadyForTrigger(string $trigger, string $host, string $path = '/'): void
+    {
+        if ($trigger === 'scheduled') {
+            $this->assertScheduledReady($host, $path);
+
+            return;
+        }
+
+        if ($trigger === 'manual') {
+            $this->assertReady($host, $path);
+
+            return;
+        }
+
+        throw new DomainException('Pemicu pemeriksaan publik tidak dikenali.');
+    }
+
+    public function assertTransportAllowed(string $host, string $path = '/'): void
+    {
+        try {
+            $this->assertReady($host, $path);
+
+            return;
+        } catch (DomainException) {
+            // Fall through strictly to explicit unattended scheduled gate (still fail-closed).
+        }
+
+        $this->assertScheduledReady($host, $path);
+    }
+
+    /**
+     * @param  array<string, mixed>  $approval
+     * @return list<string>
+     */
+    private function scheduledDailyBlockIssues(array $approval): array
+    {
+        $block = $approval['scheduled_daily'] ?? null;
+        if (! is_array($block) || ($block['allowed'] ?? null) !== true) {
+            return ['Persetujuan jadwal harian tanpa operator (scheduled_daily.allowed=true) belum diaktifkan pada konfigurasi privat.'];
+        }
+
+        $issues = [];
+        if (! is_string($block['reference'] ?? null) || trim($block['reference']) === '') {
+            $issues[] = 'Referensi persetujuan jadwal harian tanpa operator wajib diisi.';
+        }
+        if (! is_int($block['max_days'] ?? null) || $block['max_days'] < 1 || $block['max_days'] > 90) {
+            $issues[] = 'Batas masa berlaku izin jadwal harian (max_days) tidak valid (1 sampai 90 hari).';
+        }
+        if (! is_int($block['max_targets_per_run'] ?? null) || $block['max_targets_per_run'] < 1 || $block['max_targets_per_run'] > 200) {
+            $issues[] = 'Batas maksimum target per siklus harian (max_targets_per_run) tidak valid.';
+        }
+        if (! is_int($block['max_pages_per_run'] ?? null) || $block['max_pages_per_run'] < 1 || $block['max_pages_per_run'] > 1000) {
+            $issues[] = 'Batas maksimum halaman per siklus harian (max_pages_per_run) tidak valid.';
+        }
+
+        return $issues;
     }
 
     /**

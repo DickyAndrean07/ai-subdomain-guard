@@ -7,7 +7,7 @@
             @endif
         </div>
         @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-        <p>Aktivasi adalah status administrasi, bukan izin melakukan crawl. Pemeriksaan memerlukan persetujuan dan kebijakan jaringan terpisah.</p>
+        <p>Aktivasi adalah status administrasi, bukan izin melakukan crawl. Pemeriksaan memerlukan persetujuan dan kebijakan jaringan terpisah. Jika <a class="underline" href="{{ route('public-schedule.show') }}">Jadwal Otomatis</a> sedang aktif, target yang berstatus <strong>aktif</strong> beserta seluruh halaman exact terdaftarnya akan otomatis diikutsertakan pada siklus harian berikutnya.</p>
         @error('scope_notes') <p role="alert">{{ $message }} <a class="underline" href="{{ route('targets.edit', $target) }}">Edit catatan scope</a></p> @enderror
         @error('version') <p role="alert">{{ $message }}</p> @enderror
         @error('path') <p role="alert">{{ $message }}</p> @enderror
@@ -532,10 +532,11 @@
                     <button type="submit" class="rounded border border-zinc-400 px-4 py-2">Arsipkan / nonaktifkan</button>
                 </form>
             @else
-                <form method="POST" action="{{ route('targets.activate', $target) }}">
+                <form method="POST" action="{{ route('targets.activate', $target) }}" class="space-y-1">
                     @csrf
                     <input type="hidden" name="version" value="{{ $target->version }}">
                     <button type="submit" class="rounded border border-zinc-400 px-4 py-2">Aktifkan target</button>
+                    <p class="text-xs text-zinc-600 dark:text-zinc-300">Konsekuensi aktivasi: target aktif ini (dan semua halaman terdaftarnya) akan otomatis ikut siklus <a class="underline" href="{{ route('public-schedule.show') }}">Jadwal Otomatis</a> berikutnya bila jadwal aktif.</p>
                 </form>
             @endif
         </div>

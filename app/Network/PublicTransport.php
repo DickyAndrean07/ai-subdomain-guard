@@ -32,7 +32,7 @@ final class PublicTransport
             throw new DomainException('Snapshot path scan publik tidak valid.');
         }
         $path = (new TargetEntryPolicy)->assertValidPath($rawPath);
-        $this->pilot->assertReady($host, $path);
+        $this->pilot->assertReadyForTrigger($scan->trigger, $host, $path);
         if (($scan->configuration['mode'] ?? null) !== 'public' || $scan->status !== 'running'
             || ! in_array($identity, ['regular_user', 'bot_simulated'], true)
             || $scan->observations()->count() >= 2
@@ -46,7 +46,7 @@ final class PublicTransport
                 throw new DomainException('Reservasi request ditolak.');
             }
             try {
-                $this->pilot->assertReady($host, $path);
+                $this->pilot->assertReadyForTrigger($scan->trigger, $host, $path);
                 $this->assertActive($scan, $host);
                 $attempts = DB::table('public_request_attempts')->where('scan_id', $scan->id)->get();
                 if ($attempts->contains('identity', $identity)
@@ -61,7 +61,7 @@ final class PublicTransport
                 ]);
                 // Fresh resolution for EACH request, under the I/O lock; no cached target IP.
                 $ips = (new PublicIpPolicy)->validateAll($this->dns->resolve($host));
-                $this->pilot->assertReady($host, $path);
+                $this->pilot->assertReadyForTrigger($scan->trigger, $host, $path);
                 $this->assertActive($scan, $host);
                 if ($this->reservations->authorizeForRequest($reservation) === null) {
                     throw new DomainException('Target/scan/reservasi berubah sebelum koneksi.');

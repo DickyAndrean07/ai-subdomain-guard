@@ -6,6 +6,7 @@ namespace App\Health;
 
 use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
+use App\Models\PublicScheduleRun;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Network\DnsResolver;
@@ -65,20 +66,24 @@ final class CertificateCheckRunner
                 'finished_at' => now()->utc(),
                 'reason' => 'Target dinonaktifkan sebelum pemeriksaan sertifikat TLS dijalankan.',
             ]);
+            $this->syncScheduleProgress($check);
 
             return $check;
         }
 
         $host = $target->host;
         try {
-            $this->gate->assertReady($host, '/');
+            $this->gate->assertReadyForTrigger($check->trigger, $host, '/');
         } catch (DomainException) {
             $check->update([
                 'status' => 'cancelled',
                 'classification' => 'inconclusive',
                 'finished_at' => now()->utc(),
-                'reason' => 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum pemeriksaan TLS.',
+                'reason' => $check->trigger === 'scheduled'
+                    ? 'Izin jadwal otomatis tidak lagi aktif atau kedaluwarsa sebelum pemeriksaan TLS.'
+                    : 'Sesi atau izin pemeriksaan publik tidak lagi aktif sebelum pemeriksaan TLS.',
             ]);
+            $this->syncScheduleProgress($check);
 
             return $check;
         }
@@ -98,19 +103,23 @@ final class CertificateCheckRunner
                     'finished_at' => now()->utc(),
                     'reason' => 'Target dinonaktifkan saat menunggu cooldown pemeriksaan TLS.',
                 ]);
+                $this->syncScheduleProgress($check);
 
                 return $check;
             }
 
             try {
-                $this->gate->assertReady($host, '/');
+                $this->gate->assertReadyForTrigger($check->trigger, $host, '/');
             } catch (DomainException) {
                 $check->update([
                     'status' => 'cancelled',
                     'classification' => 'inconclusive',
                     'finished_at' => now()->utc(),
-                    'reason' => 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown TLS.',
+                    'reason' => $check->trigger === 'scheduled'
+                        ? 'Izin jadwal otomatis berakhir saat menunggu cooldown TLS.'
+                        : 'Sesi atau izin pemeriksaan publik berakhir saat menunggu cooldown TLS.',
                 ]);
+                $this->syncScheduleProgress($check);
 
                 return $check;
             }
@@ -128,7 +137,7 @@ final class CertificateCheckRunner
                 }
 
                 try {
-                    $this->gate->assertReady($host, '/');
+                    $this->gate->assertReadyForTrigger($check->trigger, $host, '/');
                     if (! Target::query()->whereKey($target->id)->where('host', $host)->where('is_active', true)->exists()) {
                         return $this->failedRaw($checkedAt, 'handshake_inconclusive');
                     }
@@ -140,7 +149,7 @@ final class CertificateCheckRunner
                     }
 
                     $pinnedIp = $resolvedAddresses[0];
-                    $this->gate->assertReady($host, '/');
+                    $this->gate->assertReadyForTrigger($check->trigger, $host, '/');
                     if ($this->reservations->authorizeForRequest($reservation) === null) {
                         return $this->failedRaw($checkedAt, 'handshake_inconclusive');
                     }
@@ -175,7 +184,18 @@ final class CertificateCheckRunner
             'finished_at' => now()->utc(),
         ]);
 
+        $this->syncScheduleProgress($check);
+
         return $check;
+    }
+
+    private function syncScheduleProgress(CertificateCheck $check): void
+    {
+        if ($check->trigger !== 'scheduled') {
+            return;
+        }
+
+        PublicScheduleRun::syncProgressForUnifiedRun($check->unified_run_id);
     }
 
     private function hasRecentNetworkActivity(int $windowSeconds, int $excludeCertificateId): bool

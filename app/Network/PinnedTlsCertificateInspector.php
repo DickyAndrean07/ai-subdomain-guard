@@ -34,12 +34,13 @@ final class PinnedTlsCertificateInspector implements TlsCertificateInspector
             $resolved = app(PublicNetworkConfigLoader::class)->resolve();
             $pilotGate = app(PublicPilotGate::class);
             $transportAllowed = $resolved['transport_verified'] === true
-                || $pilotGate->hasActiveRiskAcceptedSession();
+                || $pilotGate->hasActiveRiskAcceptedSession()
+                || $pilotGate->hasActiveScheduledAuthorization();
             if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
                 || $resolved['enabled'] !== true || ! $transportAllowed) {
                 throw new DomainException('Pemeriksaan TLS publik dinonaktifkan.');
             }
-            $pilotGate->assertReady($endpoint->host, '/');
+            $pilotGate->assertTransportAllowed($endpoint->host, '/');
         }
 
         if ($endpoint->fixture && ! app()->environment('testing')) {

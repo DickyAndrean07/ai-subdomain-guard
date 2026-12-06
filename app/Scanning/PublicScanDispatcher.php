@@ -100,6 +100,41 @@ final class PublicScanDispatcher
     }
 
     /**
+     * Queue Scan Terpadu (judol + B03 per registered page, B04 once per hostname) for an active target
+     * under an already-validated trigger='scheduled' daily run.
+     *
+     * @param  list<string>  $approvedDomains
+     * @return array{queued: list<Scan>, skipped_paths: list<string>, total_pages: int, certificate_check_id: int|null}
+     */
+    public function dispatchScheduledTarget(Target $target, string $unifiedRunId, array $approvedDomains): array
+    {
+        $pages = $target->registeredPages();
+        $paths = array_column($pages, 'path');
+        $policy = new TargetEntryPolicy;
+        foreach ($paths as $pagePath) {
+            $policy->assertValidPath($pagePath);
+        }
+
+        $result = $this->dispatchBatchAtomic(
+            $target,
+            null,
+            'scheduled',
+            $paths,
+            $unifiedRunId,
+            null,
+            $approvedDomains,
+            singlePageMode: false,
+        );
+
+        return [
+            'queued' => $result['queued'],
+            'skipped_paths' => $result['skipped_paths'],
+            'total_pages' => count($pages),
+            'certificate_check_id' => $result['certificate_check_id'],
+        ];
+    }
+
+    /**
      * Atomically create Scan + linked AvailabilityCheck(s) + at most ONE CertificateCheck,
      * and dispatch queue jobs ONLY after transaction commit so failures never leave orphan rows.
      *

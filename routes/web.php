@@ -5,6 +5,7 @@ use App\Http\Controllers\FindingReviewController;
 use App\Http\Controllers\FixtureScanController;
 use App\Http\Controllers\PublicScanController;
 use App\Http\Controllers\PublicScanSessionController;
+use App\Http\Controllers\PublicScheduleController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScanEvidenceController;
 use App\Http\Controllers\TargetController;
@@ -23,6 +24,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('findings/{finding}/review', [FindingReviewController::class, 'store'])->name('findings.review');
     Route::post('public-scan-sessions', [PublicScanSessionController::class, 'store'])->name('public-scan-sessions.store');
     Route::post('public-scan-sessions/{session}/revoke', [PublicScanSessionController::class, 'revoke'])->name('public-scan-sessions.revoke');
+    Route::get('schedule', [PublicScheduleController::class, 'show'])->name('public-schedule.show');
+    Route::put('schedule', [PublicScheduleController::class, 'update'])->name('public-schedule.update');
     Route::post('targets/{target}/scans/fixture', [FixtureScanController::class, 'store'])->name('targets.scans.fixture');
     Route::post('targets/{target}/scans/public', [PublicScanController::class, 'store'])->name('targets.scans.public');
     Route::post('targets/{target}/scans/public-all', [PublicScanController::class, 'storeAll'])->name('targets.scans.public-all');

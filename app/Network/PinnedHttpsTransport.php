@@ -61,7 +61,8 @@ final class PinnedHttpsTransport implements HttpsFetcher
             $resolved = app(PublicNetworkConfigLoader::class)->resolve();
             $pilotGate = app(PublicPilotGate::class);
             $transportAllowed = $resolved['transport_verified'] === true
-                || $pilotGate->hasActiveRiskAcceptedSession();
+                || $pilotGate->hasActiveRiskAcceptedSession()
+                || $pilotGate->hasActiveScheduledAuthorization();
             if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
                 || $resolved['enabled'] !== true || ! $transportAllowed) {
                 throw new DomainException('Transport publik dinonaktifkan.');
@@ -71,7 +72,7 @@ final class PinnedHttpsTransport implements HttpsFetcher
             throw new DomainException('TLS fixture hanya untuk testing.');
         }
         if (! $endpoint->fixture) {
-            app(PublicPilotGate::class)->assertReady($endpoint->host, $endpoint->path);
+            app(PublicPilotGate::class)->assertTransportAllowed($endpoint->host, $endpoint->path);
         }
         $options = $this->options($endpoint, $identity);
         $curl = curl_init();

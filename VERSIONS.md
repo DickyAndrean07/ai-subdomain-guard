@@ -59,6 +59,10 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Added (Jadwal Otomatis Harian WIB via UI, `feature/beranda-dan-crawler` pasca-`333daf1`):
+  - Panel operator `/schedule` (**Jadwal Otomatis**) dengan pengaktifan/penonaktifan, pemilihan jam WIB, tanggal berakhir izin, perhitungan anggaran terburuk (`pages*2` GET termasuk konfirmasi B03 + `targets*1` TLS B04), tampilan jadwal berikutnya, siklus terakhir, alasan skip/terlewat, serta penjelasan konsekuensi aktivasi target di UI aktivasi.
+  - Gate dan izin operasi tanpa operator terpisah (`scheduled_daily` pada konfigurasi privat + `public_schedule_settings` CAS + `public_schedule_runs` ber-`UNIQUE(scheduled_date_wib)`), tanpa membypass sesi manual 120 menit, tanpa catch-up saat perangkat mati, dan tidak pernah berjalan dua kali pada tanggal WIB yang sama.
+  - Terverifikasi: suite penuh **505/505 tes / 2.328 assertion** (exit `0`), Pint exit `0`, PHPStan `0 errors` exit `0`, `npm run build` exit `0`. Backup privat + rehearsal migrasi `2026_12_07_000002` pada salinan lulus (`database.sqlite` dan `pilot-public.sqlite` tidak disentuh menunggu izin terpisah). Tidak ada Windows Scheduled Task, cron server, atau jadwal live yang diaktifkan; `T05-publik` tetap `BLOCKED`.
 - Added (Scan Terpadu Judol + B03 + B04, `feature/beranda-dan-crawler` pasca-`89441f9`):
   - Penyatuan tombol **"Scan halaman ini"** (judol/SEO spam + B03 untuk URL halaman exact + B04 sekali per hostname) dan **"Scan semua halaman terdaftar"** (judol + B03 per halaman, B04 hanya sekali per hostname), sambil mempertahankan tombol B03/B04 manual terpisah untuk cek ulang.
   - Migrasi additive `2026_12_07_000001_link_unified_health_checks_to_scans.php` mengaitkan observasi ke scan/run via `scan_id` dan `unified_run_id` (tanpa menebak dari waktu dan tanpa backfill riwayat scan lama); B03 memakai ulang bukti HTTP percobaan #1 scan agar tetap dalam batas `max_requests=2` (konfirmasi ke-2 hanya bila percobaan #1 gagal transport, tidak pernah retry penolakan SSRF/kebijakan).
