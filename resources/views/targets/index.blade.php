@@ -5,7 +5,6 @@
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
         @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
-        @include('targets.partials.public-session-panel')
 
         <div class="targets-workspace" data-targets-filter data-all-loaded="{{ ($selectedCategory === null && $searchQuery === '') ? '1' : '0' }}" data-total-count="{{ $totalTargetCount }}">
             <aside class="targets-sidebar" aria-label="Filter kategori Layanan Publik">
@@ -94,5 +93,7 @@
                 @endif
             </div>
         </div>
+
+        @include('targets.partials.public-session-panel')
     </div>
 </x-layouts::app>
