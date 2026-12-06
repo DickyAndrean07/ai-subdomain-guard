@@ -146,7 +146,8 @@ test('target list renders horizontal cards with label as primary title, hostname
         ->toContain('registry-card')
         ->toContain('<strong class="registry-title">Mal Pelayanan Publik Gresik</strong>')
         ->toContain('mpp.gresikkab.go.id')
-        ->toContain('/layanan')
+        ->not->toContain('registry-cat-badge')
+        ->not->toContain('registry-pages')
         ->toContain('3 halaman terdaftar')
         ->toContain('<strong class="registry-title">ppid.gresikkab.go.id</strong>')
         ->toContain('1 halaman terdaftar');

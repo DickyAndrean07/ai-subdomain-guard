@@ -73,10 +73,7 @@
                     <ul class="registry registry-2col" data-targets-list>
                         @foreach ($targets as $target)
                             @php
-                                $pages = $target->registeredPages();
-                                $pageCount = count($pages);
-                                $visiblePages = array_slice($pages, 0, 4);
-                                $hiddenCount = $pageCount - count($visiblePages);
+                                $pageCount = $target->registeredPageCount();
                                 $catMeta = $target->serviceCategoryMeta();
                             @endphp
                             <li data-target-item data-target-cat="{{ $catMeta['key'] }}" data-target-text="{{ strtolower($target->displayName().' '.$target->host) }}">
@@ -86,20 +83,6 @@
                                         <x-target-state :active="$target->is_active" />
                                     </div>
                                     <span class="registry-host">{{ $target->host }}</span>
-                                    @if ($selectedCategory === null)
-                                        <div class="registry-cat-badge" data-target-cat-badge>
-                                            <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-hidden="true"></span>
-                                            <span>{{ $catMeta['label'] }}</span>
-                                        </div>
-                                    @endif
-                                    <div class="registry-pages" aria-label="Daftar halaman terdaftar">
-                                        @foreach ($visiblePages as $page)
-                                            <code>{{ $page['path'] }}</code>
-                                        @endforeach
-                                        @if ($hiddenCount > 0)
-                                            <span class="registry-more">+{{ $hiddenCount }} lainnya</span>
-                                        @endif
-                                    </div>
                                     <div class="registry-foot">
                                         <span class="registry-count">{{ $pageCount }} halaman terdaftar</span>
                                         <span class="registry-link">Detail target →</span>
