@@ -1,45 +1,111 @@
 <x-layouts::app title="Target">
     <div class="space-y-6 p-4">
         <div class="section-banner">
-            <div><p class="kicker">Inventaris · {{ $targets->count() }} target</p><h1>Target</h1></div>
+            <div><p class="kicker">Inventaris · {{ $totalTargetCount }} target</p><h1>Target</h1></div>
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
         @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
         @include('targets.partials.public-session-panel')
-        @if ($targets->isEmpty())
-            <p>Belum ada target.</p>
-        @else
-            <ul class="registry">
-                @foreach ($targets as $target)
+
+        <div class="targets-workspace">
+            <aside class="targets-sidebar" aria-label="Filter kategori Layanan Publik">
+                <p class="targets-sidebar-head">Kategori Layanan Publik</p>
+                <a @class(['targets-cat-link', 'is-selected' => $selectedCategory === null])
+                   href="{{ route('targets.index', $searchQuery !== '' ? ['q' => $searchQuery] : []) }}"
+                   style="--cat-color: #ceed93">
+                    <span class="cat-swatch" style="background: #ceed93" aria-hidden="true"></span>
+                    <span>Semua Kategori</span>
+                    <span class="targets-cat-count">{{ $totalTargetCount }}</span>
+                </a>
+                @foreach ($categorySidebar as $cat)
                     @php
-                        $pages = $target->registeredPages();
-                        $pageCount = count($pages);
-                        $visiblePages = array_slice($pages, 0, 4);
-                        $hiddenCount = $pageCount - count($visiblePages);
+                        $params = ['category' => $cat['key']];
+                        if ($searchQuery !== '') {
+                            $params['q'] = $searchQuery;
+                        }
                     @endphp
-                    <li>
-                        <a class="registry-card" href="{{ route('targets.show', $target) }}">
-                            <div class="registry-head">
-                                <strong class="registry-title">{{ $target->displayName() }}</strong>
-                                <x-target-state :active="$target->is_active" />
-                            </div>
-                            <span class="registry-host">{{ $target->host }}</span>
-                            <div class="registry-pages" aria-label="Daftar halaman terdaftar">
-                                @foreach ($visiblePages as $page)
-                                    <code>{{ $page['path'] }}</code>
-                                @endforeach
-                                @if ($hiddenCount > 0)
-                                    <span class="registry-more">+{{ $hiddenCount }} lainnya</span>
-                                @endif
-                            </div>
-                            <div class="registry-foot">
-                                <span class="registry-count">{{ $pageCount }} halaman terdaftar</span>
-                                <span class="registry-link">Detail target →</span>
-                            </div>
-                        </a>
-                    </li>
+                    <a @class(['targets-cat-link', 'is-zero' => $cat['count'] === 0, 'is-selected' => $selectedCategory === $cat['key']])
+                       href="{{ route('targets.index', $params) }}"
+                       style="--cat-color: {{ $cat['color'] }}">
+                        <span class="cat-swatch" style="background: {{ $cat['color'] }}" aria-hidden="true"></span>
+                        <span>{{ $cat['label'] }}</span>
+                        <span class="targets-cat-count">{{ $cat['count'] }}</span>
+                    </a>
                 @endforeach
-            </ul>
-        @endif
+            </aside>
+
+            <div class="targets-content">
+                <div class="targets-content-head">
+                    <div class="targets-content-title">
+                        <span class="cat-dot" style="background: {{ $selectedCategoryMeta['color'] }}" aria-hidden="true"></span>
+                        <div>
+                            <h2>{{ $selectedCategoryMeta['label'] }}</h2>
+                            <p>{{ $targets->count() }} subdomain terdaftar</p>
+                        </div>
+                    </div>
+                    <form method="GET" action="{{ route('targets.index') }}" class="targets-search-form" role="search">
+                        @if ($selectedCategory !== null)
+                            <input type="hidden" name="category" value="{{ $selectedCategory }}">
+                        @endif
+                        <input type="search" name="q" value="{{ $searchQuery }}" placeholder="Cari nama atau subdomain..."
+                               aria-label="Cari target" class="rounded border border-zinc-400 px-3 py-1.5 text-sm">
+                        @if ($searchQuery !== '')
+                            <a class="text-sm underline" href="{{ route('targets.index', $selectedCategory !== null ? ['category' => $selectedCategory] : []) }}">Reset</a>
+                        @endif
+                    </form>
+                </div>
+
+                @if ($targets->isEmpty())
+                    <p class="targets-empty" role="status">
+                        @if ($totalTargetCount === 0)
+                            Belum ada target.
+                        @elseif ($searchQuery !== '')
+                            Tidak ada subdomain yang cocok dengan pencarian "{{ $searchQuery }}".
+                        @else
+                            Belum ada subdomain terdaftar pada kategori {{ $selectedCategoryMeta['label'] }}.
+                        @endif
+                    </p>
+                @else
+                    <ul class="registry registry-2col">
+                        @foreach ($targets as $target)
+                            @php
+                                $pages = $target->registeredPages();
+                                $pageCount = count($pages);
+                                $visiblePages = array_slice($pages, 0, 4);
+                                $hiddenCount = $pageCount - count($visiblePages);
+                                $catMeta = $target->serviceCategoryMeta();
+                            @endphp
+                            <li>
+                                <a class="registry-card" href="{{ route('targets.show', $target) }}" style="--cat-color: {{ $catMeta['color'] }}">
+                                    <div class="registry-head">
+                                        <strong class="registry-title">{{ $target->displayName() }}</strong>
+                                        <x-target-state :active="$target->is_active" />
+                                    </div>
+                                    <span class="registry-host">{{ $target->host }}</span>
+                                    @if ($selectedCategory === null)
+                                        <div class="registry-cat-badge">
+                                            <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-hidden="true"></span>
+                                            <span>{{ $catMeta['label'] }}</span>
+                                        </div>
+                                    @endif
+                                    <div class="registry-pages" aria-label="Daftar halaman terdaftar">
+                                        @foreach ($visiblePages as $page)
+                                            <code>{{ $page['path'] }}</code>
+                                        @endforeach
+                                        @if ($hiddenCount > 0)
+                                            <span class="registry-more">+{{ $hiddenCount }} lainnya</span>
+                                        @endif
+                                    </div>
+                                    <div class="registry-foot">
+                                        <span class="registry-count">{{ $pageCount }} halaman terdaftar</span>
+                                        <span class="registry-link">Detail target →</span>
+                                    </div>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </div>
     </div>
 </x-layouts::app>

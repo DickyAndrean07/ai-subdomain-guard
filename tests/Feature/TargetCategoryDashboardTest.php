@@ -90,3 +90,48 @@ test('dashboard Target terdaftar tile renders real category counts, percentages,
         ->toContain('cat-bar')
         ->toContain('host-mini');
 });
+
+test('targets index renders category sidebar and filters targets by category and search query', function () {
+    $user = User::factory()->create();
+
+    Target::factory()->create(['host' => 'ebphtb.gresikkab.go.id', 'label' => 'E-BPHTB', 'service_category' => 'pajak_pendapatan_negara']);
+    Target::factory()->create(['host' => 'silopinter.gresikkab.go.id', 'label' => 'SILOPINTER', 'service_category' => 'pajak_pendapatan_negara']);
+    Target::factory()->create(['host' => 'mpp.gresikkab.go.id', 'label' => 'MPP Gresik', 'service_category' => 'layanan_lainnya']);
+
+    // Default shows all targets & category sidebar
+    $this->actingAs($user)
+        ->get(route('targets.index'))
+        ->assertOk()
+        ->assertSee('Kategori Layanan Publik')
+        ->assertSee('ebphtb.gresikkab.go.id')
+        ->assertSee('silopinter.gresikkab.go.id')
+        ->assertSee('mpp.gresikkab.go.id');
+
+    // Filter by Pajak dan Pendapatan Negara
+    $this->actingAs($user)
+        ->get(route('targets.index', ['category' => 'pajak_pendapatan_negara']))
+        ->assertOk()
+        ->assertSee('ebphtb.gresikkab.go.id')
+        ->assertSee('silopinter.gresikkab.go.id')
+        ->assertDontSee('mpp.gresikkab.go.id');
+
+    // Filter by 0-count category shows clean empty message
+    $this->actingAs($user)
+        ->get(route('targets.index', ['category' => 'perizinan_berusaha']))
+        ->assertOk()
+        ->assertSee('Belum ada subdomain terdaftar pada kategori Perizinan Berusaha.');
+
+    // Search query narrows results
+    $this->actingAs($user)
+        ->get(route('targets.index', ['q' => 'mpp']))
+        ->assertOk()
+        ->assertSee('mpp.gresikkab.go.id')
+        ->assertDontSee('ebphtb.gresikkab.go.id');
+
+    // Invalid category falls back cleanly to all
+    $this->actingAs($user)
+        ->get(route('targets.index', ['category' => 'tidak_valid']))
+        ->assertOk()
+        ->assertSee('Semua Kategori')
+        ->assertSee('mpp.gresikkab.go.id');
+});

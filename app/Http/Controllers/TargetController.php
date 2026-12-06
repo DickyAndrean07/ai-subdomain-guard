@@ -21,10 +21,89 @@ use Illuminate\Validation\ValidationException;
 
 class TargetController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $rawCategory = $request->query('category');
+        $selectedCategory = null;
+        if (is_string($rawCategory)) {
+            if ($rawCategory === ServiceCategory::UNCATEGORIZED_KEY || ServiceCategory::find($rawCategory) !== null) {
+                $selectedCategory = $rawCategory;
+            }
+        }
+
+        $rawSearch = $request->query('q');
+        $searchQuery = is_string($rawSearch) ? trim($rawSearch) : '';
+
+        $totalTargetCount = Target::count();
+        $rawCategoryCounts = Target::query()
+            ->selectRaw('service_category, count(*) as total')
+            ->groupBy('service_category')
+            ->get();
+
+        $countsByKey = [];
+        $uncategorizedCount = 0;
+        foreach ($rawCategoryCounts as $row) {
+            $rawKey = $row->getAttribute('service_category');
+            $total = (int) $row->getAttribute('total');
+            if (is_string($rawKey) && ServiceCategory::find($rawKey) !== null) {
+                $countsByKey[$rawKey] = ($countsByKey[$rawKey] ?? 0) + $total;
+            } else {
+                $uncategorizedCount += $total;
+            }
+        }
+
+        $activeCats = [];
+        $emptyCats = [];
+        foreach (ServiceCategory::all() as $cat) {
+            $count = $countsByKey[$cat['key']] ?? 0;
+            $item = [...$cat, 'count' => $count];
+            if ($count > 0) {
+                $activeCats[] = $item;
+            } else {
+                $emptyCats[] = $item;
+            }
+        }
+        usort($activeCats, static fn (array $a, array $b): int => $b['count'] <=> $a['count'] ?: strcmp($a['label'], $b['label']));
+        if ($uncategorizedCount > 0 || $selectedCategory === ServiceCategory::UNCATEGORIZED_KEY) {
+            $activeCats[] = [
+                'key' => ServiceCategory::UNCATEGORIZED_KEY,
+                'label' => ServiceCategory::UNCATEGORIZED_LABEL,
+                'color' => ServiceCategory::UNCATEGORIZED_COLOR,
+                'count' => $uncategorizedCount,
+            ];
+        }
+        $categorySidebar = [...$activeCats, ...$emptyCats];
+
+        $query = Target::with('pages:id,target_id,path')->orderBy('host');
+        if ($selectedCategory === ServiceCategory::UNCATEGORIZED_KEY) {
+            $query->where(function ($builder): void {
+                $builder->whereNull('service_category')
+                    ->orWhereNotIn('service_category', ServiceCategory::keys());
+            });
+        } elseif ($selectedCategory !== null) {
+            $query->where('service_category', $selectedCategory);
+        }
+
+        if ($searchQuery !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $searchQuery);
+            $like = '%'.$escaped.'%';
+            $query->where(function ($builder) use ($like): void {
+                $builder->where('host', 'like', $like)
+                    ->orWhere('label', 'like', $like);
+            });
+        }
+
+        $selectedCategoryMeta = $selectedCategory === null
+            ? ['label' => 'Semua Kategori', 'color' => '#ceed93']
+            : ServiceCategory::metaFor($selectedCategory);
+
         return view('targets.index', [
-            'targets' => Target::with('pages:id,target_id,path')->orderBy('host')->get(),
+            'targets' => $query->get(),
+            'totalTargetCount' => $totalTargetCount,
+            'categorySidebar' => $categorySidebar,
+            'selectedCategory' => $selectedCategory,
+            'selectedCategoryMeta' => $selectedCategoryMeta,
+            'searchQuery' => $searchQuery,
             ...$this->publicUiContext(),
         ]);
     }

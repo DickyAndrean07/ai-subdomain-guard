@@ -225,13 +225,32 @@
 .section-banner .action {margin:0}
 .section-banner p,.report-banner p.text-zinc-600 {color:#c6cdbf}
 .section-banner .kicker {font: .78rem/1.5 ui-monospace,monospace;margin-bottom:6px}
+.targets-workspace {display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:18px;align-items:start}
+.targets-sidebar {background:#151916;border:1px solid #2b322c;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.targets-sidebar-head {font:600 .74rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;color:#8e978b;padding:4px 8px 8px;border-bottom:1px solid #262c27;margin:0 0 4px}
+.targets-cat-link {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;border:1px solid transparent;color:#d6ddd3;font-size:.82rem;line-height:1.3;text-decoration:none}
+.targets-cat-link:hover {background:#202621;color:#f5f7f1}
+.targets-cat-link.is-zero {opacity:.45}
+.targets-cat-link.is-selected {opacity:1;background:color-mix(in srgb,var(--cat-color,#ceed93) 16%,#212722);border-color:var(--cat-color,#ceed93);color:#fff;font-weight:650}
+.targets-cat-count {font-family:ui-monospace,monospace;font-size:.75rem;color:#b8c1b5;padding:1px 7px;border-radius:999px;background:#101311}
+.targets-content {min-width:0;display:flex;flex-direction:column;gap:14px}
+.targets-content-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:16px;background:#151916;border:1px solid #2b322c}
+.targets-content-title {display:flex;align-items:center;gap:10px;min-width:0}
+.targets-content-title h2 {margin:0;font-size:1.1rem;font-weight:650;color:#f5f7f0;line-height:1.3}
+.targets-content-title p {margin:2px 0 0;font-size:.82rem;color:#aeb7aa}
+.targets-search-form {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.targets-search-form input[type=search] {min-width:min(100%,220px)}
+.targets-empty {padding:24px 18px;border-radius:16px;border:1px dashed #343b34;background:#161a17;color:#c0c7bd;font-size:.9rem;text-align:center;margin:0}
 .registry {display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));list-style:none;margin:0;padding:0}
+.registry-2col {grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 .registry li {margin:0;padding:0;min-width:0}
 .registry-card {height:100%;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:16px;border:1px solid #343b34;color:#f3f5ed;background:#222822;text-decoration:none}
-.registry-card:hover {background:#2b332b;border-color:#536050}
+.registry-card:hover {background:#2b332b;border-color:var(--cat-color,#536050)}
 .registry-head {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .registry-title {font-size:1.02rem;font-weight:700;line-height:1.3;color:#f7f9f2;overflow-wrap:break-word;word-break:normal}
 .registry-host {display:block;font-family:ui-monospace,monospace;font-size:.84rem;line-height:1.35;color:#c0c7bd;overflow-wrap:anywhere}
+.registry-cat-badge {display:inline-flex;align-items:center;gap:6px;width:fit-content;max-width:100%;padding:2px 9px;border-radius:999px;background:#171c18;border:1px solid #303730;font-size:.75rem;color:#dce3d8}
+.registry-cat-badge span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .registry-pages {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .registry-pages code {font-family:ui-monospace,monospace;font-size:.78rem;line-height:1.3;color:#dce5d6;background:#181c18;border:1px solid #323a32;padding:2px 8px;border-radius:8px;max-width:100%;overflow-wrap:anywhere}
 .registry-more {font-size:.78rem;color:#aeb7aa}
@@ -239,8 +258,11 @@
 .registry-count {font-size:.8rem;color:#aeb7aa}
 .registry-link {color:#d1eaa3;font-size:.84rem;font-weight:600;white-space:nowrap;flex-shrink:0}
 .registry-card .target-state {margin-bottom:0;flex-shrink:0}
+@media (max-width: 860px) {
+    .targets-workspace {grid-template-columns:minmax(0,1fr)}
+}
 @media (max-width: 640px) {
-    .registry {grid-template-columns:minmax(0,1fr)}
+    .registry,.registry-2col {grid-template-columns:minmax(0,1fr)}
     .registry-card {padding:15px}
 }
 
