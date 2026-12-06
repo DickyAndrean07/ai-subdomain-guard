@@ -94,3 +94,143 @@ function bindCategoryFocus() {
 document.addEventListener('DOMContentLoaded', bindCategoryFocus);
 document.addEventListener('livewire:navigated', bindCategoryFocus);
 bindCategoryFocus();
+
+function bindInstantTargetsFilter() {
+    document.querySelectorAll('[data-targets-filter]').forEach((root) => {
+        if (!(root instanceof HTMLElement) || root.dataset.filterBound === '1') {
+            return;
+        }
+        root.dataset.filterBound = '1';
+
+        const allLoaded = root.dataset.allLoaded === '1';
+        const links = Array.from(root.querySelectorAll('[data-filter-cat]'));
+        const items = Array.from(root.querySelectorAll('[data-target-item]'));
+        const listEl = root.querySelector('[data-targets-list]');
+        const emptyEl = root.querySelector('[data-targets-empty]');
+        const titleEl = root.querySelector('[data-active-cat-title]');
+        const countEl = root.querySelector('[data-active-cat-count]');
+        const dotEl = root.querySelector('[data-active-cat-dot]');
+        const searchInput = root.querySelector('[data-targets-search]');
+        const resetLink = root.querySelector('[data-targets-reset]');
+        const searchForm = searchInput ? searchInput.closest('form') : null;
+        const totalCount = Number(root.dataset.totalCount || '0');
+
+        let activeCat = (root.querySelector('[data-filter-cat].is-selected')?.getAttribute('data-filter-cat')) || 'all';
+
+        const updateUrl = (cat, q) => {
+            const url = new URL(window.location.href);
+            if (cat && cat !== 'all') {
+                url.searchParams.set('category', cat);
+            } else {
+                url.searchParams.delete('category');
+            }
+            if (q) {
+                url.searchParams.set('q', q);
+            } else {
+                url.searchParams.delete('q');
+            }
+            window.history.replaceState({}, '', url.toString());
+        };
+
+        const applyClientFilter = (cat) => {
+            activeCat = cat;
+            const q = searchInput instanceof HTMLInputElement ? searchInput.value.trim().toLowerCase() : '';
+            const activeLink = links.find((l) => l.getAttribute('data-filter-cat') === cat) || links[0];
+            const label = activeLink?.getAttribute('data-cat-label') || 'Semua Kategori';
+            const color = activeLink?.getAttribute('data-cat-color') || '#ceed93';
+
+            links.forEach((l) => l.classList.toggle('is-selected', l === activeLink));
+            if (titleEl) titleEl.textContent = label;
+            if (dotEl instanceof HTMLElement) dotEl.style.background = color;
+
+            let visible = 0;
+            items.forEach((li) => {
+                const itemCat = li.getAttribute('data-target-cat') || '';
+                const itemText = li.getAttribute('data-target-text') || '';
+                const show = (cat === 'all' || itemCat === cat) && (!q || itemText.includes(q));
+                li.classList.toggle('hidden', !show);
+                const badge = li.querySelector('[data-target-cat-badge]');
+                if (badge) badge.classList.toggle('hidden', cat !== 'all');
+                if (show) visible++;
+            });
+
+            if (countEl) countEl.textContent = `${visible} subdomain terdaftar`;
+            if (listEl) listEl.classList.toggle('hidden', visible === 0);
+            if (emptyEl) {
+                emptyEl.classList.toggle('hidden', visible > 0);
+                if (visible === 0) {
+                    if (totalCount === 0) {
+                        emptyEl.textContent = 'Belum ada target.';
+                    } else if (q) {
+                        emptyEl.textContent = `Tidak ada subdomain yang cocok dengan pencarian "${searchInput.value.trim()}".`;
+                    } else {
+                        emptyEl.textContent = `Belum ada subdomain terdaftar pada kategori ${label}.`;
+                    }
+                }
+            }
+            if (resetLink) resetLink.classList.toggle('hidden', !q);
+            updateUrl(cat, searchInput instanceof HTMLInputElement ? searchInput.value.trim() : '');
+        };
+
+        if (allLoaded) {
+            links.forEach((link) => {
+                link.addEventListener('click', (event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                        return;
+                    }
+                    event.preventDefault();
+                    applyClientFilter(link.getAttribute('data-filter-cat') || 'all');
+                });
+            });
+
+            if (searchInput instanceof HTMLInputElement) {
+                searchInput.addEventListener('input', () => applyClientFilter(activeCat));
+            }
+            if (searchForm instanceof HTMLFormElement) {
+                searchForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    applyClientFilter(activeCat);
+                });
+            }
+            if (resetLink) {
+                resetLink.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    if (searchInput instanceof HTMLInputElement) searchInput.value = '';
+                    applyClientFilter(activeCat);
+                });
+            }
+        } else {
+            // If user opened a pre-filtered URL directly (e.g. after F5), swap content via fetch without scroll jump.
+            links.forEach((link) => {
+                link.addEventListener('click', async (event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                        return;
+                    }
+                    event.preventDefault();
+                    const href = link.getAttribute('href');
+                    if (!href) return;
+                    try {
+                        const res = await fetch(href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (!res.ok) {
+                            window.location.href = href;
+                            return;
+                        }
+                        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                        const nextRoot = doc.querySelector('[data-targets-filter]');
+                        if (nextRoot) {
+                            root.replaceWith(nextRoot);
+                            window.history.replaceState({}, '', href);
+                            bindInstantTargetsFilter();
+                        }
+                    } catch {
+                        window.location.href = href;
+                    }
+                });
+            });
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', bindInstantTargetsFilter);
+document.addEventListener('livewire:navigated', bindInstantTargetsFilter);
+bindInstantTargetsFilter();

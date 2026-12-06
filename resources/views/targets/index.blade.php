@@ -7,11 +7,14 @@
         @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
         @include('targets.partials.public-session-panel')
 
-        <div class="targets-workspace">
+        <div class="targets-workspace" data-targets-filter data-all-loaded="{{ ($selectedCategory === null && $searchQuery === '') ? '1' : '0' }}" data-total-count="{{ $totalTargetCount }}">
             <aside class="targets-sidebar" aria-label="Filter kategori Layanan Publik">
                 <p class="targets-sidebar-head">Kategori Layanan Publik</p>
                 <a @class(['targets-cat-link', 'is-selected' => $selectedCategory === null])
                    href="{{ route('targets.index', $searchQuery !== '' ? ['q' => $searchQuery] : []) }}"
+                   data-filter-cat="all"
+                   data-cat-label="Semua Kategori"
+                   data-cat-color="#ceed93"
                    style="--cat-color: #ceed93">
                     <span class="cat-swatch" style="background: #ceed93" aria-hidden="true"></span>
                     <span>Semua Kategori</span>
@@ -26,6 +29,9 @@
                     @endphp
                     <a @class(['targets-cat-link', 'is-zero' => $cat['count'] === 0, 'is-selected' => $selectedCategory === $cat['key']])
                        href="{{ route('targets.index', $params) }}"
+                       data-filter-cat="{{ $cat['key'] }}"
+                       data-cat-label="{{ $cat['label'] }}"
+                       data-cat-color="{{ $cat['color'] }}"
                        style="--cat-color: {{ $cat['color'] }}">
                         <span class="cat-swatch" style="background: {{ $cat['color'] }}" aria-hidden="true"></span>
                         <span>{{ $cat['label'] }}</span>
@@ -37,10 +43,10 @@
             <div class="targets-content">
                 <div class="targets-content-head">
                     <div class="targets-content-title">
-                        <span class="cat-dot" style="background: {{ $selectedCategoryMeta['color'] }}" aria-hidden="true"></span>
+                        <span class="cat-dot" data-active-cat-dot style="background: {{ $selectedCategoryMeta['color'] }}" aria-hidden="true"></span>
                         <div>
-                            <h2>{{ $selectedCategoryMeta['label'] }}</h2>
-                            <p>{{ $targets->count() }} subdomain terdaftar</p>
+                            <h2 data-active-cat-title>{{ $selectedCategoryMeta['label'] }}</h2>
+                            <p data-active-cat-count>{{ $targets->count() }} subdomain terdaftar</p>
                         </div>
                     </div>
                     <form method="GET" action="{{ route('targets.index') }}" class="targets-search-form" role="search">
@@ -48,25 +54,23 @@
                             <input type="hidden" name="category" value="{{ $selectedCategory }}">
                         @endif
                         <input type="search" name="q" value="{{ $searchQuery }}" placeholder="Cari nama atau subdomain..."
-                               aria-label="Cari target" class="rounded border border-zinc-400 px-3 py-1.5 text-sm">
-                        @if ($searchQuery !== '')
-                            <a class="text-sm underline" href="{{ route('targets.index', $selectedCategory !== null ? ['category' => $selectedCategory] : []) }}">Reset</a>
-                        @endif
+                               data-targets-search aria-label="Cari target" class="rounded border border-zinc-400 px-3 py-1.5 text-sm">
+                        <a class="text-sm underline @if ($searchQuery === '') hidden @endif" data-targets-reset href="{{ route('targets.index', $selectedCategory !== null ? ['category' => $selectedCategory] : []) }}">Reset</a>
                     </form>
                 </div>
 
-                @if ($targets->isEmpty())
-                    <p class="targets-empty" role="status">
-                        @if ($totalTargetCount === 0)
-                            Belum ada target.
-                        @elseif ($searchQuery !== '')
-                            Tidak ada subdomain yang cocok dengan pencarian "{{ $searchQuery }}".
-                        @else
-                            Belum ada subdomain terdaftar pada kategori {{ $selectedCategoryMeta['label'] }}.
-                        @endif
-                    </p>
-                @else
-                    <ul class="registry registry-2col">
+                <p class="targets-empty @if ($targets->isNotEmpty()) hidden @endif" data-targets-empty role="status">
+                    @if ($totalTargetCount === 0)
+                        Belum ada target.
+                    @elseif ($searchQuery !== '')
+                        Tidak ada subdomain yang cocok dengan pencarian "{{ $searchQuery }}".
+                    @else
+                        Belum ada subdomain terdaftar pada kategori {{ $selectedCategoryMeta['label'] }}.
+                    @endif
+                </p>
+
+                @if ($targets->isNotEmpty())
+                    <ul class="registry registry-2col" data-targets-list>
                         @foreach ($targets as $target)
                             @php
                                 $pages = $target->registeredPages();
@@ -75,7 +79,7 @@
                                 $hiddenCount = $pageCount - count($visiblePages);
                                 $catMeta = $target->serviceCategoryMeta();
                             @endphp
-                            <li>
+                            <li data-target-item data-target-cat="{{ $catMeta['key'] }}" data-target-text="{{ strtolower($target->displayName().' '.$target->host) }}">
                                 <a class="registry-card" href="{{ route('targets.show', $target) }}" style="--cat-color: {{ $catMeta['color'] }}">
                                     <div class="registry-head">
                                         <strong class="registry-title">{{ $target->displayName() }}</strong>
@@ -83,7 +87,7 @@
                                     </div>
                                     <span class="registry-host">{{ $target->host }}</span>
                                     @if ($selectedCategory === null)
-                                        <div class="registry-cat-badge">
+                                        <div class="registry-cat-badge" data-target-cat-badge>
                                             <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-hidden="true"></span>
                                             <span>{{ $catMeta['label'] }}</span>
                                         </div>
