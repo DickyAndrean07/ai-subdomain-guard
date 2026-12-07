@@ -69,7 +69,7 @@ test('standalone synthetic fixtures respond only through a dedicated loopback se
             $bytes = 0;
             $tail = '';
             while (! feof($socket)) {
-                $chunk = fread($socket, 8192);
+                $chunk = fread($socket, 65536);
                 if ($chunk === false) {
                     break;
                 }
