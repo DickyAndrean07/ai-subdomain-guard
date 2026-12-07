@@ -190,6 +190,24 @@ test('one-step manual scan activates session and immediately queues exact single
     expect(PublicScanSession::activeLatest())->not->toBeNull()
         ->and(Scan::count())->toBe(2);
 
+    // Revoking session via UI immediately cancels still-queued manual scans/B03/B04 so UI unlocks without waiting for a worker
+    $activeSession = PublicScanSession::activeLatest();
+    expect($activeSession)->not->toBeNull();
+    $this->actingAs($user)
+        ->post(route('public-scan-sessions.revoke', $activeSession))
+        ->assertRedirect();
+
+    expect(Scan::whereIn('status', ['queued', 'running'])->count())->toBe(0)
+        ->and(AvailabilityCheck::whereIn('status', ['queued', 'running'])->count())->toBe(0)
+        ->and(CertificateCheck::whereIn('status', ['queued', 'running'])->count())->toBe(0);
+
+    $this->actingAs($user)
+        ->get(route('targets.show', $target))
+        ->assertOk()
+        ->assertDontSee('Sedang antre / berjalan')
+        ->assertSee('Scan halaman ini')
+        ->assertSee('Scan semua halaman terdaftar (2 halaman)');
+
     // CSRF enforced on one-step POST
     $this->app->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
     {
