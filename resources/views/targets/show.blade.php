@@ -12,7 +12,7 @@
         @error('version') <p role="alert">{{ $message }}</p> @enderror
         @error('path') <p role="alert">{{ $message }}</p> @enderror
         @error('page_path') <p role="alert">{{ $message }}</p> @enderror
-        @error('scan') <p role="alert">{{ $message }}</p> @enderror
+        @error('scan') <p role="alert" class="rounded border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
         @error('availability') <p role="alert" class="rounded border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
         @error('certificate') <p role="alert" class="rounded border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
         <dl class="space-y-4">
@@ -81,11 +81,11 @@
                         <p class="text-sm text-red-700 dark:text-red-300">
                             Host <code>{{ $target->host }}</code> berada di luar cakupan domain publik yang disetujui sehingga scan publik diblokir.
                         </p>
-                    @elseif (! $activePublicSession)
-                        <p class="text-sm">Aktifkan Sesi Scan Publik Terbatas di atas terlebih dahulu sebelum menjalankan scan publik.</p>
+                    @elseif ($publicPreSessionIssues !== [])
+                        <p class="text-sm text-red-700 dark:text-red-300">{{ $publicPreSessionIssues[0] }}</p>
                     @elseif ($idlePageCount === 0)
                         <p class="text-sm">Semua {{ count($registeredPages) }} halaman terdaftar sedang antre atau berjalan. Muat ulang halaman untuk memantau progres.</p>
-                    @else
+                    @elseif ($activePublicSession)
                         <form method="POST" action="{{ route('targets.scans.public-all', $target) }}"
                               onsubmit="if(!confirm('Antrekan scan terpadu untuk {{ $idlePageCount }} halaman terdaftar pada {{ $target->host }}? (Maks 2 GET per halaman untuk judol+B03 dan 1 koneksi TLS B04 sekali untuk host {{ $target->host }})')){return false;} const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan semua halaman...';}">
                             @csrf
@@ -93,6 +93,17 @@
                                 Scan semua halaman terdaftar ({{ $idlePageCount }} halaman)
                             </button>
                         </form>
+                    @else
+                        <button type="button"
+                                class="rounded border border-zinc-400 px-4 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-lime-400"
+                                data-open-scan-dialog
+                                data-scan-action="{{ route('targets.scans.public-all', $target) }}"
+                                data-scan-mode="all"
+                                data-scan-path=""
+                                data-scan-summary="Scan semua halaman terdaftar ({{ $idlePageCount }} halaman pada {{ $target->host }})"
+                                data-scan-budget="Maks {{ $idlePageCount * 2 }} GET ({{ $idlePageCount }} halaman × maks 2 GET judol+B03) + 1 koneksi TLS port 443 B04 sekali untuk host {{ $target->host }}.">
+                            Scan semua halaman terdaftar ({{ $idlePageCount }} halaman)
+                        </button>
                     @endif
                 </div>
             @endif
@@ -132,18 +143,29 @@
                             </div>
 
                             <div class="flex flex-wrap items-center gap-2">
-                                @if ($isPublicDataset && $target->is_active && $targetInPublicScope && $activePublicSession)
+                                @if ($isPublicDataset && $target->is_active && $targetInPublicScope && $publicPreSessionIssues === [])
                                     @if ($page['has_active_scan'])
                                         <span class="rounded bg-sky-500/15 px-2.5 py-1 text-xs font-medium text-sky-700 dark:text-sky-300">
                                             Sedang antre / berjalan
                                         </span>
-                                    @else
+                                    @elseif ($activePublicSession)
                                         <form method="POST" action="{{ route('targets.scans.public', $target) }}"
                                               onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan...';}">
                                             @csrf
                                             <input type="hidden" name="path" value="{{ $page['path'] }}">
                                             <button type="submit" class="rounded border border-zinc-400 px-3 py-1.5 text-sm font-medium">Scan halaman ini</button>
                                         </form>
+                                    @else
+                                        <button type="button"
+                                                class="rounded border border-zinc-400 px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-lime-400"
+                                                data-open-scan-dialog
+                                                data-scan-action="{{ route('targets.scans.public', $target) }}"
+                                                data-scan-mode="single"
+                                                data-scan-path="{{ $page['path'] }}"
+                                                data-scan-summary="Scan halaman ini: {{ $page['url'] }}"
+                                                data-scan-budget="Maks 2 GET untuk {{ $page['url'] }} (judol/SEO spam + reuse bukti HTTP untuk B03) + 1 koneksi TLS port 443 B04 untuk host {{ $target->host }}.">
+                                            Scan halaman ini
+                                        </button>
                                     @endif
                                 @endif
 
@@ -541,4 +563,92 @@
             @endif
         </div>
     </div>
+
+    @if ($isPublicDataset && $target->is_active && $targetInPublicScope && $publicPreSessionIssues === [] && ! $activePublicSession)
+        <dialog id="public-scan-session-dialog"
+                class="m-auto w-full max-w-lg rounded-lg border border-zinc-400 bg-white p-5 text-zinc-900 shadow-xl backdrop:bg-black/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                aria-labelledby="scan-dialog-title">
+            <form id="public-scan-session-dialog-form" method="POST" action="{{ route('targets.scans.public', $target) }}" class="space-y-4"
+                  onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengaktifkan sesi & mengantrekan...';}">
+                @csrf
+                <input type="hidden" name="activate_session" value="1">
+                <input type="hidden" name="path" id="scan-dialog-path" value="">
+
+                <div class="space-y-1">
+                    <h2 id="scan-dialog-title" class="text-lg font-semibold">Aktifkan Sesi Manual &amp; Lanjutkan Scan Terpadu</h2>
+                    <p id="scan-dialog-summary" class="text-sm font-medium"></p>
+                    <p id="scan-dialog-budget" class="text-xs text-zinc-600 dark:text-zinc-300"></p>
+                </div>
+
+                <div>
+                    <label for="scan-dialog-duration" class="block text-sm font-medium">Durasi sesi manual terbatas</label>
+                    <select id="scan-dialog-duration" name="duration_minutes" class="mt-1 w-full rounded border border-zinc-400 bg-transparent px-3 py-2 text-sm">
+                        @foreach ([30, 60, 120] as $minutes)
+                            @if ($minutes <= $publicMaxSessionMinutes)
+                                <option value="{{ $minutes }}" @selected((int) old('duration_minutes', min(60, $publicMaxSessionMinutes)) === $minutes)>{{ $minutes }} menit</option>
+                            @endif
+                        @endforeach
+                        @if ($publicMaxSessionMinutes < 30)
+                            <option value="{{ $publicMaxSessionMinutes }}" selected>{{ $publicMaxSessionMinutes }} menit</option>
+                        @endif
+                    </select>
+                </div>
+
+                <label class="flex items-start gap-2 text-xs leading-relaxed">
+                    <input type="checkbox" id="scan-dialog-risk" name="risk_accepted" value="1" required class="mt-0.5">
+                    <span>
+                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui Scan Terpadu (judol/SEO spam + B03 ketersediaan maks 2 GET per halaman + 1 TLS port 443 B04 sekali per hostname, tanpa discovery, tanpa redirect, jeda &ge; 2 detik) hanya pada halaman exact terdaftar di cakupan domain resmi. Sesi manual ini terpisah dari Jadwal Otomatis.
+                    </span>
+                </label>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-300/60 pt-3 dark:border-zinc-700">
+                    <button type="button" id="scan-dialog-cancel" class="rounded border border-zinc-400 px-3 py-1.5 text-sm">Batal</button>
+                    <button type="submit" class="rounded border border-emerald-600 bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white">
+                        Aktifkan Sesi &amp; Lanjutkan Scan
+                    </button>
+                </div>
+            </form>
+        </dialog>
+
+        <script>
+            (function () {
+                const dialog = document.getElementById('public-scan-session-dialog');
+                const form = document.getElementById('public-scan-session-dialog-form');
+                const pathInput = document.getElementById('scan-dialog-path');
+                const summaryEl = document.getElementById('scan-dialog-summary');
+                const budgetEl = document.getElementById('scan-dialog-budget');
+                const riskInput = document.getElementById('scan-dialog-risk');
+                const cancelBtn = document.getElementById('scan-dialog-cancel');
+                if (!dialog || !form || !pathInput || !summaryEl || !budgetEl) return;
+
+                document.querySelectorAll('[data-open-scan-dialog]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        form.action = btn.getAttribute('data-scan-action') || form.action;
+                        const mode = btn.getAttribute('data-scan-mode') || 'single';
+                        const pathVal = btn.getAttribute('data-scan-path') || '';
+                        pathInput.value = pathVal;
+                        pathInput.disabled = mode === 'all';
+                        summaryEl.textContent = btn.getAttribute('data-scan-summary') || '';
+                        budgetEl.textContent = btn.getAttribute('data-scan-budget') || '';
+                        if (riskInput) riskInput.checked = false;
+                        if (typeof dialog.showModal === 'function') {
+                            dialog.showModal();
+                        } else {
+                            dialog.setAttribute('open', 'open');
+                        }
+                    });
+                });
+
+                if (cancelBtn) {
+                    cancelBtn.addEventListener('click', () => {
+                        if (typeof dialog.close === 'function') {
+                            dialog.close();
+                        } else {
+                            dialog.removeAttribute('open');
+                        }
+                    });
+                }
+            })();
+        </script>
+    @endif
 </x-layouts::app>

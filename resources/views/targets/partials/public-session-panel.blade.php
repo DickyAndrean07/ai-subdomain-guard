@@ -17,14 +17,14 @@
             Cakupan domain resmi:
             @if ($publicScopeDomains !== [])
                 <strong>{{ collect($publicScopeDomains)->map(fn (string $d): string => '*.'.$d)->implode(', ') }}</strong>
-                (hanya hostname literal subdomain, bukan apex, bukan domain luar; <code>HTTPS:443 GET /</code>, maks 2 identitas, redirect nonaktif, jeda &ge; 2 detik).
+                (hanya hostname literal subdomain dan halaman exact terdaftar — beranda maupun path terdaftar — bukan apex, bukan domain luar; Scan Terpadu judol/SEO spam + B03 maks 2 GET per halaman + 1 koneksi TLS port 443 B04 per hostname, tanpa discovery, redirect nonaktif, jeda &ge; 2 detik).
             @else
                 <strong>Belum dikonfigurasi</strong>.
             @endif
         </p>
 
         <p class="text-xs text-zinc-700 dark:text-zinc-300">
-            Catatan keamanan: izin cakupan domain dari Mas Aris berbeda dari isolasi egress OS penuh. Status <strong>T05-publik tetap BLOCKED</strong>; sesi di bawah hanya membuka pemeriksaan berbatas waktu dengan penerimaan risiko operator yang tercatat.
+            Catatan keamanan: izin cakupan domain dari Mas Aris berbeda dari isolasi egress OS penuh. Status <strong>T05-publik tetap BLOCKED</strong>; sesi manual di bawah hanya membuka pemeriksaan berbatas waktu dengan penerimaan risiko operator yang tercatat dan terpisah sepenuhnya dari Jadwal Otomatis.
         </p>
 
         @error('public_session') <p role="alert" class="text-sm font-medium text-red-700 dark:text-red-300">{{ $message }}</p> @enderror
@@ -69,7 +69,7 @@
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="risk_accepted" value="1" class="mt-1" @checked(old('risk_accepted'))>
                     <span>
-                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui risiko operasional sesi scan publik terbatas ini hanya untuk subdomain literal di bawah cakupan domain resmi di atas.
+                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui risiko operasional sesi scan manual untuk Scan Terpadu (judol/SEO spam + B03 maks 2 GET per halaman terdaftar + 1 TLS port 443 B04 per hostname, tanpa redirect, jeda &ge; 2 detik) hanya pada halaman exact terdaftar di bawah cakupan domain resmi.
                     </span>
                 </label>
 

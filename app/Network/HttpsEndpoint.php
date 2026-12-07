@@ -15,17 +15,22 @@ final readonly class HttpsEndpoint
         public ?string $caFile,
         public bool $fixture,
         public string $path = '/',
+        public string $trigger = 'manual',
     ) {}
 
-    public static function publicHost(string $host, string $ip, string $path = '/'): self
+    public static function publicHost(string $host, string $ip, string $path = '/', string $trigger = 'manual'): self
     {
         if (! (new PublicHostPolicy)->valid($host) || ! (new PublicIpPolicy)->allows($ip)) {
             throw new DomainException('Endpoint publik tidak valid.');
         }
 
+        if (! in_array($trigger, ['manual', 'scheduled'], true)) {
+            throw new DomainException('Pemicu endpoint publik tidak valid.');
+        }
+
         $validatedPath = (new TargetEntryPolicy)->assertValidPath($path);
 
-        return new self($host, $ip, 443, null, false, $validatedPath);
+        return new self($host, $ip, 443, null, false, $validatedPath, $trigger);
     }
 
     /** Dedicated TLS fixture, never used by public policy or configured via forms. */

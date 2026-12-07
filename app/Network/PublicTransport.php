@@ -70,7 +70,7 @@ final class PublicTransport
                     'pinned_ip' => $ips[0], 'resolved_addresses' => json_encode($ips, JSON_THROW_ON_ERROR), 'validated_at' => now()->utc(),
                 ]);
 
-                $response = $this->transport->fetch(HttpsEndpoint::publicHost($host, $ips[0], $path), $identity);
+                $response = $this->transport->fetch(HttpsEndpoint::publicHost($host, $ips[0], $path, $scan->trigger), $identity);
                 if ($response['status'] === 200 && $response['error'] === null
                     && ! $response['truncated'] && $response['location'] === null) {
                     DB::table('public_request_attempts')->where('scan_id', $scan->id)

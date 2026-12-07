@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Network;
 
-use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -28,24 +27,33 @@ final class PinnedTlsCertificateInspector implements TlsCertificateInspector
         }
     }
 
-    public function inspect(HttpsEndpoint $endpoint): array
+    /**
+     * Strictly verify the trigger-bound gate right before TLS handshake (no cross-gate fallback).
+     */
+    public function assertEndpointAuthorized(HttpsEndpoint $endpoint): void
     {
-        if (! $endpoint->fixture) {
-            $resolved = app(PublicNetworkConfigLoader::class)->resolve();
-            $pilotGate = app(PublicPilotGate::class);
-            $transportAllowed = $resolved['transport_verified'] === true
-                || $pilotGate->hasActiveRiskAcceptedSession()
-                || $pilotGate->hasActiveScheduledAuthorization();
-            if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
-                || $resolved['enabled'] !== true || ! $transportAllowed) {
-                throw new DomainException('Pemeriksaan TLS publik dinonaktifkan.');
+        if ($endpoint->fixture) {
+            if (! app()->environment('testing')) {
+                throw new DomainException('Fixture TLS hanya untuk mode testing.');
             }
-            $pilotGate->assertTransportAllowed($endpoint->host, '/');
+
+            return;
         }
 
-        if ($endpoint->fixture && ! app()->environment('testing')) {
-            throw new DomainException('Fixture TLS hanya untuk mode testing.');
+        app(PublicPilotGate::class)->assertTransportAuthorizedForTrigger(
+            $endpoint->trigger,
+            $endpoint->host,
+            '/',
+        );
+    }
+
+    public function inspect(HttpsEndpoint $endpoint): array
+    {
+        if (! $endpoint->fixture && (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1')) {
+            throw new DomainException('Pemeriksaan TLS publik dinonaktifkan.');
         }
+
+        $this->assertEndpointAuthorized($endpoint);
 
         $checkedAt = now()->utc()->toImmutable();
         $ip = str_contains($endpoint->ip, ':') ? '['.$endpoint->ip.']' : $endpoint->ip;

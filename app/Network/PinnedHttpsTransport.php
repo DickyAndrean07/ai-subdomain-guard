@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Network;
 
-use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use DomainException;
 use RuntimeException;
@@ -55,25 +54,32 @@ final class PinnedHttpsTransport implements HttpsFetcher
         ] + ($endpoint->caFile !== null ? [CURLOPT_CAINFO => $endpoint->caFile] : []);
     }
 
+    /**
+     * Strictly verify the trigger-bound gate right before opening a socket (no cross-gate fallback).
+     */
+    public function assertEndpointAuthorized(HttpsEndpoint $endpoint): void
+    {
+        if ($endpoint->fixture) {
+            if (! app()->environment('testing')) {
+                throw new DomainException('TLS fixture hanya untuk testing.');
+            }
+
+            return;
+        }
+
+        app(PublicPilotGate::class)->assertTransportAuthorizedForTrigger(
+            $endpoint->trigger,
+            $endpoint->host,
+            $endpoint->path,
+        );
+    }
+
     public function fetch(HttpsEndpoint $endpoint, string $identity): array
     {
-        if (! $endpoint->fixture) {
-            $resolved = app(PublicNetworkConfigLoader::class)->resolve();
-            $pilotGate = app(PublicPilotGate::class);
-            $transportAllowed = $resolved['transport_verified'] === true
-                || $pilotGate->hasActiveRiskAcceptedSession()
-                || $pilotGate->hasActiveScheduledAuthorization();
-            if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
-                || $resolved['enabled'] !== true || ! $transportAllowed) {
-                throw new DomainException('Transport publik dinonaktifkan.');
-            }
+        if (! $endpoint->fixture && (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1')) {
+            throw new DomainException('Transport publik dinonaktifkan.');
         }
-        if ($endpoint->fixture && ! app()->environment('testing')) {
-            throw new DomainException('TLS fixture hanya untuk testing.');
-        }
-        if (! $endpoint->fixture) {
-            app(PublicPilotGate::class)->assertTransportAllowed($endpoint->host, $endpoint->path);
-        }
+        $this->assertEndpointAuthorized($endpoint);
         $options = $this->options($endpoint, $identity);
         $curl = curl_init();
         if ($curl === false) {

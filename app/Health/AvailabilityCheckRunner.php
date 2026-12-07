@@ -366,7 +366,7 @@ final class AvailabilityCheckRunner
                         ];
                     }
 
-                    $response = $this->fetcher->fetch(HttpsEndpoint::publicHost($host, $pinnedIp, $targetPath), 'regular_user');
+                    $response = $this->fetcher->fetch(HttpsEndpoint::publicHost($host, $pinnedIp, $targetPath, $check->trigger), 'regular_user');
 
                     return [
                         'attempt' => $attemptNumber,

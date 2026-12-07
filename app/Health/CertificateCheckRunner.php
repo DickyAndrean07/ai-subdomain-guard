@@ -154,7 +154,7 @@ final class CertificateCheckRunner
                         return $this->failedRaw($checkedAt, 'handshake_inconclusive');
                     }
 
-                    return $this->inspector->inspect(HttpsEndpoint::publicHost($host, $pinnedIp, '/'));
+                    return $this->inspector->inspect(HttpsEndpoint::publicHost($host, $pinnedIp, '/', $check->trigger));
                 } finally {
                     $this->reservations->release($reservation);
                 }

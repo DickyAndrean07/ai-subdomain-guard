@@ -393,17 +393,38 @@ final class PublicPilotGate
         throw new DomainException('Pemicu pemeriksaan publik tidak dikenali.');
     }
 
-    public function assertTransportAllowed(string $host, string $path = '/'): void
+    /**
+     * Strict pre-socket I/O authorization bound to the exact trigger ('manual' or 'scheduled').
+     * Never falls back from one authorization gate to the other.
+     */
+    public function assertTransportAuthorizedForTrigger(string $trigger, string $host, string $path = '/'): void
     {
-        try {
+        $resolved = $this->configLoader->resolve();
+        if ($resolved['enabled'] !== true) {
+            throw new DomainException('Transport publik dinonaktifkan.');
+        }
+
+        if ($trigger === 'manual') {
+            $manualAllowed = $resolved['transport_verified'] === true
+                || $this->activeRiskAcceptedSessionForResolved($resolved) !== null;
+            if (! $manualAllowed) {
+                throw new DomainException('Sesi scan publik manual tidak aktif atau telah kedaluwarsa.');
+            }
             $this->assertReady($host, $path);
 
             return;
-        } catch (DomainException) {
-            // Fall through strictly to explicit unattended scheduled gate (still fail-closed).
         }
 
-        $this->assertScheduledReady($host, $path);
+        if ($trigger === 'scheduled') {
+            if (PublicScheduleSetting::activeAuthorized() === null) {
+                throw new DomainException('Izin jadwal publik otomatis tidak aktif atau telah kedaluwarsa.');
+            }
+            $this->assertScheduledReady($host, $path);
+
+            return;
+        }
+
+        throw new DomainException('Pemicu transport publik tidak dikenali.');
     }
 
     /**

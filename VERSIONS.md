@@ -59,6 +59,10 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
+- Changed & Hardened (Scan manual 1-langkah & batas izin `trigger` hingga lapisan I/O, `feature/beranda-dan-crawler` pasca-`bb5f35e`):
+  - **Alur Scan manual 1-langkah**: klik **"Scan halaman ini"** atau **"Scan semua halaman terdaftar"** saat sesi manual belum aktif/kedaluwarsa kini membuka dialog konfirmasi durasi + penerimaan risiko (dengan teks jujur mencakup halaman ber-path, Scan Terpadu judol+B03+B04, dan batas request aktual), lalu otomatis mengaktifkan sesi dan mengantrekan aksi exact yang dipilih tanpa klik kedua.
+  - **Batas izin ketat berbasis `trigger` hingga pre-socket**: `HttpsEndpoint` membawa `$trigger` (`manual`/`scheduled`) hingga `PinnedHttpsTransport` dan `PinnedTlsCertificateInspector`; fallback silang `assertTransportAllowed()` dihapus dan diganti `assertTransportAuthorizedForTrigger()` sehingga job `manual` hanya menerima sesi manual dan job `scheduled` hanya menerima izin jadwal otomatis.
+  - **Verifikasi**: suite penuh **510/510 tes / 2.394 assertion** (exit `0`), Pint exit `0`, PHPStan `0 errors` exit `0`, `npm run build` exit `0`. Tanpa migrasi baru; database riil tidak disentuh; `T05-publik` tetap `BLOCKED`, jadwal live tetap OFF.
 - Added (Jadwal Otomatis Harian WIB via UI, `feature/beranda-dan-crawler` pasca-`333daf1`):
   - Panel operator `/schedule` (**Jadwal Otomatis**) dengan pengaktifan/penonaktifan, pemilihan jam WIB, tanggal berakhir izin, perhitungan anggaran terburuk (`pages*2` GET termasuk konfirmasi B03 + `targets*1` TLS B04), tampilan jadwal berikutnya, siklus terakhir, alasan skip/terlewat, serta penjelasan konsekuensi aktivasi target di UI aktivasi.
   - Gate dan izin operasi tanpa operator terpisah (`scheduled_daily` pada konfigurasi privat + `public_schedule_settings` CAS + `public_schedule_runs` ber-`UNIQUE(scheduled_date_wib)`), tanpa membypass sesi manual 120 menit, tanpa catch-up saat perangkat mati, dan tidak pernah berjalan dua kali pada tanggal WIB yang sama.
