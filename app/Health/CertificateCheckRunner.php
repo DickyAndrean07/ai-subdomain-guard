@@ -13,6 +13,7 @@ use App\Network\DnsResolver;
 use App\Network\HttpsEndpoint;
 use App\Network\PublicIpPolicy;
 use App\Network\TlsCertificateInspector;
+use App\Network\TriggerAwareDnsResolver;
 use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\Reservation\RequestMutex;
@@ -143,7 +144,10 @@ final class CertificateCheckRunner
                     }
 
                     try {
-                        $resolvedAddresses = (new PublicIpPolicy)->validateAll($this->dns->resolve($host));
+                        $resolvedIps = $this->dns instanceof TriggerAwareDnsResolver
+                            ? $this->dns->resolveForTrigger($host, $check->trigger)
+                            : $this->dns->resolve($host);
+                        $resolvedAddresses = (new PublicIpPolicy)->validateAll($resolvedIps);
                     } catch (DomainException) {
                         return $this->failedRaw($checkedAt, 'dns_or_connect_error');
                     }

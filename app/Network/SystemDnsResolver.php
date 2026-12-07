@@ -9,15 +9,29 @@ use DomainException;
 use Symfony\Component\Process\Process;
 use Throwable;
 
-final class SystemDnsResolver implements DnsResolver
+final class SystemDnsResolver implements TriggerAwareDnsResolver
 {
     public function resolve(string $host): array
     {
-        if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1'
-            || ! (new PublicHostPolicy)->valid($host)) {
+        return $this->resolveForTrigger($host, 'manual');
+    }
+
+    public function assertAuthorizedForTrigger(string $host, string $trigger): void
+    {
+        if (! (new PublicHostPolicy)->valid($host)) {
             throw new DomainException('DNS publik dinonaktifkan.');
         }
-        app(PublicPilotGate::class)->assertReady($host);
+
+        app(PublicPilotGate::class)->assertTransportAuthorizedForTrigger($trigger, $host);
+    }
+
+    public function resolveForTrigger(string $host, string $trigger): array
+    {
+        if (app()->environment('testing') || getenv('GUARD_TEST_NETWORK') === '1') {
+            throw new DomainException('DNS publik dinonaktifkan.');
+        }
+
+        $this->assertAuthorizedForTrigger($host, $trigger);
         // A bounded child avoids blocking a worker indefinitely in the OS resolver.
         $process = new Process([PHP_BINARY, base_path('app/Network/resolve-dns.php'), $host], base_path());
         $process->setTimeout(5);

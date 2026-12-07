@@ -22,17 +22,18 @@ test('guest cannot access target pages or change targets', function () {
     $this->post("/targets/{$target->id}/activate")->assertRedirect('/login');
 });
 
-test('operator creates a canonical inactive target and can view it', function () {
+test('operator creates a canonical inactive target and can view it without scope notes', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post('/targets', ['host' => 'Example.ORG', 'label' => 'Layanan', 'scope_notes' => 'Persetujuan tertulis', 'is_active' => true])
+    $this->get('/targets/create')->assertOk()->assertDontSee('Catatan scope dan persetujuan');
+    $this->post('/targets', ['host' => 'Example.ORG', 'label' => 'Layanan', 'is_active' => true])
         ->assertRedirect();
 
     $target = Target::where('host', 'example.org')->firstOrFail();
     expect($target->is_active)->toBeFalse();
     $this->get('/targets')->assertOk()->assertSee('example.org');
-    $this->get("/targets/{$target->id}")->assertOk()->assertSee('Persetujuan tertulis');
-    $this->get("/targets/{$target->id}/edit")->assertOk();
+    $this->get("/targets/{$target->id}")->assertOk()->assertSee('Layanan')->assertDontSee('Catatan scope dan persetujuan');
+    $this->get("/targets/{$target->id}/edit")->assertOk()->assertDontSee('Catatan scope dan persetujuan');
 });
 
 test('host validation rejects unsafe or invalid inputs', function (string $host) {
@@ -95,36 +96,20 @@ test('target mutations require a valid csrf token', function () {
     expect($inactive->fresh()->is_active)->toBeTrue();
 });
 
-test('activation requires nonblank stored scope notes', function ($notes) {
+test('operator explicitly activates a target without scope notes and without granting crawl permission', function ($notes) {
     $target = Target::factory()->create(['is_active' => false, 'scope_notes' => $notes]);
-    $this->actingAs(User::factory()->create())
-        ->post("/targets/{$target->id}/activate", ['version' => $target->version])
-        ->assertSessionHasErrors('scope_notes');
-    expect($target->fresh()->is_active)->toBeFalse();
-})->with([null, '', " \t\n", "\u{00a0}"]);
-
-test('operator explicitly activates a target without granting crawl permission', function () {
-    $target = Target::factory()->create(['is_active' => false, 'scope_notes' => 'Izin dicatat']);
     $this->actingAs(User::factory()->create());
     $this->get("/targets/{$target->id}")->assertOk()->assertSee('Aktifkan target')->assertSee('bukan izin');
     $this->post("/targets/{$target->id}/activate", ['version' => $target->version])->assertRedirect()->assertSessionHasNoErrors();
     expect($target->fresh()->is_active)->toBeTrue();
     $this->get("/targets/{$target->id}")->assertOk()->assertSee('Arsipkan / nonaktifkan');
-});
+})->with([null, '', 'Izin dicatat']);
 
-test('active target cannot lose its scope notes through metadata editing', function () {
-    $target = Target::factory()->create(['is_active' => true, 'scope_notes' => 'Izin dicatat']);
-    $this->actingAs(User::factory()->create())
-        ->patch("/targets/{$target->id}", ['version' => $target->version, 'scope_notes' => '   '])
-        ->assertSessionHasErrors('scope_notes');
-    expect($target->fresh()->scope_notes)->toBe('Izin dicatat');
-});
-
-test('stale activation cannot activate after scope is cleared', function () {
-    $target = Target::factory()->create(['is_active' => false, 'scope_notes' => 'Izin dicatat']);
+test('stale activation cannot activate after metadata update', function () {
+    $target = Target::factory()->create(['is_active' => false, 'label' => 'Awal']);
     $stale = Target::findOrFail($target->id);
     $controller = app(TargetController::class);
-    $controller->update(Request::create('/', 'PATCH', ['version' => $target->version, 'scope_notes' => null]), $target);
+    $controller->update(Request::create('/', 'PATCH', ['version' => $target->version, 'label' => 'Diubah']), $target);
 
     try {
         $controller->activate(Request::create('/', 'POST', ['version' => $stale->version]), $stale);
@@ -132,22 +117,22 @@ test('stale activation cannot activate after scope is cleared', function () {
     } catch (ValidationException $exception) {
         expect($exception->errors())->toHaveKey('version');
     }
-    expect($target->fresh())->is_active->toBeFalse()->scope_notes->toBeNull();
+    expect($target->fresh())->is_active->toBeFalse()->label->toBe('Diubah');
 });
 
-test('stale edit cannot clear scope after activation', function () {
-    $target = Target::factory()->create(['is_active' => false, 'scope_notes' => 'Izin dicatat']);
+test('stale edit cannot overwrite metadata after activation', function () {
+    $target = Target::factory()->create(['is_active' => false, 'label' => 'Awal']);
     $stale = Target::findOrFail($target->id);
     $controller = app(TargetController::class);
     $controller->activate(Request::create('/', 'POST', ['version' => $target->version]), $target);
 
     try {
-        $controller->update(Request::create('/', 'PATCH', ['version' => $stale->version, 'scope_notes' => null]), $stale);
+        $controller->update(Request::create('/', 'PATCH', ['version' => $stale->version, 'label' => 'Basi']), $stale);
         $this->fail('Stale edit should fail validation.');
     } catch (ValidationException $exception) {
         expect($exception->errors())->toHaveKey('version');
     }
-    expect($target->fresh())->is_active->toBeTrue()->scope_notes->toBe('Izin dicatat');
+    expect($target->fresh())->is_active->toBeTrue()->label->toBe('Awal');
 });
 
 test('metadata can change but host and status cannot be changed through edit', function () {
@@ -189,13 +174,13 @@ test('a delayed activation cannot undo a later archive after a status cycle', fu
     expect($target->fresh()->is_active)->toBeFalse();
 });
 
-test('a delayed activation is rejected when scope changes and changes back', function () {
-    $target = Target::factory()->create(['is_active' => false, 'scope_notes' => 'Izin']);
+test('a delayed activation is rejected when metadata changes and changes back', function () {
+    $target = Target::factory()->create(['is_active' => false, 'label' => 'Asli']);
     $version = $target->version;
     $this->actingAs(User::factory()->create());
 
-    $this->patch("/targets/{$target->id}", ['version' => $version, 'scope_notes' => 'Izin baru'])->assertSessionHasNoErrors();
-    $this->patch("/targets/{$target->id}", ['version' => $target->fresh()->version, 'scope_notes' => 'Izin'])->assertSessionHasNoErrors();
+    $this->patch("/targets/{$target->id}", ['version' => $version, 'label' => 'Baru'])->assertSessionHasNoErrors();
+    $this->patch("/targets/{$target->id}", ['version' => $target->fresh()->version, 'label' => 'Asli'])->assertSessionHasNoErrors();
     $this->post("/targets/{$target->id}/activate", ['version' => $version])->assertSessionHasErrors('version');
     expect($target->fresh()->is_active)->toBeFalse();
 });
@@ -217,27 +202,14 @@ test('stale model archive does not undo a newer activation', function () {
     expect($target->fresh()->is_active)->toBeTrue();
 });
 
-test('model activation rejects blank scope notes', function ($notes) {
+test('model activation succeeds without scope notes and enforces optimistic version lock', function ($notes) {
     $target = Target::factory()->create(['is_active' => false, 'scope_notes' => $notes]);
-
-    expect($target->activate())->toBeFalse();
-    expect($target->fresh()->is_active)->toBeFalse();
-})->with([null, '', " \t\n", "\u{00a0}"]);
-
-test('model activation checks the stored scope atomically', function () {
-    $target = Target::factory()->create(['is_active' => false, 'scope_notes' => 'Izin']);
-    DB::table('targets')->where('id', $target->id)->update(['scope_notes' => null]);
-
-    expect($target->activate())->toBeFalse();
-    expect($target->fresh()->is_active)->toBeFalse();
-});
-
-test('model activation accepts nonblank scope', function () {
-    $target = Target::factory()->create(['is_active' => false, 'scope_notes' => 'Izin']);
+    $stale = Target::findOrFail($target->id);
 
     expect($target->activate())->toBeTrue();
     expect($target->fresh()->is_active)->toBeTrue();
-});
+    expect($stale->activate())->toBeFalse();
+})->with([null, '', 'Izin']);
 
 test('version migration preserves existing targets on sqlite', function () {
     $migration = require database_path('migrations/2026_11_30_000001_add_version_to_targets_table.php');

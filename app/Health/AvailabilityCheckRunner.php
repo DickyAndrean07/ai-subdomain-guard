@@ -13,6 +13,7 @@ use App\Network\HttpsEndpoint;
 use App\Network\HttpsFetcher;
 use App\Network\PublicIpPolicy;
 use App\Network\TargetEntryPolicy;
+use App\Network\TriggerAwareDnsResolver;
 use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\Reservation\RequestMutex;
@@ -339,7 +340,10 @@ final class AvailabilityCheckRunner
                     }
 
                     try {
-                        $ips = (new PublicIpPolicy)->validateAll($this->dns->resolve($host));
+                        $resolvedIps = $this->dns instanceof TriggerAwareDnsResolver
+                            ? $this->dns->resolveForTrigger($host, $check->trigger)
+                            : $this->dns->resolve($host);
+                        $ips = (new PublicIpPolicy)->validateAll($resolvedIps);
                     } catch (DomainException) {
                         return [
                             'attempt' => $attemptNumber,

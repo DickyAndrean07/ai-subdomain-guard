@@ -60,7 +60,10 @@ final class PublicTransport
                     'scan_id' => $scan->id, 'identity' => $identity, 'state' => 'stop', 'created_at' => now()->utc(),
                 ]);
                 // Fresh resolution for EACH request, under the I/O lock; no cached target IP.
-                $ips = (new PublicIpPolicy)->validateAll($this->dns->resolve($host));
+                $resolvedIps = $this->dns instanceof TriggerAwareDnsResolver
+                    ? $this->dns->resolveForTrigger($host, $scan->trigger)
+                    : $this->dns->resolve($host);
+                $ips = (new PublicIpPolicy)->validateAll($resolvedIps);
                 $this->pilot->assertReadyForTrigger($scan->trigger, $host, $path);
                 $this->assertActive($scan, $host);
                 if ($this->reservations->authorizeForRequest($reservation) === null) {

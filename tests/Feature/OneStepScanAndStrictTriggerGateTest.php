@@ -18,7 +18,9 @@ use App\Network\HttpsEndpoint;
 use App\Network\HttpsFetcher;
 use App\Network\PinnedHttpsTransport;
 use App\Network\PinnedTlsCertificateInspector;
+use App\Network\SystemDnsResolver;
 use App\Network\TlsCertificateInspector;
+use App\Network\TriggerAwareDnsResolver;
 use App\Scanning\PublicDatasetBootstrapper;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\PublicScanRunner;
@@ -523,4 +525,42 @@ test('authorization revoked while waiting in cooldown cancels before DNS/HTTP/TL
 
     expect($http->triggers)->toBe(['scheduled', 'scheduled'])
         ->and($tls->triggers)->toBe(['scheduled']);
+});
+
+test('SystemDnsResolver authorizes strictly by trigger so scheduled jobs resolve without a manual session and manual jobs never fall back to schedule', function () {
+    $user = bootIsolatedStrictTriggerDb();
+
+    // Schedule ACTIVE, Manual session INACTIVE
+    $scheduleSetting = PublicScheduleSetting::query()->create([
+        'id' => PublicScheduleSetting::SINGLETON_ID,
+        'is_enabled' => true,
+        'run_time_wib' => '07:00',
+        'authorized_until' => now()->addDays(5)->utc(),
+        'unattended_risk_accepted' => true,
+        'approval_reference' => 'Persetujuan jadwal harian Mas Aris',
+    ]);
+
+    $resolver = new SystemDnsResolver;
+
+    expect($resolver)->toBeInstanceOf(TriggerAwareDnsResolver::class);
+    // Scheduled trigger passes authorization gate without a manual session
+    expect(fn () => $resolver->assertAuthorizedForTrigger('poedak.gresikkab.go.id', 'scheduled'))->not->toThrow(DomainException::class);
+    // Manual trigger is strictly rejected even though schedule is active
+    expect(fn () => $resolver->assertAuthorizedForTrigger('poedak.gresikkab.go.id', 'manual'))->toThrow(DomainException::class);
+
+    // Now reverse: Manual session ACTIVE, Schedule INACTIVE
+    $scheduleSetting->update(['is_enabled' => false]);
+    PublicScanSession::query()->create([
+        'user_id' => $user->id,
+        'actor_identifier' => 'operator:'.$user->id,
+        'scope_domains' => ['gresikkab.go.id'],
+        'approval_reference' => 'Ref',
+        'risk_accepted' => true,
+        'risk_acknowledgement_text' => 'Manual session active.',
+        'starts_at' => now()->subMinute()->utc(),
+        'ends_at' => now()->addMinutes(60)->utc(),
+    ]);
+
+    expect(fn () => $resolver->assertAuthorizedForTrigger('poedak.gresikkab.go.id', 'manual'))->not->toThrow(DomainException::class);
+    expect(fn () => $resolver->assertAuthorizedForTrigger('poedak.gresikkab.go.id', 'scheduled'))->toThrow(DomainException::class);
 });

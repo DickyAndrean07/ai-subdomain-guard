@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Target;
 use App\Reports\ReportFilter;
 use App\Reports\ScanReportQuery;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -22,6 +23,7 @@ final class ReportController extends Controller
 
         return view('reports.index', [
             'dataset' => $dataset,
+            'targets' => Target::query()->orderBy('host')->get(['id', 'host', 'label']),
             'findingsPage' => $this->reports->paginateFindings($filter, 50, max(1, (int) $request->integer('findings_page', 1))),
             'occurrencesPage' => $this->reports->paginateOccurrences($filter, 100, max(1, (int) $request->integer('occurrences_page', 1))),
             'filter' => $filter,

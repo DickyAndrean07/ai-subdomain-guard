@@ -93,7 +93,5 @@
                 @endif
             </div>
         </div>
-
-        @include('targets.partials.public-session-panel')
     </div>
 </x-layouts::app>

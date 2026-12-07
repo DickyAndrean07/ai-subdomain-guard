@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 
 test('database worker processes a committed fixture scan against loopback', function () {
@@ -79,6 +80,52 @@ test('database worker processes a committed fixture scan against loopback', func
                 if (is_file($file)) {
                     usleep(50000);
                 }
+            }
+        }
+    }
+});
+
+test('sqlite connection applies default busy_timeout so concurrent writer processes wait cleanly without lock failure', function () {
+    $configured = config('database.connections.sqlite.busy_timeout');
+    expect($configured)->toBeInt()->toBeGreaterThanOrEqual(5000);
+
+    $database = tempnam(sys_get_temp_dir(), 'sqlite-busy-');
+    expect($database)->not->toBeFalse();
+
+    $holder = null;
+    try {
+        config()->set('database.connections.busy_timeout_check', [
+            ...config('database.connections.sqlite'),
+            'database' => $database,
+        ]);
+        DB::purge('busy_timeout_check');
+        $conn = DB::connection('busy_timeout_check');
+        $conn->statement('CREATE TABLE lock_probe (id INTEGER PRIMARY KEY AUTOINCREMENT, note TEXT)');
+
+        $pragmaTimeout = (int) ($conn->selectOne('PRAGMA busy_timeout')->timeout ?? 0);
+        expect($pragmaTimeout)->toBeGreaterThanOrEqual(5000);
+
+        // Hold a brief 250ms write lock in a child PHP process while the Laravel connection writes concurrently.
+        $holderCode = '$p = new PDO("sqlite:".'.var_export($database, true).'); $p->exec("BEGIN IMMEDIATE"); $p->exec("INSERT INTO lock_probe (note) VALUES (\"holder\")"); echo "LOCKED\n"; flush(); usleep(250000); $p->exec("COMMIT");';
+        $holder = new Process([PHP_BINARY, '-r', $holderCode], base_path());
+        $holder->setTimeout(10);
+        $holder->start();
+        $holder->waitUntil(static fn (string $type, string $out): bool => str_contains($out, 'LOCKED'));
+
+        $conn->table('lock_probe')->insert(['note' => 'waiter']);
+        $holder->wait();
+
+        expect($holder->isSuccessful())->toBeTrue($holder->getErrorOutput())
+            ->and($conn->table('lock_probe')->count())->toBe(2);
+    } finally {
+        if ($holder instanceof Process && $holder->isRunning()) {
+            $holder->stop();
+        }
+        DB::disconnect('busy_timeout_check');
+        DB::purge('busy_timeout_check');
+        foreach ([$database, $database.'-journal', $database.'-shm', $database.'-wal'] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
             }
         }
     }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\AvailabilityCheck;
+use App\Models\CertificateCheck;
 use App\Models\Finding;
 use App\Models\FindingOccurrence;
 use App\Models\Observation;
@@ -8,7 +10,9 @@ use App\Models\Target;
 use App\Models\User;
 use App\Reports\ReportFilter;
 use App\Reports\ScanReportQuery;
+use App\Scanning\PublicDatasetBootstrapper;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 it('requires an authenticated operator for reports', function (): void {
@@ -358,4 +362,93 @@ it('auto-submits report filters on change without rendering the Terapkan button'
         ->assertDontSee('Terapkan')
         ->assertSee('Unduh PDF')
         ->assertSee('status confirmed');
+});
+
+it('shows public dataset wording and separate B03/B04 summaries on screen and pdf when public dataset is active', function (): void {
+    config()->set([
+        'scanning.dataset' => 'public',
+        'database.connections.report_public_test' => [
+            'driver' => 'sqlite',
+            'url' => '',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+    ]);
+
+    DB::purge('report_public_test');
+    DB::setDefaultConnection('report_public_test');
+
+    try {
+        app(PublicDatasetBootstrapper::class)->initializeInMemoryForTesting('report_public_test');
+        Artisan::call('migrate', [
+            '--database' => 'report_public_test',
+            '--force' => true,
+            '--no-interaction' => true,
+        ]);
+
+        $user = User::factory()->create();
+        $target = Target::factory()->create(['host' => 'poedak.gresikkab.go.id']);
+
+        AvailabilityCheck::query()->create([
+            'target_id' => $target->id,
+            'target_path' => '/',
+            'target_url' => 'https://poedak.gresikkab.go.id/',
+            'trigger' => 'manual',
+            'status' => 'completed',
+            'classification' => 'responding',
+            'http_status' => 200,
+            'attempt_count' => 1,
+            'max_attempts' => 2,
+            'checker_version' => 'availability-1.0.0',
+            'started_at' => CarbonImmutable::parse('2026-12-02 02:00:00', 'UTC'),
+            'finished_at' => CarbonImmutable::parse('2026-12-02 02:00:05', 'UTC'),
+        ]);
+
+        CertificateCheck::query()->create([
+            'target_id' => $target->id,
+            'host_snapshot' => 'poedak.gresikkab.go.id',
+            'trigger' => 'manual',
+            'status' => 'completed',
+            'classification' => 'valid',
+            'days_remaining' => 83,
+            'hostname_matches' => true,
+            'chain_valid' => true,
+            'checker_version' => 'certificate-1.0.0',
+            'checked_at' => CarbonImmutable::parse('2026-12-02 02:00:10', 'UTC'),
+            'started_at' => CarbonImmutable::parse('2026-12-02 02:00:06', 'UTC'),
+            'finished_at' => CarbonImmutable::parse('2026-12-02 02:00:10', 'UTC'),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('reports.index', ['from' => '2026-12-02', 'to' => '2026-12-02', 'target_id' => $target->id]))
+            ->assertOk()
+            ->assertSee('Ringkasan pemeriksaan publik')
+            ->assertDontSee('Ringkasan fixture berdasarkan data tersimpan')
+            ->assertSee('Ketersediaan Akses (B03)')
+            ->assertSee('Merespons')
+            ->assertSee('Sertifikat TLS (B04)')
+            ->assertSee('Valid');
+
+        $filter = ReportFilter::fromValidated(['from' => '2026-12-02', 'to' => '2026-12-02', 'target_id' => $target->id]);
+        $summary = app(ScanReportQuery::class)->summary($filter);
+        $html = view('reports.pdf', [
+            'dataset' => app(ScanReportQuery::class)->dataset($filter, $summary),
+            'filter' => $filter,
+            'printedAt' => CarbonImmutable::now('UTC'),
+        ])->render();
+
+        expect($summary['dataset_mode'])->toBe('public')
+            ->and($summary['health_summary']['availability']['total'])->toBe(1)
+            ->and($summary['health_summary']['certificate']['total'])->toBe(1)
+            ->and($html)->toContain('Ringkasan pemeriksaan publik')
+            ->and($html)->not->toContain('data fixture/simulasi lokal')
+            ->and($html)->toContain('Ketersediaan akses (B03)')
+            ->and($html)->toContain('Sertifikat TLS (B04)');
+    } finally {
+        DB::disconnect('report_public_test');
+        DB::setDefaultConnection('sqlite');
+        DB::purge('report_public_test');
+        config()->set('scanning.dataset', 'fixture');
+    }
 });

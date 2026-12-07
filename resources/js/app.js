@@ -37,17 +37,275 @@ function bindCategoryFocus() {
         const cards = Array.from(scope.querySelectorAll('[data-cat-card]'));
         const rows = Array.from(scope.querySelectorAll('[data-cat-row]'));
         const segs = Array.from(scope.querySelectorAll('[data-cat-seg]'));
+        const spotlight = document.querySelector('[data-host-spotlight]');
+        const scrollHost = scope.querySelector('.hosts-bento');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let activeSpotlightCard = null;
+        let closeTimer = 0;
+        let openRaf = 0;
 
-        const clear = () => {
-            scope.classList.remove('has-cat-focus');
+        const iconForState = (state) => {
+            if (state === 'ok') return '✓';
+            if (state === 'warn') return '!';
+            if (state === 'danger') return '✕';
+            return '—';
+        };
+
+        const cancelPending = () => {
+            if (closeTimer) {
+                window.clearTimeout(closeTimer);
+                closeTimer = 0;
+            }
+            if (openRaf) {
+                cancelAnimationFrame(openRaf);
+                openRaf = 0;
+            }
+        };
+
+        const hideSpotlight = () => {
+            cancelPending();
+            activeSpotlightCard = null;
+            scope.classList.remove('has-card-spotlight');
+            if (spotlight instanceof HTMLElement) {
+                spotlight.classList.remove('is-open', 'is-snapping');
+            }
+        };
+
+        const renderSpotlightContent = (container, summary) => {
+            container.textContent = '';
+            container.style.setProperty('--cat-color', summary.color || '#ceed93');
+
+            const inner = document.createElement('div');
+            inner.className = 'host-spotlight-inner';
+
+            const head = document.createElement('div');
+            head.className = 'host-spotlight-head';
+
+            const idBox = document.createElement('div');
+            idBox.className = 'host-spotlight-id';
+            const dot = document.createElement('span');
+            dot.className = 'cat-dot';
+            dot.style.background = summary.color || '#ceed93';
+            const titleEl = document.createElement('strong');
+            titleEl.textContent = String(summary.title || summary.host || '');
+            const hostEl = document.createElement('small');
+            const path = summary.path && summary.path !== '/' ? summary.path : '';
+            hostEl.textContent = `${summary.host || ''}${path}`;
+            idBox.append(dot, titleEl, hostEl);
+
+            const badge = document.createElement('span');
+            badge.className = `host-spotlight-badge ${summary.active ? 'is-active' : 'is-inactive'}`;
+            badge.textContent = summary.active ? 'Aktif' : 'Nonaktif';
+            head.append(idBox, badge);
+
+            const list = document.createElement('ul');
+            list.className = 'host-spotlight-list';
+            const checks = Array.isArray(summary.checks) ? summary.checks : [];
+            checks.forEach((item) => {
+                const state = ['ok', 'warn', 'danger', 'none'].includes(item.state) ? item.state : 'none';
+                const li = document.createElement('li');
+                li.className = `host-spotlight-row is-${state}`;
+
+                const icon = document.createElement('span');
+                icon.className = 'host-spotlight-icon';
+                icon.textContent = iconForState(state);
+
+                const keyEl = document.createElement('span');
+                keyEl.className = 'host-spotlight-key';
+                keyEl.textContent = String(item.title || '');
+
+                const valEl = document.createElement('span');
+                valEl.className = 'host-spotlight-val';
+                valEl.textContent = String(item.label || '');
+
+                li.append(icon, keyEl, valEl);
+                list.appendChild(li);
+            });
+
+            const foot = document.createElement('div');
+            foot.className = 'host-spotlight-foot';
+            const timeEl = document.createElement('span');
+            timeEl.textContent = String(summary.checked_at || '');
+            const ctaEl = document.createElement('em');
+            ctaEl.textContent = 'Detail →';
+            foot.append(timeEl, ctaEl);
+
+            inner.append(head, list, foot);
+            container.appendChild(inner);
+        };
+
+        const snapSpotlightGeometryToCard = (card) => {
+            if (!(spotlight instanceof HTMLElement)) {
+                return;
+            }
+            const cardRect = card.getBoundingClientRect();
+            const cardIndex = cards.indexOf(card);
+            const gridStyles = scrollHost instanceof HTMLElement ? window.getComputedStyle(scrollHost) : null;
+            const colGap = gridStyles ? (parseFloat(gridStyles.columnGap) || 8) : 8;
+            const rowGap = gridStyles ? (parseFloat(gridStyles.rowGap) || 8) : 8;
+
+            // Detect real rendered grid columns & rows from live card rects
+            let colCount = 1;
+            if (cards.length > 1) {
+                const firstTop = Math.round(cards[0].getBoundingClientRect().top);
+                colCount = 0;
+                for (let i = 0; i < cards.length; i++) {
+                    if (Math.abs(Math.round(cards[i].getBoundingClientRect().top) - firstTop) <= 4) {
+                        colCount++;
+                    } else {
+                        break;
+                    }
+                }
+                colCount = Math.max(1, colCount);
+            }
+
+            const totalRows = Math.max(1, Math.ceil(cards.length / colCount));
+            const col = cardIndex >= 0 ? (cardIndex % colCount) : 0;
+            const row = cardIndex >= 0 ? Math.floor(cardIndex / colCount) : 0;
+
+            // Decide exact 2x2 grid block (4 kotak) without leaving the grid boundaries
+            const hostRect = scrollHost instanceof HTMLElement
+                ? scrollHost.getBoundingClientRect()
+                : { top: 10, bottom: window.innerHeight - 10 };
+            const defaultWidth = colCount >= 2 ? (cardRect.width * 2 + colGap) : cardRect.width;
+            const defaultHeight = cardRect.height * 2 + rowGap;
+
+            const expandRight = col < colCount - 1 || colCount === 1;
+            const fitsBelow = cardRect.top + defaultHeight <= Math.min(hostRect.bottom + 6, window.innerHeight - 10);
+            const expandDown = totalRows === 1 || row === 0 ? true : (row < totalRows - 1 && fitsBelow);
+
+            const startCol = expandRight ? col : Math.max(0, col - 1);
+            const endCol = expandRight ? Math.min(colCount - 1, col + 1) : col;
+            const startRow = expandDown ? row : Math.max(0, row - 1);
+            const endRow = expandDown ? Math.min(totalRows - 1, row + 1) : row;
+
+            const spanCols = Math.max(1, endCol - startCol + 1);
+            const spanRows = Math.max(1, endRow - startRow + 1);
+
+            let left = expandRight ? cardRect.left : (cardRect.right - defaultWidth);
+            let top = expandDown ? cardRect.top : (cardRect.bottom - defaultHeight);
+            let right = left + (spanCols >= 2 ? defaultWidth : cardRect.width);
+            let bottom = top + (spanRows >= 2 ? defaultHeight : defaultHeight);
+
+            // Snap pixel-perfectly to actual neighbor cell outer edges when present
+            const topLeftCard = cards[startRow * colCount + startCol];
+            const topRightCard = cards[startRow * colCount + endCol];
+            const bottomLeftCard = cards[endRow * colCount + startCol];
+            const bottomRightCard = cards[endRow * colCount + endCol];
+
+            if (topLeftCard) {
+                const r = topLeftCard.getBoundingClientRect();
+                left = r.left;
+                top = r.top;
+            }
+            if (topRightCard) {
+                right = topRightCard.getBoundingClientRect().right;
+            }
+            if (bottomLeftCard) {
+                bottom = bottomLeftCard.getBoundingClientRect().bottom;
+            } else if (bottomRightCard) {
+                bottom = bottomRightCard.getBoundingClientRect().bottom;
+            }
+
+            // Ensure 2-row height even when bottom row is partially filled
+            if (bottom - top < cardRect.height * 1.5) {
+                if (expandDown) {
+                    bottom = top + defaultHeight;
+                } else {
+                    top = bottom - defaultHeight;
+                }
+            }
+
+            const spotWidth = Math.min(window.innerWidth - 20, Math.round(right - left));
+            const spotHeight = Math.round(bottom - top);
+
+            left = Math.max(10, Math.min(window.innerWidth - spotWidth - 10, left));
+            top = Math.max(10, Math.min(window.innerHeight - spotHeight - 10, top));
+
+            const originX = expandRight ? 0 : 100;
+            const originY = expandDown ? 0 : 100;
+            const scaleX = Math.max(0.25, Math.min(1, cardRect.width / spotWidth));
+            const scaleY = Math.max(0.25, Math.min(1, cardRect.height / spotHeight));
+
+            spotlight.style.width = `${spotWidth}px`;
+            spotlight.style.height = `${spotHeight}px`;
+            spotlight.style.left = `${Math.round(left)}px`;
+            spotlight.style.top = `${Math.round(top)}px`;
+            spotlight.style.setProperty('--spot-ox', `${originX}%`);
+            spotlight.style.setProperty('--spot-oy', `${originY}%`);
+            spotlight.style.setProperty('--spot-sx', scaleX.toFixed(4));
+            spotlight.style.setProperty('--spot-sy', scaleY.toFixed(4));
+        };
+
+        const showSpotlight = (card) => {
+            if (!(spotlight instanceof HTMLElement)) {
+                return;
+            }
+            const raw = card.getAttribute('data-host-summary');
+            if (!raw) {
+                hideSpotlight();
+                return;
+            }
+            let summary;
+            try {
+                summary = JSON.parse(raw);
+            } catch {
+                hideSpotlight();
+                return;
+            }
+
+            cancelPending();
+            if (activeSpotlightCard === card && spotlight.classList.contains('is-open')) {
+                return;
+            }
+            activeSpotlightCard = card;
+            scope.classList.add('has-card-spotlight');
+
+            renderSpotlightContent(spotlight, summary);
+
+            if (reducedMotion) {
+                snapSpotlightGeometryToCard(card);
+                spotlight.classList.remove('is-snapping');
+                spotlight.classList.add('is-open');
+                return;
+            }
+
+            // FLIP: snap instantly to the hovered card's exact small rect (no fly-in from 0,0!)
+            spotlight.classList.add('is-snapping');
+            spotlight.classList.remove('is-open');
+            snapSpotlightGeometryToCard(card);
+            void spotlight.offsetWidth; // Force reflow at collapsed card rect + blur(18px)
+
+            // Play: expand smoothly from card's corner to 2x2 grid block + blur -> sharp
+            spotlight.classList.remove('is-snapping');
+            openRaf = requestAnimationFrame(() => {
+                openRaf = 0;
+                if (activeSpotlightCard === card) {
+                    spotlight.classList.add('is-open');
+                }
+            });
+        };
+
+        const clearNow = () => {
+            scope.classList.remove('has-cat-focus', 'has-card-spotlight');
             cards.forEach((el) => el.classList.remove('is-active'));
             rows.forEach((el) => el.classList.remove('is-active'));
             segs.forEach((el) => el.classList.remove('is-active'));
+            hideSpotlight();
+        };
+
+        const scheduleClear = () => {
+            cancelPending();
+            closeTimer = window.setTimeout(() => {
+                closeTimer = 0;
+                clearNow();
+            }, 65);
         };
 
         const highlight = (catKey, focusedCard = null) => {
+            cancelPending();
             if (!catKey) {
-                clear();
+                clearNow();
                 return;
             }
             scope.classList.add('has-cat-focus');
@@ -65,28 +323,46 @@ function bindCategoryFocus() {
             segs.forEach((el) => {
                 el.classList.toggle('is-active', el.getAttribute('data-cat-seg') === catKey);
             });
+            if (focusedCard instanceof HTMLElement) {
+                showSpotlight(focusedCard);
+            } else {
+                hideSpotlight();
+            }
         };
 
         cards.forEach((card) => {
             const catKey = card.getAttribute('data-cat-card');
-            card.addEventListener('pointerenter', () => highlight(catKey, card));
-            card.addEventListener('pointerleave', clear);
+            card.addEventListener('pointerenter', (event) => {
+                if (event.pointerType === 'touch') return;
+                highlight(catKey, card);
+            });
+            card.addEventListener('pointerleave', scheduleClear);
             card.addEventListener('focus', () => highlight(catKey, card));
-            card.addEventListener('blur', clear);
+            card.addEventListener('blur', clearNow);
         });
 
         rows.forEach((row) => {
             const catKey = row.getAttribute('data-cat-row');
             row.addEventListener('pointerenter', () => highlight(catKey));
-            row.addEventListener('pointerleave', clear);
+            row.addEventListener('pointerleave', clearNow);
             row.addEventListener('focus', () => highlight(catKey));
-            row.addEventListener('blur', clear);
+            row.addEventListener('blur', clearNow);
         });
 
         segs.forEach((seg) => {
             const catKey = seg.getAttribute('data-cat-seg');
             seg.addEventListener('pointerenter', () => highlight(catKey));
-            seg.addEventListener('pointerleave', clear);
+            seg.addEventListener('pointerleave', clearNow);
+        });
+
+        if (scrollHost instanceof HTMLElement) {
+            scrollHost.addEventListener('scroll', hideSpotlight, { passive: true });
+        }
+        window.addEventListener('resize', hideSpotlight, { passive: true });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                clearNow();
+            }
         });
     });
 }
@@ -291,6 +567,12 @@ function bindMeterDial() {
         const setState = (stateKey) => {
             const stop = stops[stateKey];
             if (!stop) return;
+            if (valueEl && typeof valueEl._cancelRoll === 'function') {
+                valueEl._cancelRoll();
+            }
+            if (arcEl instanceof SVGElement) {
+                arcEl.style.animation = 'none';
+            }
             dial.dataset.dialState = stateKey;
             animateNumber(Number(stop.value));
             if (unitEl) unitEl.textContent = String(stop.unit);
@@ -328,3 +610,152 @@ function bindMeterDial() {
 document.addEventListener('DOMContentLoaded', bindMeterDial);
 document.addEventListener('livewire:navigated', bindMeterDial);
 bindMeterDial();
+
+function bindBentoPreload() {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const formatter = new Intl.NumberFormat('id-ID');
+
+    document.querySelectorAll('[data-bento-preload]').forEach((bento) => {
+        if (!(bento instanceof HTMLElement) || bento.dataset.preloadBound === '1') {
+            return;
+        }
+        bento.dataset.preloadBound = '1';
+
+        if (reducedMotion) {
+            return;
+        }
+
+        // 1. Snappy number roll / count-up towards exact real DB counts (0 stays 0)
+        bento.querySelectorAll('[data-roll-number]').forEach((el) => {
+            if (!(el instanceof HTMLElement)) {
+                return;
+            }
+            const target = Number(el.dataset.rollNumber ?? '0');
+            if (!Number.isFinite(target) || target <= 0) {
+                return;
+            }
+            const delay = Math.max(0, Number(el.dataset.rollDelay ?? '280'));
+            const duration = target >= 10 ? 1250 : 900;
+            let rafId = 0;
+            let timerId = 0;
+            let cancelled = false;
+            let lastStepAt = 0;
+
+            el._cancelRoll = () => {
+                cancelled = true;
+                if (timerId) window.clearTimeout(timerId);
+                if (rafId) cancelAnimationFrame(rafId);
+            };
+
+            el.textContent = formatter.format(0);
+            timerId = window.setTimeout(() => {
+                if (cancelled) return;
+                const startTime = performance.now();
+                const tick = (now) => {
+                    if (cancelled) return;
+                    const t = Math.min(1, (now - startTime) / duration);
+                    if (t < 1 && now - lastStepAt < 38) {
+                        rafId = requestAnimationFrame(tick);
+                        return;
+                    }
+                    lastStepAt = now;
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    let displayVal = Math.round(target * eased);
+                    if (t < 0.55 && target >= 10) {
+                        const jitter = Math.round(Math.sin(now * 0.03) * Math.max(1, target * 0.16));
+                        displayVal = Math.max(1, Math.min(target, displayVal + jitter));
+                    }
+                    el.textContent = formatter.format(displayVal);
+                    if (t < 1) {
+                        rafId = requestAnimationFrame(tick);
+                    } else {
+                        el.textContent = formatter.format(target);
+                        rafId = 0;
+                    }
+                };
+                rafId = requestAnimationFrame(tick);
+            }, delay);
+        });
+
+        // 2. Terminal typewriter reveal on intro-foot monospace caption
+        bento.querySelectorAll('[data-terminal-reveal]').forEach((el) => {
+            if (!(el instanceof HTMLElement)) {
+                return;
+            }
+            const lines = el.innerHTML.split(/<br\s*\/?>/i).map((part) => {
+                const tmp = document.createElement('span');
+                tmp.innerHTML = part;
+                return (tmp.textContent || '').trim();
+            }).filter((line) => line.length > 0);
+
+            if (lines.length === 0) {
+                return;
+            }
+
+            const fullText = lines.join('\n');
+            const totalChars = fullText.length;
+            const duration = 1150;
+            const delay = 280;
+
+            const renderSlice = (count, showCursor) => {
+                const visible = fullText.slice(0, count);
+                const splitAt = Math.max(0, visible.length - 5);
+                const settled = visible.slice(0, splitAt);
+                const fresh = visible.slice(splitAt);
+
+                el.textContent = '';
+                const appendWithBreaks = (container, text, accent) => {
+                    const parts = text.split('\n');
+                    parts.forEach((segment, idx) => {
+                        if (idx > 0) container.appendChild(document.createElement('br'));
+                        if (segment.length > 0) {
+                            if (accent) {
+                                const span = document.createElement('span');
+                                span.className = 'terminal-typing-accent';
+                                span.textContent = segment;
+                                container.appendChild(span);
+                            } else {
+                                container.appendChild(document.createTextNode(segment));
+                            }
+                        }
+                    });
+                };
+
+                appendWithBreaks(el, settled, false);
+                appendWithBreaks(el, fresh, showCursor);
+
+                if (showCursor) {
+                    const cursor = document.createElement('span');
+                    cursor.className = 'terminal-cursor';
+                    cursor.setAttribute('aria-hidden', 'true');
+                    el.appendChild(cursor);
+                }
+            };
+
+            el.style.minHeight = `${el.getBoundingClientRect().height}px`;
+            renderSlice(0, true);
+
+            window.setTimeout(() => {
+                const startTime = performance.now();
+                const tick = (now) => {
+                    const t = Math.min(1, (now - startTime) / duration);
+                    const chars = Math.min(totalChars, Math.ceil(totalChars * t));
+                    renderSlice(chars, true);
+                    if (t < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        window.setTimeout(() => {
+                            renderSlice(totalChars, false);
+                            el.style.minHeight = '';
+                        }, 360);
+                    }
+                };
+                requestAnimationFrame(tick);
+            }, delay);
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', bindBentoPreload);
+document.addEventListener('livewire:navigated', bindBentoPreload);
+bindBentoPreload();

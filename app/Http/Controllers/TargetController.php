@@ -107,7 +107,6 @@ class TargetController extends Controller
             'selectedCategory' => $selectedCategory,
             'selectedCategoryMeta' => $selectedCategoryMeta,
             'searchQuery' => $searchQuery,
-            ...$this->publicUiContext(),
         ]);
     }
 
@@ -124,7 +123,6 @@ class TargetController extends Controller
             'host' => ['required', 'string', 'max:512'],
             'label' => ['nullable', 'string', 'max:255'],
             'service_category' => ['nullable', 'string', Rule::in(ServiceCategory::keys())],
-            'scope_notes' => ['nullable', 'string', 'max:10000'],
         ]);
 
         try {
@@ -161,8 +159,29 @@ class TargetController extends Controller
         $latestScan = $target->scans()->latest('id')->first();
 
         $allScans = $target->scans()
+            ->with('observations:id,scan_id,analysis_status')
             ->latest('id')
             ->get(['id', 'target_id', 'target_path', 'status', 'configuration', 'started_at', 'finished_at', 'created_at']);
+
+        $latestEvaluatedScan = $allScans->first(
+            static fn ($scan): bool => in_array($scan->status, ['completed', 'partial', 'failed'], true)
+        );
+        $judolSummary = ['label' => 'Belum dicek', 'state' => 'none'];
+        if ($latestEvaluatedScan !== null) {
+            $statuses = $latestEvaluatedScan->observations
+                ->pluck('analysis_status')
+                ->filter(static fn (mixed $value): bool => is_string($value) && $value !== '')
+                ->values();
+            if ($statuses->contains('suspicious_content')) {
+                $judolSummary = ['label' => 'Terindikasi mencurigakan', 'state' => 'danger'];
+            } elseif ($statuses->contains('no_signal') && ! $statuses->contains('inconclusive') && $latestEvaluatedScan->status === 'completed') {
+                $judolSummary = ['label' => 'Tidak ada sinyal', 'state' => 'ok'];
+            } elseif ($statuses->contains('no_signal')) {
+                $judolSummary = ['label' => 'Sebagian belum pasti', 'state' => 'warn'];
+            } else {
+                $judolSummary = ['label' => 'Belum meyakinkan', 'state' => 'warn'];
+            }
+        }
 
         $latestByPath = [];
         $activeByPath = [];
@@ -242,6 +261,8 @@ class TargetController extends Controller
         return view('targets.show', [
             'target' => $target,
             'latestScan' => $latestScan,
+            'latestEvaluatedScan' => $latestEvaluatedScan,
+            'judolSummary' => $judolSummary,
             'registeredPages' => $registeredPages,
             'idlePageCount' => $idlePageCount,
             'activePageCount' => $activePageCount,
@@ -276,10 +297,6 @@ class TargetController extends Controller
             'path' => ['sometimes', 'nullable', 'string', 'max:512'],
             'label' => ['nullable', 'string', 'max:255'],
             'service_category' => ['sometimes', 'nullable', 'string', Rule::in(ServiceCategory::keys())],
-            'scope_notes' => [$target->is_active ? 'required' : 'nullable', 'string', 'max:10000', 'regex:/\S/u'],
-        ], [
-            'scope_notes.required' => 'Catatan scope dan persetujuan wajib diisi untuk target aktif.',
-            'scope_notes.regex' => 'Catatan scope dan persetujuan tidak boleh hanya berisi spasi.',
         ]);
 
         if (array_key_exists('path', $data)) {
@@ -293,9 +310,6 @@ class TargetController extends Controller
         $version = $data['version'];
         unset($data['version']);
         $query = Target::whereKey($target->id)->where('version', $version);
-        if (array_key_exists('scope_notes', $data) && ($data['scope_notes'] === null || $data['scope_notes'] === '')) {
-            $query->where('is_active', false);
-        }
 
         if (! $query->update([...$data, 'version' => DB::raw('version + 1')])) {
             throw ValidationException::withMessages(['version' => 'Target telah berubah. Muat ulang dan periksa kembali.']);
@@ -345,13 +359,8 @@ class TargetController extends Controller
     public function activate(Request $request, Target $target): RedirectResponse
     {
         $version = $request->validate(['version' => ['required', 'integer', 'min:0']])['version'];
-        Validator::make(['scope_notes' => $target->scope_notes], [
-            'scope_notes' => ['required', 'string', 'regex:/\S/u'],
-        ], ['scope_notes.required' => 'Catatan scope dan persetujuan wajib diisi sebelum aktivasi.',
-            'scope_notes.regex' => 'Catatan scope dan persetujuan wajib diisi sebelum aktivasi.',
-        ])->validate();
 
-        if (! Target::whereKey($target->id)->where('version', $version)->where('is_active', false)->where('scope_notes', $target->scope_notes)->update(['is_active' => true, 'version' => DB::raw('version + 1')])) {
+        if (! Target::whereKey($target->id)->where('version', $version)->where('is_active', false)->update(['is_active' => true, 'version' => DB::raw('version + 1')])) {
             throw ValidationException::withMessages(['version' => 'Target telah berubah. Muat ulang dan periksa kembali.']);
         }
 

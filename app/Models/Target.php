@@ -156,6 +156,39 @@ class Target extends Model
         return $this->hasOne(Scan::class)->latestOfMany();
     }
 
+    /** @return HasOne<Scan, $this> */
+    public function latestEvaluatedScan(): HasOne
+    {
+        return $this->hasOne(Scan::class)->ofMany(
+            ['id' => 'max'],
+            static function (Builder $query): void {
+                $query->whereIn('status', ['completed', 'partial', 'failed']);
+            }
+        );
+    }
+
+    /** @return HasOne<AvailabilityCheck, $this> */
+    public function latestAvailabilityCheck(): HasOne
+    {
+        return $this->hasOne(AvailabilityCheck::class)->ofMany(
+            ['id' => 'max'],
+            static function (Builder $query): void {
+                $query->whereIn('status', ['completed', 'failed']);
+            }
+        );
+    }
+
+    /** @return HasOne<CertificateCheck, $this> */
+    public function latestCertificateCheck(): HasOne
+    {
+        return $this->hasOne(CertificateCheck::class)->ofMany(
+            ['id' => 'max'],
+            static function (Builder $query): void {
+                $query->whereIn('status', ['completed', 'failed']);
+            }
+        );
+    }
+
     /** @param Builder<static> $query
      * @return Builder<static>
      */
@@ -185,12 +218,8 @@ class Target extends Model
 
     public function activate(): bool
     {
-        if (! is_string($this->scope_notes) || preg_match('/\S/u', $this->scope_notes) !== 1) {
-            return false;
-        }
-
         $updated = static::whereKey($this->id)->where('version', $this->version)
-            ->where('is_active', false)->where('scope_notes', $this->scope_notes)
+            ->where('is_active', false)
             ->update(['is_active' => true, 'version' => DB::raw('version + 1')]);
         if ($updated) {
             $this->refresh();

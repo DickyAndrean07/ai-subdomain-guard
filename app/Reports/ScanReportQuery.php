@@ -2,16 +2,32 @@
 
 namespace App\Reports;
 
+use App\Models\AvailabilityCheck;
+use App\Models\CertificateCheck;
 use App\Models\Finding;
 use App\Models\FindingOccurrence;
 use App\Models\Scan;
+use App\Scanning\DatasetGuard;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Schema;
 
 final class ScanReportQuery
 {
-    /** @return array{filters: array<string, mixed>, metrics: array<string, int>, scan_lifecycle: array<int, array{status: string, trigger: string, count: int}>, review_statuses: array<int, array{status: string, count: int}>} */
+    /**
+     * @return array{
+     *     dataset_mode: string,
+     *     filters: array<string, mixed>,
+     *     metrics: array<string, int>,
+     *     scan_lifecycle: array<int, array{status: string, trigger: string, count: int}>,
+     *     review_statuses: array<int, array{status: string, count: int}>,
+     *     health_summary: array{
+     *         availability: array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>},
+     *         certificate: array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>}
+     *     }
+     * }
+     */
     public function summary(ReportFilter $filter): array
     {
         $scans = $this->scans($filter);
@@ -25,6 +41,7 @@ final class ScanReportQuery
             ->map(static fn (object $row): array => ['status' => (string) $row->review_status, 'count' => (int) $row->aggregate_count])->values()->all();
 
         return [
+            'dataset_mode' => app(DatasetGuard::class)->diagnose('public') === null ? 'public' : 'fixture',
             'filters' => $this->filters($filter),
             'metrics' => [
                 'scans' => (clone $scans)->count(),
@@ -35,12 +52,39 @@ final class ScanReportQuery
             ],
             'scan_lifecycle' => $scanLifecycle,
             'review_statuses' => $reviewStatuses,
+            'health_summary' => [
+                'availability' => $this->availabilitySummary($filter),
+                'certificate' => $this->certificateSummary($filter),
+            ],
         ];
     }
 
     /**
-     * @param  array{filters: array<string, mixed>, metrics: array<string, int>, scan_lifecycle: array<int, array{status: string, trigger: string, count: int}>, review_statuses: array<int, array{status: string, count: int}>}|null  $summary
-     * @return array{filters: array<string, mixed>, metrics: array<string, int>, scan_lifecycle: array<int, array{status: string, trigger: string, count: int}>, review_statuses: array<int, array{status: string, count: int}>, findings: Collection<int, Finding>, occurrences: Collection<int, FindingOccurrence>, evidence: Collection<int, FindingOccurrence>}
+     * @param  array{
+     *     dataset_mode: string,
+     *     filters: array<string, mixed>,
+     *     metrics: array<string, int>,
+     *     scan_lifecycle: array<int, array{status: string, trigger: string, count: int}>,
+     *     review_statuses: array<int, array{status: string, count: int}>,
+     *     health_summary: array{
+     *         availability: array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>},
+     *         certificate: array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>}
+     *     }
+     * }|null  $summary
+     * @return array{
+     *     dataset_mode: string,
+     *     filters: array<string, mixed>,
+     *     metrics: array<string, int>,
+     *     scan_lifecycle: array<int, array{status: string, trigger: string, count: int}>,
+     *     review_statuses: array<int, array{status: string, count: int}>,
+     *     health_summary: array{
+     *         availability: array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>},
+     *         certificate: array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>}
+     *     },
+     *     findings: Collection<int, Finding>,
+     *     occurrences: Collection<int, FindingOccurrence>,
+     *     evidence: Collection<int, FindingOccurrence>
+     * }
      */
     public function dataset(ReportFilter $filter, ?array $summary = null): array
     {
@@ -84,6 +128,88 @@ final class ScanReportQuery
             'finding_occurrences.observation_id', 'finding_occurrences.evidence_snippet',
         ])->with('observation:id,scan_id,identity,selected_text_snippet')->orderBy('finding_occurrences.id')
             ->paginate($perPage, ['*'], 'occurrences_page', $page);
+    }
+
+    /**
+     * @return array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>}
+     */
+    private function availabilitySummary(ReportFilter $filter): array
+    {
+        if (! Schema::hasTable('availability_checks')) {
+            return ['total' => 0, 'by_classification' => []];
+        }
+
+        $rows = AvailabilityCheck::query()
+            ->whereIn('status', ['completed', 'failed'])
+            ->whereRaw('COALESCE(finished_at, created_at) >= ?', [$filter->fromUtc->format('Y-m-d H:i:s')])
+            ->whereRaw('COALESCE(finished_at, created_at) < ?', [$filter->toExclusiveUtc->format('Y-m-d H:i:s')])
+            ->when($filter->targetIds !== [], fn (Builder $query): Builder => $query->whereIn('target_id', $filter->targetIds))
+            ->toBase()
+            ->selectRaw("COALESCE(classification, 'inconclusive') as cls, COUNT(*) as aggregate_count")
+            ->groupBy('cls')
+            ->orderBy('cls')
+            ->get();
+
+        $total = 0;
+        $byClassification = [];
+        foreach ($rows as $row) {
+            $cls = (string) $row->cls;
+            $count = (int) $row->aggregate_count;
+            $total += $count;
+            $byClassification[] = [
+                'classification' => $cls,
+                'label' => match ($cls) {
+                    'responding' => 'Merespons',
+                    'responding_with_error' => 'Merespons tetapi error / akses dibatasi',
+                    'unreachable_from_probe' => 'Tidak dapat diakses dari titik pemeriksaan',
+                    default => 'Belum pasti',
+                },
+                'count' => $count,
+            ];
+        }
+
+        return ['total' => $total, 'by_classification' => $byClassification];
+    }
+
+    /**
+     * @return array{total: int, by_classification: array<int, array{classification: string, label: string, count: int}>}
+     */
+    private function certificateSummary(ReportFilter $filter): array
+    {
+        if (! Schema::hasTable('certificate_checks')) {
+            return ['total' => 0, 'by_classification' => []];
+        }
+
+        $rows = CertificateCheck::query()
+            ->whereIn('status', ['completed', 'failed'])
+            ->whereRaw('COALESCE(checked_at, finished_at, created_at) >= ?', [$filter->fromUtc->format('Y-m-d H:i:s')])
+            ->whereRaw('COALESCE(checked_at, finished_at, created_at) < ?', [$filter->toExclusiveUtc->format('Y-m-d H:i:s')])
+            ->when($filter->targetIds !== [], fn (Builder $query): Builder => $query->whereIn('target_id', $filter->targetIds))
+            ->toBase()
+            ->selectRaw("COALESCE(classification, 'inconclusive') as cls, COUNT(*) as aggregate_count")
+            ->groupBy('cls')
+            ->orderBy('cls')
+            ->get();
+
+        $total = 0;
+        $byClassification = [];
+        foreach ($rows as $row) {
+            $cls = (string) $row->cls;
+            $count = (int) $row->aggregate_count;
+            $total += $count;
+            $byClassification[] = [
+                'classification' => $cls,
+                'label' => match ($cls) {
+                    'valid' => 'Valid',
+                    'expiring_soon' => 'Mendekati kedaluwarsa',
+                    'invalid' => 'Tidak valid',
+                    default => 'Belum pasti',
+                },
+                'count' => $count,
+            ];
+        }
+
+        return ['total' => $total, 'by_classification' => $byClassification];
     }
 
     /** @return array<string, mixed> */

@@ -22,20 +22,20 @@
         ],
     ];
 @endphp
-<div class="bento">
+<div class="bento" data-bento-preload>
     <section class="tile intro">
         @if (empty($isPublicDataset))
             <div class="kicker"><span class="indicator"></span> Simulasi lokal</div>
         @endif
         <h1>Ringkasan <br>operator</h1><p class="sub">Halo, {{ auth()->user()->name }}.</p>
-        <div class="intro-foot"><p>Beranda · Dua identitas<br>Jadwal {{ config('fixture-scheduler.enabled') ? 'diaktifkan di konfigurasi' : 'dinonaktifkan' }}</p>
+        <div class="intro-foot"><p data-terminal-reveal>Beranda · Dua identitas<br>Jadwal {{ config('fixture-scheduler.enabled') ? 'diaktifkan di konfigurasi' : 'dinonaktifkan' }}</p>
             <a class="action" href="{{ route('targets.create') }}">+ Tambah target</a>
         </div>
     </section>
     <section class="tile meter meter-dial" data-meter-dial data-dial-state="center" data-stops='@json($dialStops)'>
         <h2 class="kicker"><span class="meter-kicker-icon" aria-hidden="true">◔</span> Pemeriksaan</h2>
         <div class="meter-readout">
-            <div class="big" data-meter-value>{{ number_format($totalScans) }}</div>
+            <div class="big" data-meter-value data-roll-number="{{ (int) $totalScans }}" data-roll-delay="280">{{ number_format($totalScans) }}</div>
             <p class="sub" data-meter-unit>Total Pemeriksaan</p>
         </div>
         <div class="dial-stage">
@@ -72,21 +72,21 @@
             </svg>
             <div class="meter-foot">
                 <button type="button" class="meter-meta meter-meta-left" data-dial-trigger="left">
-                    <span class="meter-meta-num">{{ $todayTotal }}</span>
+                    <span class="meter-meta-num" data-roll-number="{{ $todayTotal }}" data-roll-delay="440">{{ $todayTotal }}</span>
                     <span><strong>HARI INI</strong><small>{{ $day->format('d.m.Y') }} WIB</small></span>
                 </button>
                 <button type="button" class="meter-meta meter-meta-right" data-dial-trigger="right">
                     <span><strong>SELESAI</strong><small>Status completed</small></span>
-                    <span class="meter-meta-num">{{ $completedScans }}</span>
+                    <span class="meter-meta-num" data-roll-number="{{ (int) $completedScans }}" data-roll-delay="520">{{ $completedScans }}</span>
                 </button>
             </div>
         </div>
     </section>
     <section class="tile queue">
-        <div class="tile-head"><h2>Perlu ditinjau</h2><span @class(['number', 'has-findings' => $reviewCount > 0])>{{ $reviewCount }}</span></div>
+        <div class="tile-head"><h2>Perlu ditinjau</h2><span @class(['number', 'has-findings' => $reviewCount > 0]) data-roll-number="{{ (int) $reviewCount }}" data-roll-delay="380">{{ $reviewCount }}</span></div>
         <div class="tile-scroll" tabindex="0" aria-label="Daftar temuan perlu ditinjau">
         @forelse ($findings as $finding)
-            <article class="entry"><div><strong>{{ $finding->target->host }}</strong>
+            <article class="entry" style="--stagger-i: {{ min($loop->index, 12) }}"><div><strong>{{ $finding->target->host }}</strong>
                 <p>{{ Str::limit($finding->latestOccurrence?->evidence_snippet ?: $finding->category, 160) }}</p>
                 <small>{{ $finding->last_seen_at?->timezone('Asia/Jakarta')->format('d/m/Y H.i') }} WIB</small></div>
                 @if ($finding->latestOccurrence)<a class="jump" href="{{ route('scans.show', $finding->latestOccurrence->scan_id) }}">Buka bukti →</a>@endif
@@ -100,12 +100,12 @@
         <div class="target-overview" data-category-scope>
             <div class="target-summary">
                 <div class="target-total">
-                    <div class="big">{{ $targetCount }}</div>
+                    <div class="big" data-roll-number="{{ (int) $targetCount }}" data-roll-delay="480">{{ $targetCount }}</div>
                     <p class="sub">{{ $activeCount }} aktif · {{ $targetCount - $activeCount }} nonaktif</p>
                 </div>
                 <ul class="cat-legend tile-scroll" tabindex="0" aria-label="Ringkasan kategori Layanan Publik">
                     @foreach ($categoryBreakdown as $cat)
-                        <li @class(['cat-row', 'is-zero' => $cat['count'] === 0]) data-cat-row="{{ $cat['key'] }}" style="--cat-color: {{ $cat['color'] }}" tabindex="0">
+                        <li @class(['cat-row', 'is-zero' => $cat['count'] === 0]) data-cat-row="{{ $cat['key'] }}" style="--cat-color: {{ $cat['color'] }}; --stagger-i: {{ min($loop->index, 12) }}" tabindex="0">
                             <span class="cat-swatch" style="background: {{ $cat['color'] }}" aria-hidden="true"></span>
                             <span class="cat-label" title="{{ $cat['label'] }}">{{ $cat['label'] }}</span>
                             <span class="cat-count">{{ $cat['count'] }}</span>
@@ -116,8 +116,11 @@
             <div class="target-showcase">
                 <div class="hosts hosts-bento tile-scroll" tabindex="0" aria-label="Daftar target terdaftar">
                     @forelse ($targets as $target)
-                        @php $catMeta = $target->serviceCategoryMeta(); @endphp
-                        <a class="host host-mini" href="{{ route('targets.show', $target) }}" data-cat-card="{{ $catMeta['key'] }}" style="--cat-color: {{ $catMeta['color'] }}" title="{{ $target->displayName() }} · {{ $catMeta['label'] }}">
+                        @php
+                            $catMeta = $target->serviceCategoryMeta();
+                            $hoverSummary = $targetHoverSummaries[$target->id] ?? null;
+                        @endphp
+                        <a class="host host-mini" href="{{ route('targets.show', $target) }}" data-cat-card="{{ $catMeta['key'] }}" @if ($hoverSummary) data-host-summary="{{ json_encode($hoverSummary, JSON_UNESCAPED_UNICODE) }}" @endif style="--cat-color: {{ $catMeta['color'] }}; --stagger-i: {{ min($loop->index, 14) }}" aria-label="{{ $target->displayName() }} ({{ $target->host }})">
                             <div class="host-mini-top">
                                 <span class="cat-dot" style="background: {{ $catMeta['color'] }}" aria-label="{{ $catMeta['label'] }}"></span>
                             </div>
@@ -132,7 +135,7 @@
                 </div>
                 <div class="cat-bar" role="img" aria-label="Proporsi kategori target terdaftar">
                     @forelse ($categoryBarSegments as $seg)
-                        <span class="cat-bar-seg" data-cat-seg="{{ $seg['key'] }}" style="width: {{ number_format($seg['exact_percent'], 3, '.', '') }}%; background: {{ $seg['color'] }}; --cat-color: {{ $seg['color'] }}" title="{{ $seg['label'] }}: {{ $seg['count'] }}"></span>
+                        <span class="cat-bar-seg" data-cat-seg="{{ $seg['key'] }}" style="width: {{ number_format($seg['exact_percent'], 3, '.', '') }}%; background: {{ $seg['color'] }}; --cat-color: {{ $seg['color'] }}; --stagger-i: {{ min($loop->index, 10) }}" title="{{ $seg['label'] }}: {{ $seg['count'] }}"></span>
                     @empty
                         <span class="cat-bar-empty"></span>
                     @endforelse
@@ -140,5 +143,6 @@
             </div>
         </div>
     </section>
+    <div class="host-spotlight" data-host-spotlight aria-hidden="true"></div>
 </div>
 </x-layouts::app>
