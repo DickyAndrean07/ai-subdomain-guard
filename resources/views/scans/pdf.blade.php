@@ -29,7 +29,7 @@
     };
     $analysisLabel = static fn (?string $st): string => match ($st) {
         'suspicious_content' => 'Indikasi konten mencurigakan',
-        'no_signal' => 'Tidak ada sinyal pada halaman ini',
+        'no_signal' => 'Tidak ada indikasi judol pada halaman ini',
         'inconclusive' => 'Belum pasti (tidak konklusif)',
         default => $st ?: 'Belum dianalisis',
     };
@@ -389,7 +389,7 @@
 
     <h2 class="section-title">IV. Catatan dan Batasan Pemeriksaan</h2>
     <ol class="notes-list">
-        <li>Pemeriksaan hanya mencatat kondisi halaman exact yang diperiksa pada waktu scan. Hasil tanpa sinyal (<em>no signal</em>) tidak menjamin seluruh halaman lain dalam subdomain bebas dari gangguan.</li>
+        <li>Pemeriksaan hanya mencatat kondisi halaman exact yang diperiksa pada waktu scan. Hasil <em>tidak ada indikasi judol</em> hanya berlaku untuk halaman tersebut, bukan klaim aman untuk seluruh halaman lain dalam subdomain yang tidak diperiksa.</li>
         <li>Simulasi User-Agent bot bukan merupakan crawler mesin pencari asli. Perbedaan respons antar-identitas merupakan petunjuk tinjauan, bukan vonis otomatis.</li>
         <li>Hasil pemeriksaan <strong>Ketersediaan Akses</strong> dan <strong>Sertifikat SSL/TLS</strong> dicatat terpisah dan bukan merupakan temuan judi online maupun vonis situs tidak aktif (<em>down</em>).</li>
     </ol>

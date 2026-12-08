@@ -178,7 +178,7 @@ class TargetController extends Controller
             if ($statuses->contains('suspicious_content')) {
                 $judolSummary = ['label' => 'Terindikasi mencurigakan', 'state' => 'danger'];
             } elseif ($statuses->contains('no_signal') && ! $statuses->contains('inconclusive') && $latestEvaluatedScan->status === 'completed') {
-                $judolSummary = ['label' => 'Tidak ada sinyal', 'state' => 'ok'];
+                $judolSummary = ['label' => 'Tidak ada indikasi judol', 'state' => 'ok'];
             } elseif ($statuses->contains('no_signal')) {
                 $judolSummary = ['label' => 'Sebagian belum pasti', 'state' => 'warn'];
             } else {

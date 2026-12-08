@@ -105,7 +105,7 @@ it('exposes honest per-target judol, https, and ssl checklist summaries for hove
 
             return is_array($okSummary)
                 && is_array($emptySummary)
-                && ($okSummary['checks'][0]['label'] ?? null) === 'Tidak ada sinyal'
+                && ($okSummary['checks'][0]['label'] ?? null) === 'Tidak ada indikasi judol'
                 && ($okSummary['checks'][0]['state'] ?? null) === 'ok'
                 && ($okSummary['checks'][1]['label'] ?? null) === 'Merespons · HTTP 200'
                 && ($okSummary['checks'][1]['state'] ?? null) === 'ok'

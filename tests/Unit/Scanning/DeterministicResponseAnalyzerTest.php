@@ -63,7 +63,7 @@ class DeterministicResponseAnalyzerTest extends TestCase
         ]);
 
         $this->assertSame('no_signal', $result['status']);
-        $this->assertStringContainsString('tidak ditemukan sinyal', strtolower($result['reason']));
-        $this->assertStringContainsString('bukan klaim bahwa situs aman', strtolower($result['reason']));
+        $this->assertStringContainsString('tidak ditemukan indikasi judol', strtolower($result['reason']));
+        $this->assertStringContainsString('bukan klaim aman', strtolower($result['reason']));
     }
 }

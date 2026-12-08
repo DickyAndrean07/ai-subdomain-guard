@@ -40,11 +40,11 @@ final class DeterministicResponseAnalyzer
         if ($educational && $gambling) {
             return $this->result(
                 'no_signal',
-                'Konten memuat konteks berita/edukasi tentang judi atau penipuan tanpa pola promosi yang diuji; tidak ditemukan sinyal pada beranda yang diperiksa.',
+                'Konten memuat konteks berita/edukasi tentang judi atau penipuan tanpa pola promosi; tidak ditemukan indikasi judol pada halaman yang diperiksa (bukan klaim aman untuk halaman lain yang tidak di-scan).',
             );
         }
 
-        return $this->result('no_signal', 'Tidak ditemukan sinyal pada beranda yang diperiksa; hasil ini bukan klaim bahwa situs aman.');
+        return $this->result('no_signal', 'Tidak ditemukan indikasi judol/SEO spam pada halaman yang diperiksa; hasil ini bukan klaim aman untuk halaman lain yang tidak di-scan.');
     }
 
     /**

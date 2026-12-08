@@ -353,7 +353,7 @@ final class DashboardController extends Controller
             return [
                 'key' => 'judol',
                 'title' => 'Konten / Judol',
-                'label' => 'Tidak ada sinyal',
+                'label' => 'Tidak ada indikasi judol',
                 'state' => 'ok',
             ];
         }

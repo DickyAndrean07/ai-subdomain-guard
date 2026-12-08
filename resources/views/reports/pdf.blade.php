@@ -606,7 +606,7 @@
     <ol class="notes-list">
         <li>
             @if ($isPublic)
-                Laporan ini merupakan ringkasan pemeriksaan publik berdasarkan data tersimpan pada halaman terdaftar saat pengecekan dilakukan; hasil tanpa sinyal (<em>no signal</em>) tidak menjamin seluruh halaman dalam subdomain bebas dari gangguan.
+                Laporan ini merupakan ringkasan pemeriksaan publik berdasarkan data tersimpan pada halaman terdaftar saat pengecekan dilakukan; hasil <em>tidak ada indikasi judol</em> hanya berlaku pada halaman yang diperiksa, bukan klaim aman untuk halaman lain yang tidak di-scan.
             @else
                 Laporan ini bersumber dari data simulasi lokal (fixture) untuk keperluan pengujian dan bukan merupakan hasil pemeriksaan layanan publik.
             @endif
