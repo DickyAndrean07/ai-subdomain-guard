@@ -151,6 +151,19 @@
                         <span>Sertifikat SSL</span>
                         <span class="td-pill is-{{ $sidebarCertState }}">{{ $sidebarCertLabel }}</span>
                     </div>
+                    @if ($judolNeedsReport)
+                        <div class="mt-2.5">
+                            @if ($judolWaUrl)
+                                <a href="{{ $judolWaUrl }}" target="_blank" rel="noopener noreferrer" class="wa-btn is-dark w-full justify-center" title="Laporkan indikasi judol ke {{ $waDivisions['judol'] }} via WhatsApp">
+                                    Laporkan Judol via WA →
+                                </a>
+                            @else
+                                <a href="{{ route('contacts.edit') }}" class="td-btn-dark w-full justify-center text-xs">
+                                    Atur WA {{ $waDivisions['judol'] }}
+                                </a>
+                            @endif
+                        </div>
+                    @endif
                 </div>
 
                 <hr class="td-sb-hr">
@@ -313,6 +326,18 @@
                                 </div>
 
                                 <div class="td-page-actions">
+                                    @if ($page['availability_needs_report'])
+                                        @if ($page['availability_wa_url'])
+                                            <a href="{{ $page['availability_wa_url'] }}" target="_blank" rel="noopener noreferrer" class="wa-btn" title="Laporkan gangguan akses ke {{ $waDivisions['availability'] }} via WhatsApp">
+                                                Lapor WA Akses →
+                                            </a>
+                                        @else
+                                            <a href="{{ route('contacts.edit') }}" class="rounded border border-emerald-600/50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                                Atur WA Akses
+                                            </a>
+                                        @endif
+                                    @endif
+
                                     @if ($healthGateDenialReason === null)
                                         @if ($page['has_active_availability'])
                                             <span class="td-pill is-sky">Cek akses antre</span>
@@ -488,6 +513,20 @@
 
                         @if ($latestCertificateCheck->reason)
                             <p class="mt-2 mb-0 text-xs text-zinc-600 dark:text-zinc-300">{{ $latestCertificateCheck->reason }}</p>
+                        @endif
+
+                        @if ($certNeedsReport)
+                            <div class="mt-3">
+                                @if ($certWaUrl)
+                                    <a href="{{ $certWaUrl }}" target="_blank" rel="noopener noreferrer" class="wa-btn" title="Laporkan sertifikat SSL ke {{ $waDivisions['certificate'] }} via WhatsApp">
+                                        Laporkan SSL ke {{ $waDivisions['certificate'] }} via WA →
+                                    </a>
+                                @else
+                                    <a href="{{ route('contacts.edit') }}" class="inline-flex items-center rounded border border-emerald-600/50 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                        Atur nomor WA {{ $waDivisions['certificate'] }}
+                                    </a>
+                                @endif
+                            </div>
                         @endif
                     @else
                         <p class="m-0 text-xs text-zinc-600 dark:text-zinc-300">Belum ada pemeriksaan sertifikat TLS untuk hostname <code>{{ $target->host }}</code>.</p>

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
+use App\Models\Finding;
+use App\Models\IncidentContact;
 use App\Models\PublicScanSession;
 use App\Models\Target;
 use App\Network\SameHostRedirectSuggestion;
@@ -11,6 +13,7 @@ use App\Network\TargetEntryPolicy;
 use App\Scanning\DatasetGuard;
 use App\Scanning\PublicPilotGate;
 use App\Support\ServiceCategory;
+use App\Support\WhatsAppReportLinkBuilder;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -226,6 +229,13 @@ class TargetController extends Controller
         $hasActiveCertificateCheck = $certificateTableReady
             && $target->certificateChecks()->whereIn('status', ['queued', 'running'])->exists();
 
+        $contacts = IncidentContact::indexedByType();
+        $waBuilder = new WhatsAppReportLinkBuilder;
+        $availContact = $contacts[IncidentContact::TYPE_AVAILABILITY] ?? null;
+        $certContact = $contacts[IncidentContact::TYPE_CERTIFICATE] ?? null;
+        $judolContact = $contacts[IncidentContact::TYPE_JUDOL] ?? null;
+        $contactDefs = IncidentContact::definitions();
+
         $registeredPages = [];
         $idlePageCount = 0;
         $activePageCount = 0;
@@ -236,14 +246,36 @@ class TargetController extends Controller
             } else {
                 $idlePageCount++;
             }
+            $pageAvail = $latestAvailabilityByPath[$page['path']] ?? null;
+            $availWaUrl = $pageAvail instanceof AvailabilityCheck
+                && in_array($pageAvail->classification, ['unreachable_from_probe', 'responding_with_error'], true)
+                ? $waBuilder->forAvailability($availContact, $target, $pageAvail)
+                : null;
             $registeredPages[] = [
                 ...$page,
                 'latest_scan' => $latestByPath[$page['path']] ?? null,
                 'has_active_scan' => $hasActive,
-                'latest_availability' => $latestAvailabilityByPath[$page['path']] ?? null,
+                'latest_availability' => $pageAvail,
                 'has_active_availability' => isset($activeAvailabilityByPath[$page['path']]),
+                'availability_wa_url' => $availWaUrl,
+                'availability_needs_report' => $pageAvail instanceof AvailabilityCheck
+                    && in_array($pageAvail->classification, ['unreachable_from_probe', 'responding_with_error'], true),
             ];
         }
+
+        $certNeedsReport = $latestCertificateCheck instanceof CertificateCheck
+            && in_array($latestCertificateCheck->classification, ['expiring_soon', 'invalid'], true);
+        $certWaUrl = $certNeedsReport
+            ? $waBuilder->forCertificate($certContact, $target, $latestCertificateCheck)
+            : null;
+        $latestPendingFinding = Finding::needsReview()
+            ->where('target_id', $target->id)
+            ->with('latestOccurrence')
+            ->latest('id')
+            ->first();
+        $judolWaUrl = $latestPendingFinding instanceof Finding
+            ? $waBuilder->forJudol($judolContact, $target, $latestPendingFinding, $latestPendingFinding->latestOccurrence?->scan_id)
+            : null;
 
         $healthGateDenialReason = null;
         if (! $isPublicDataset) {
@@ -278,6 +310,15 @@ class TargetController extends Controller
             'hasActiveCertificateCheck' => $hasActiveCertificateCheck,
             'certificateWarningThresholdDays' => CertificateCheck::EXPIRING_SOON_THRESHOLD_DAYS,
             'availabilityMaxAttempts' => AvailabilityCheck::MAX_ATTEMPTS,
+            'waDivisions' => [
+                'judol' => $judolContact?->displayDivision() ?? $contactDefs[IncidentContact::TYPE_JUDOL]['default_division'],
+                'availability' => $availContact?->displayDivision() ?? $contactDefs[IncidentContact::TYPE_AVAILABILITY]['default_division'],
+                'certificate' => $certContact?->displayDivision() ?? $contactDefs[IncidentContact::TYPE_CERTIFICATE]['default_division'],
+            ],
+            'judolNeedsReport' => $latestPendingFinding instanceof Finding,
+            'judolWaUrl' => $judolWaUrl,
+            'certNeedsReport' => $certNeedsReport,
+            'certWaUrl' => $certWaUrl,
             ...$publicContext,
         ]);
     }

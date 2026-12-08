@@ -8,12 +8,14 @@ use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\Finding;
 use App\Models\FindingOccurrence;
+use App\Models\IncidentContact;
 use App\Models\Observation;
 use App\Models\ReviewEvent;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Network\SameHostRedirectSuggestion;
 use App\Scanning\IdentityComparisonAnalyzer;
+use App\Support\WhatsAppReportLinkBuilder;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
@@ -141,7 +143,7 @@ final class ScanEvidenceController extends Controller
 
     public function show(Scan $scan, IdentityComparisonAnalyzer $comparisonAnalyzer): View
     {
-        $scan->load('target:id,host,path,version');
+        $scan->load('target:id,host,path,label,version');
         $rawObservations = Observation::query()
             ->where('scan_id', $scan->getKey())
             ->orderByRaw("case identity when 'regular_user' then 0 when 'bot_simulated' then 1 else 2 end")
@@ -233,6 +235,44 @@ final class ScanEvidenceController extends Controller
             default => 'Tidak ada hasil analisis konten',
         };
 
+        $contacts = IncidentContact::indexedByType();
+        $waBuilder = new WhatsAppReportLinkBuilder;
+        $contactDefs = IncidentContact::definitions();
+        $firstLinkedFinding = FindingOccurrence::query()
+            ->where('scan_id', $scan->getKey())
+            ->with('finding')
+            ->first()?->finding;
+
+        $waReports = [
+            'judol' => [
+                'show' => $firstLinkedFinding instanceof Finding,
+                'url' => ($firstLinkedFinding instanceof Finding && $target instanceof Target)
+                    ? $waBuilder->forJudol($contacts[IncidentContact::TYPE_JUDOL] ?? null, $target, $firstLinkedFinding, (int) $scan->getKey())
+                    : null,
+                'division' => ($contacts[IncidentContact::TYPE_JUDOL] ?? null)?->displayDivision() ?? $contactDefs[IncidentContact::TYPE_JUDOL]['default_division'],
+            ],
+            'availability' => [
+                'show' => $linkedAvailability instanceof AvailabilityCheck
+                    && in_array($linkedAvailability->classification, ['unreachable_from_probe', 'responding_with_error'], true),
+                'url' => ($linkedAvailability instanceof AvailabilityCheck
+                    && in_array($linkedAvailability->classification, ['unreachable_from_probe', 'responding_with_error'], true)
+                    && $target instanceof Target)
+                    ? $waBuilder->forAvailability($contacts[IncidentContact::TYPE_AVAILABILITY] ?? null, $target, $linkedAvailability)
+                    : null,
+                'division' => ($contacts[IncidentContact::TYPE_AVAILABILITY] ?? null)?->displayDivision() ?? $contactDefs[IncidentContact::TYPE_AVAILABILITY]['default_division'],
+            ],
+            'certificate' => [
+                'show' => $linkedCertificate instanceof CertificateCheck
+                    && in_array($linkedCertificate->classification, ['expiring_soon', 'invalid'], true),
+                'url' => ($linkedCertificate instanceof CertificateCheck
+                    && in_array($linkedCertificate->classification, ['expiring_soon', 'invalid'], true)
+                    && $target instanceof Target)
+                    ? $waBuilder->forCertificate($contacts[IncidentContact::TYPE_CERTIFICATE] ?? null, $target, $linkedCertificate)
+                    : null,
+                'division' => ($contacts[IncidentContact::TYPE_CERTIFICATE] ?? null)?->displayDivision() ?? $contactDefs[IncidentContact::TYPE_CERTIFICATE]['default_division'],
+            ],
+        ];
+
         return view('scans.show', [
             'scan' => [
                 'id' => $scan->getKey(),
@@ -252,6 +292,7 @@ final class ScanEvidenceController extends Controller
             'judolSummaryLabel' => $judolSummaryLabel,
             'linkedAvailability' => $linkedAvailability,
             'linkedCertificate' => $linkedCertificate,
+            'waReports' => $waReports,
             'redirectSuggestion' => $redirectSuggestion,
             'comparison' => $comparison,
             'observations' => $observations,

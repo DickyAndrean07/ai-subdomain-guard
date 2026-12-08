@@ -10,7 +10,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $target_id
+ * @property string $checker_type
+ * @property string $category
+ * @property string $fingerprint
+ * @property string $severity
+ * @property string $review_status
+ * @property int $review_version
+ * @property Carbon|null $first_seen_at
+ * @property Carbon|null $last_seen_at
+ * @property string|null $resolution_notes
+ */
 class Finding extends Model
 {
     /** @use HasFactory<FindingFactory> */

@@ -1,0 +1,161 @@
+<?php
+
+use App\Models\AvailabilityCheck;
+use App\Models\CertificateCheck;
+use App\Models\Finding;
+use App\Models\IncidentContact;
+use App\Models\Scan;
+use App\Models\Target;
+use App\Models\User;
+use App\Support\WhatsAppReportLinkBuilder;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+
+test('guest cannot access or update incident contact settings', function () {
+    $this->get(route('contacts.edit'))->assertRedirect(route('login'));
+    $this->put(route('contacts.update'), [])->assertRedirect(route('login'));
+});
+
+test('operator can save and normalize 3 separate WhatsApp PIC contacts with CSRF protection', function () {
+    $user = User::factory()->create();
+
+    $this->app->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+    {
+        protected function runningUnitTests()
+        {
+            return false;
+        }
+    });
+
+    $this->actingAs($user)
+        ->put(route('contacts.update'), [])
+        ->assertStatus(419);
+
+    $this->actingAs($user)
+        ->withSession(['_token' => 'csrf-contacts'])
+        ->put(route('contacts.update'), [
+            '_token' => 'csrf-contacts',
+            'contacts' => [
+                'judol' => [
+                    'division_name' => 'Bidang Persandian & Keamanan Informasi',
+                    'pic_name' => 'Mas Aris',
+                    'whatsapp_number' => '0812-3456-7890',
+                ],
+                'availability' => [
+                    'division_name' => 'Bidang Infrastruktur TIK',
+                    'pic_name' => 'Tim Jaringan',
+                    'whatsapp_number' => '+62 813-2222-3333',
+                ],
+                'certificate' => [
+                    'division_name' => 'Bidang Infrastruktur & SSL',
+                    'pic_name' => 'Admin Server',
+                    'whatsapp_number' => '6285711112222',
+                ],
+            ],
+        ])
+        ->assertRedirect(route('contacts.edit'))
+        ->assertSessionHasNoErrors();
+
+    expect(IncidentContact::query()->where('incident_type', 'judol')->first()?->whatsapp_number)->toBe('6281234567890')
+        ->and(IncidentContact::query()->where('incident_type', 'availability')->first()?->whatsapp_number)->toBe('6281322223333')
+        ->and(IncidentContact::query()->where('incident_type', 'certificate')->first()?->whatsapp_number)->toBe('6285711112222');
+});
+
+test('dashboard Perlu ditinjau shows all 3 tracks separately and renders sanitized wa.me links', function () {
+    $user = User::factory()->create();
+
+    IncidentContact::query()->create([
+        'incident_type' => 'judol',
+        'division_name' => 'Tim Keamanan Informasi',
+        'pic_name' => 'Mentor Keamanan',
+        'whatsapp_number' => '6281111111111',
+    ]);
+    IncidentContact::query()->create([
+        'incident_type' => 'availability',
+        'division_name' => 'Tim Infrastruktur Jaringan',
+        'pic_name' => 'PIC Jaringan',
+        'whatsapp_number' => '6282222222222',
+    ]);
+    IncidentContact::query()->create([
+        'incident_type' => 'certificate',
+        'division_name' => 'Tim Pengelola SSL',
+        'pic_name' => 'PIC SSL',
+        'whatsapp_number' => '6283333333333',
+    ]);
+
+    $tJudol = Target::factory()->create(['host' => 'judol.gresikkab.go.id', 'label' => 'Layanan Judol Uji', 'is_active' => true]);
+    $scanJudol = Scan::factory()->for($tJudol)->create(['status' => 'completed', 'started_at' => now()->subMinutes(15)]);
+    $finding = Finding::factory()->for($tJudol)->create(['review_status' => 'needs_review', 'last_seen_at' => now()->subMinutes(14)]);
+    $finding->occurrences()->create([
+        'scan_id' => $scanJudol->id,
+        'evidence_snippet' => '<script>alert(1)</script> Promosi slot gacor https://evil-judol.example/promo',
+    ]);
+
+    $tAvail = Target::factory()->create(['host' => 'down.gresikkab.go.id', 'label' => 'Layanan Down Uji', 'is_active' => true]);
+    AvailabilityCheck::query()->create([
+        'target_id' => $tAvail->id,
+        'target_path' => '/',
+        'target_url' => 'https://down.gresikkab.go.id/',
+        'trigger' => 'manual',
+        'status' => 'completed',
+        'classification' => 'unreachable_from_probe',
+        'error_type' => 'timeout',
+        'attempt_count' => 2,
+        'max_attempts' => 2,
+        'checker_version' => 'availability-1.0.0',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+
+    $tSsl = Target::factory()->create(['host' => 'ssl.gresikkab.go.id', 'label' => 'Layanan SSL Uji', 'is_active' => true]);
+    CertificateCheck::query()->create([
+        'target_id' => $tSsl->id,
+        'host_snapshot' => 'ssl.gresikkab.go.id',
+        'trigger' => 'manual',
+        'status' => 'completed',
+        'classification' => 'expiring_soon',
+        'days_remaining' => 11,
+        'hostname_matches' => true,
+        'chain_valid' => true,
+        'checker_version' => 'certificate-1.0.0',
+        'checked_at' => now()->subMinutes(5),
+        'started_at' => now()->subMinutes(6),
+        'finished_at' => now()->subMinutes(5),
+    ]);
+
+    $response = $this->actingAs($user)->get(route('dashboard'));
+    $response->assertOk()
+        ->assertSee('judol.gresikkab.go.id')
+        ->assertSee('down.gresikkab.go.id')
+        ->assertSee('ssl.gresikkab.go.id')
+        ->assertSee('https://wa.me/6281111111111?text=', false)
+        ->assertSee('https://wa.me/6282222222222?text=', false)
+        ->assertSee('https://wa.me/6283333333333?text=', false)
+        ->assertViewHas('attentionCount', 3);
+
+    // Ensure WhatsApp report link never leaks raw HTML tags or clickable third-party URLs from snippet
+    $builder = new WhatsAppReportLinkBuilder;
+    $judolUrl = $builder->forJudol(
+        IncidentContact::query()->where('incident_type', 'judol')->first(),
+        $tJudol,
+        $finding,
+        $scanJudol->id,
+    );
+    expect($judolUrl)->toStartWith('https://wa.me/6281111111111?text=');
+    $decoded = urldecode(substr((string) $judolUrl, strpos((string) $judolUrl, '?text=') + 6));
+    expect($decoded)->toContain('judol.gresikkab.go.id')
+        ->and($decoded)->not->toContain('<script>')
+        ->and($decoded)->not->toContain('evil-judol.example');
+
+    // Target detail & scan detail also expose direct WhatsApp report buttons for active issues
+    $this->actingAs($user)->get(route('targets.show', $tAvail))
+        ->assertOk()
+        ->assertSee('https://wa.me/6282222222222?text=', false);
+
+    $this->actingAs($user)->get(route('targets.show', $tSsl))
+        ->assertOk()
+        ->assertSee('https://wa.me/6283333333333?text=', false);
+
+    $this->actingAs($user)->get(route('scans.show', $scanJudol))
+        ->assertOk()
+        ->assertSee('https://wa.me/6281111111111?text=', false);
+});

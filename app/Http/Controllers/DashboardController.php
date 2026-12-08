@@ -7,12 +7,16 @@ namespace App\Http\Controllers;
 use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\Finding;
+use App\Models\IncidentContact;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Scanning\DatasetGuard;
 use App\Support\ServiceCategory;
+use App\Support\WhatsAppReportLinkBuilder;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 final class DashboardController extends Controller
@@ -109,15 +113,38 @@ final class DashboardController extends Controller
             );
         }
 
+        $reviewCount = Finding::needsReview()->count();
+        $findings = Finding::needsReview()->with(['target', 'latestOccurrence'])
+            ->orderByDesc('last_seen_at')->orderByDesc('id')->limit(6)->get();
+
+        $contacts = IncidentContact::indexedByType();
+        $waBuilder = new WhatsAppReportLinkBuilder;
+        $attentionItems = $this->buildAttentionItems(
+            $findings,
+            $targets,
+            $hasAvailabilityTable,
+            $hasCertificateTable,
+            $contacts,
+            $waBuilder,
+        );
+        $attentionCounts = [
+            'judol' => $reviewCount,
+            'availability' => count(array_filter($attentionItems, static fn (array $i): bool => $i['type'] === 'availability')),
+            'certificate' => count(array_filter($attentionItems, static fn (array $i): bool => $i['type'] === 'certificate')),
+        ];
+        $attentionCount = $attentionCounts['judol'] + $attentionCounts['availability'] + $attentionCounts['certificate'];
+
         return view('dashboard', [
             'isPublicDataset' => app(DatasetGuard::class)->diagnose('public') === null,
             'day' => $day,
             'todayCounts' => $todayCounts,
             'totalScans' => $totalScans,
             'completedScans' => $completedScans,
-            'reviewCount' => Finding::needsReview()->count(),
-            'findings' => Finding::needsReview()->with(['target', 'latestOccurrence'])
-                ->orderByDesc('last_seen_at')->orderByDesc('id')->limit(4)->get(),
+            'reviewCount' => $reviewCount,
+            'findings' => $findings,
+            'attentionItems' => $attentionItems,
+            'attentionCount' => $attentionCount,
+            'attentionCounts' => $attentionCounts,
             'activeCount' => Target::active()->count(),
             'targetCount' => $targetCount,
             'categoryBreakdown' => $categoryBreakdown,
@@ -125,6 +152,118 @@ final class DashboardController extends Controller
             'targets' => $targets,
             'targetHoverSummaries' => $targetHoverSummaries,
         ]);
+    }
+
+    /**
+     * @param  Collection<int, Finding>  $findings
+     * @param  Collection<int, Target>  $targets
+     * @param  array<string, IncidentContact|null>  $contacts
+     * @return list<array{
+     *     type: string,
+     *     badge: string,
+     *     badge_class: string,
+     *     host: string,
+     *     summary: string,
+     *     time_wib: string,
+     *     detail_url: string|null,
+     *     detail_label: string,
+     *     wa_url: string|null,
+     *     wa_division: string
+     * }>
+     */
+    private function buildAttentionItems(
+        Collection $findings,
+        Collection $targets,
+        bool $hasAvailabilityTable,
+        bool $hasCertificateTable,
+        array $contacts,
+        WhatsAppReportLinkBuilder $waBuilder,
+    ): array {
+        $items = [];
+        $judolContact = $contacts[IncidentContact::TYPE_JUDOL] ?? null;
+        $availContact = $contacts[IncidentContact::TYPE_AVAILABILITY] ?? null;
+        $certContact = $contacts[IncidentContact::TYPE_CERTIFICATE] ?? null;
+        $defs = IncidentContact::definitions();
+
+        foreach ($findings as $finding) {
+            $target = $finding->target;
+            if (! $target instanceof Target) {
+                continue;
+            }
+            $scanId = $finding->latestOccurrence?->scan_id;
+            $items[] = [
+                'type' => 'judol',
+                'badge' => 'Judol',
+                'badge_class' => 'is-judol',
+                'host' => $target->host,
+                'summary' => Str::limit($finding->latestOccurrence?->evidence_snippet ?: $finding->category, 120),
+                'time_wib' => $finding->last_seen_at !== null
+                    ? $finding->last_seen_at->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB'
+                    : '-',
+                'detail_url' => $scanId !== null ? route('scans.show', $scanId) : route('targets.show', $target),
+                'detail_label' => $scanId !== null ? 'Buka bukti →' : 'Detail target →',
+                'wa_url' => $waBuilder->forJudol($judolContact, $target, $finding, $scanId),
+                'wa_division' => $judolContact?->displayDivision() ?? $defs[IncidentContact::TYPE_JUDOL]['default_division'],
+            ];
+        }
+
+        if ($hasAvailabilityTable) {
+            foreach ($targets as $target) {
+                $avail = $target->latestAvailabilityCheck;
+                if (! $avail instanceof AvailabilityCheck) {
+                    continue;
+                }
+                if (! in_array($avail->classification, ['unreachable_from_probe', 'responding_with_error'], true)) {
+                    continue;
+                }
+                $detail = $avail->http_status !== null
+                    ? $avail->classificationLabel().' (HTTP '.$avail->http_status.')'
+                    : $avail->classificationLabel().($avail->error_type ? ' · '.$avail->error_type : '');
+                $when = $avail->finished_at ?? $avail->started_at;
+                $items[] = [
+                    'type' => 'availability',
+                    'badge' => 'Akses',
+                    'badge_class' => 'is-availability',
+                    'host' => $target->host,
+                    'summary' => Str::limit($detail, 120),
+                    'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
+                    'detail_url' => route('targets.show', $target),
+                    'detail_label' => 'Detail target →',
+                    'wa_url' => $waBuilder->forAvailability($availContact, $target, $avail),
+                    'wa_division' => $availContact?->displayDivision() ?? $defs[IncidentContact::TYPE_AVAILABILITY]['default_division'],
+                ];
+            }
+        }
+
+        if ($hasCertificateTable) {
+            foreach ($targets as $target) {
+                $cert = $target->latestCertificateCheck;
+                if (! $cert instanceof CertificateCheck) {
+                    continue;
+                }
+                if (! in_array($cert->classification, ['expiring_soon', 'invalid'], true)) {
+                    continue;
+                }
+                $detail = $cert->days_remaining !== null
+                    ? $cert->classificationLabel().' · sisa '.$cert->days_remaining.' hari'
+                    : $cert->classificationLabel().($cert->failure_code ? ' · '.$cert->failure_code : '');
+                $when = $cert->checked_at ?? $cert->finished_at ?? $cert->started_at;
+                $items[] = [
+                    'type' => 'certificate',
+                    'badge' => 'SSL',
+                    'badge_class' => 'is-certificate',
+                    'host' => $target->host,
+                    'summary' => Str::limit($detail, 120),
+                    'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
+                    'detail_url' => route('targets.show', $target),
+                    'detail_label' => 'Detail target →',
+                    'wa_url' => $waBuilder->forCertificate($certContact, $target, $cert),
+                    'wa_division' => $certContact?->displayDivision() ?? $defs[IncidentContact::TYPE_CERTIFICATE]['default_division'],
+                ];
+            }
+        }
+
+        return $items;
     }
 
     /**

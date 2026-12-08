@@ -759,3 +759,51 @@ function bindBentoPreload() {
 document.addEventListener('DOMContentLoaded', bindBentoPreload);
 document.addEventListener('livewire:navigated', bindBentoPreload);
 bindBentoPreload();
+
+function bindQueueFilters() {
+    document.querySelectorAll('[data-queue-scope]').forEach((scope) => {
+        if (!(scope instanceof HTMLElement) || scope.dataset.queueBound === '1') {
+            return;
+        }
+        scope.dataset.queueBound = '1';
+
+        const buttons = Array.from(scope.querySelectorAll('[data-queue-filter]'));
+        const items = Array.from(scope.querySelectorAll('[data-attention-item]'));
+        const emptyEl = scope.querySelector('[data-queue-filter-empty]');
+
+        if (buttons.length === 0) {
+            return;
+        }
+
+        const applyFilter = (track) => {
+            buttons.forEach((btn) => {
+                const active = btn.getAttribute('data-queue-filter') === track;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            let visible = 0;
+            items.forEach((el) => {
+                const match = track === 'all' || el.getAttribute('data-attention-item') === track;
+                el.classList.toggle('hidden', !match);
+                if (match) {
+                    visible++;
+                }
+            });
+
+            if (emptyEl) {
+                emptyEl.classList.toggle('hidden', visible > 0 || items.length === 0);
+            }
+        };
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                applyFilter(btn.getAttribute('data-queue-filter') || 'all');
+            });
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', bindQueueFilters);
+document.addEventListener('livewire:navigated', bindQueueFilters);
+bindQueueFilters();

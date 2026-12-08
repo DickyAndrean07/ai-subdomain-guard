@@ -82,17 +82,49 @@
             </div>
         </div>
     </section>
-    <section class="tile queue">
-        <div class="tile-head"><h2>Perlu ditinjau</h2><span @class(['number', 'has-findings' => $reviewCount > 0]) data-roll-number="{{ (int) $reviewCount }}" data-roll-delay="380">{{ $reviewCount }}</span></div>
+    <section class="tile queue" data-queue-scope>
+        <div class="tile-head">
+            <h2>Perlu ditinjau</h2>
+            <div class="queue-head-meta">
+                <a class="jump queue-wa-cfg" href="{{ route('contacts.edit') }}">Atur WA</a>
+                <span @class(['number', 'has-findings' => $attentionCount > 0]) data-roll-number="{{ (int) $attentionCount }}" data-roll-delay="380">{{ $attentionCount }}</span>
+            </div>
+        </div>
+        @if ($attentionCount > 0)
+            <div class="queue-filters" role="group" aria-label="Filter jalur perlu ditinjau" data-queue-filters>
+                <button type="button" class="queue-filter-btn is-active" data-queue-filter="all" aria-pressed="true">Semua ({{ $attentionCount }})</button>
+                <button type="button" class="queue-filter-btn" data-queue-filter="judol" aria-pressed="false"><span class="queue-dot is-judol" aria-hidden="true"></span>Judol ({{ $attentionCounts['judol'] }})</button>
+                <button type="button" class="queue-filter-btn" data-queue-filter="availability" aria-pressed="false"><span class="queue-dot is-availability" aria-hidden="true"></span>Akses ({{ $attentionCounts['availability'] }})</button>
+                <button type="button" class="queue-filter-btn" data-queue-filter="certificate" aria-pressed="false"><span class="queue-dot is-certificate" aria-hidden="true"></span>SSL ({{ $attentionCounts['certificate'] }})</button>
+            </div>
+        @endif
         <div class="tile-scroll" tabindex="0" aria-label="Daftar temuan perlu ditinjau">
-        @forelse ($findings as $finding)
-            <article class="entry" style="--stagger-i: {{ min($loop->index, 12) }}"><div><strong>{{ $finding->target->host }}</strong>
-                <p>{{ Str::limit($finding->latestOccurrence?->evidence_snippet ?: $finding->category, 160) }}</p>
-                <small>{{ $finding->last_seen_at?->timezone('Asia/Jakarta')->format('d/m/Y H.i') }} WIB</small></div>
-                @if ($finding->latestOccurrence)<a class="jump" href="{{ route('scans.show', $finding->latestOccurrence->scan_id) }}">Buka bukti →</a>@endif
+        @forelse ($attentionItems as $item)
+            <article class="entry" data-attention-item="{{ $item['type'] }}" style="--stagger-i: {{ min($loop->index, 12) }}">
+                <div class="min-w-0 flex-1">
+                    <div class="entry-top">
+                        <span class="queue-badge {{ $item['badge_class'] }}">{{ $item['badge'] }}</span>
+                        <strong>{{ $item['host'] }}</strong>
+                    </div>
+                    <p>{{ $item['summary'] }}</p>
+                    <small>{{ $item['time_wib'] }}</small>
+                </div>
+                <div class="entry-actions">
+                    @if ($item['detail_url'])
+                        <a class="jump" href="{{ $item['detail_url'] }}">{{ $item['detail_label'] }}</a>
+                    @endif
+                    @if ($item['wa_url'])
+                        <a class="wa-link" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener noreferrer" title="Laporkan ke {{ $item['wa_division'] }} via WhatsApp">Lapor WA →</a>
+                    @else
+                        <a class="wa-link is-setup" href="{{ route('contacts.edit') }}" title="Nomor WhatsApp {{ $item['wa_division'] }} belum diatur">Atur WA</a>
+                    @endif
+                </div>
             </article>
-        @empty<div class="empty"><flux:icon.inbox aria-hidden="true" /><p>Belum ada temuan yang perlu ditinjau.</p></div>@endforelse
-        @if ($reviewCount > $findings->count())<small>{{ $findings->count() }} temuan terbaru dari {{ $reviewCount }}.</small>@endif
+        @empty
+            <div class="empty"><flux:icon.inbox aria-hidden="true" /><p>Belum ada temuan yang perlu ditinjau.</p></div>
+        @endforelse
+        <p class="queue-filter-empty hidden" data-queue-filter-empty role="status">Tidak ada item pada kategori ini.</p>
+        @if ($reviewCount > $findings->count())<small>{{ $findings->count() }} temuan judol terbaru dari {{ $reviewCount }}.</small>@endif
         </div>
     </section>
     <section class="tile target-map">

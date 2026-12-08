@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FindingReviewController;
 use App\Http\Controllers\FixtureScanController;
+use App\Http\Controllers\IncidentContactController;
 use App\Http\Controllers\PublicScanController;
 use App\Http\Controllers\PublicScanSessionController;
 use App\Http\Controllers\PublicScheduleController;
@@ -26,6 +27,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('public-scan-sessions/{session}/revoke', [PublicScanSessionController::class, 'revoke'])->name('public-scan-sessions.revoke');
     Route::get('schedule', [PublicScheduleController::class, 'show'])->name('public-schedule.show');
     Route::put('schedule', [PublicScheduleController::class, 'update'])->name('public-schedule.update');
+    Route::get('contacts', [IncidentContactController::class, 'edit'])->name('contacts.edit');
+    Route::put('contacts', [IncidentContactController::class, 'update'])->name('contacts.update');
     Route::post('targets/{target}/scans/fixture', [FixtureScanController::class, 'store'])->name('targets.scans.fixture');
     Route::post('targets/{target}/scans/public', [PublicScanController::class, 'store'])->name('targets.scans.public');
     Route::post('targets/{target}/scans/public-all', [PublicScanController::class, 'storeAll'])->name('targets.scans.public-all');

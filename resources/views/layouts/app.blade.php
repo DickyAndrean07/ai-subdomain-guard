@@ -11,7 +11,7 @@
 @endforeach
 </nav>
 <details class="guard-account"><summary aria-label="Menu akun {{ auth()->user()->name }}">{{ auth()->user()->initials() }}</summary>
-<div><strong>{{ auth()->user()->name }}</strong><a href="{{ route('profile.edit') }}">Pengaturan</a>
+<div><strong>{{ auth()->user()->name }}</strong><a href="{{ route('contacts.edit') }}">Kontak PIC WA</a><a href="{{ route('profile.edit') }}">Pengaturan</a>
 <form method="POST" action="{{ route('logout') }}">@csrf<button data-test="logout-button">Keluar</button></form></div></details>
 </header>
 <main id="konten" class="{{ request()->routeIs('dashboard') ? 'guard-home' : 'guard-page' }}">{{ $slot }}</main>

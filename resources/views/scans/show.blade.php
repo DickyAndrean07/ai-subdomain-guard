@@ -68,6 +68,19 @@
                             Status proses: <strong>{{ $procStatusLabel((string) $scan['status']) }}</strong>
                             · Temuan terhubung: {{ count($occurrences) }} · Observasi: {{ count($observations) }}
                         </p>
+                        @if ($waReports['judol']['show'])
+                            <div class="mt-2.5">
+                                @if ($waReports['judol']['url'])
+                                    <a href="{{ $waReports['judol']['url'] }}" target="_blank" rel="noopener noreferrer" class="wa-btn is-dark">
+                                        Laporkan ke {{ $waReports['judol']['division'] }} via WA →
+                                    </a>
+                                @else
+                                    <a href="{{ route('contacts.edit') }}" class="td-btn-dark text-xs">
+                                        Atur WA {{ $waReports['judol']['division'] }}
+                                    </a>
+                                @endif
+                            </div>
+                        @endif
                     </article>
 
                     {{-- 2. Ketersediaan akses (B03) --}}
@@ -96,6 +109,19 @@
                                     {{ $linkedAvailability->in_app_notice }}
                                 </p>
                             @endif
+                            @if ($waReports['availability']['show'])
+                                <div class="mt-2.5">
+                                    @if ($waReports['availability']['url'])
+                                        <a href="{{ $waReports['availability']['url'] }}" target="_blank" rel="noopener noreferrer" class="wa-btn">
+                                            Laporkan ke {{ $waReports['availability']['division'] }} via WA →
+                                        </a>
+                                    @else
+                                        <a href="{{ route('contacts.edit') }}" class="inline-flex items-center rounded border border-emerald-600/50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                            Atur WA {{ $waReports['availability']['division'] }}
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         @else
                             <p class="sch-kpi-desc">Tidak ada catatan pemeriksaan ketersediaan yang terhubung ke scan ini.</p>
                         @endif
@@ -120,6 +146,19 @@
                             @if ($linkedCertificate->reason)
                                 <p class="sch-kpi-desc">{{ $linkedCertificate->reason }}</p>
                             @endif
+                            @if ($waReports['certificate']['show'])
+                                <div class="mt-2.5">
+                                    @if ($waReports['certificate']['url'])
+                                        <a href="{{ $waReports['certificate']['url'] }}" target="_blank" rel="noopener noreferrer" class="wa-btn">
+                                            Laporkan ke {{ $waReports['certificate']['division'] }} via WA →
+                                        </a>
+                                    @else
+                                        <a href="{{ route('contacts.edit') }}" class="inline-flex items-center rounded border border-emerald-600/50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                            Atur WA {{ $waReports['certificate']['division'] }}
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
                         @else
                             <p class="sch-kpi-desc">Tidak ada catatan pemeriksaan sertifikat TLS yang terhubung ke scan ini.</p>
                         @endif
@@ -132,6 +171,19 @@
                     <p class="sch-kpi-desc">
                         Status proses: <strong>{{ $procStatusLabel((string) $scan['status']) }}</strong> · Riwayat scan lama (khusus judol/SEO spam). Tidak ada data ketersediaan akses atau sertifikat SSL/TLS yang dihubungkan secara otomatis ke scan ini.
                     </p>
+                    @if ($waReports['judol']['show'])
+                        <div class="mt-2.5">
+                            @if ($waReports['judol']['url'])
+                                <a href="{{ $waReports['judol']['url'] }}" target="_blank" rel="noopener noreferrer" class="wa-btn is-dark">
+                                    Laporkan ke {{ $waReports['judol']['division'] }} via WA →
+                                </a>
+                            @else
+                                <a href="{{ route('contacts.edit') }}" class="td-btn-dark text-xs">
+                                    Atur WA {{ $waReports['judol']['division'] }}
+                                </a>
+                            @endif
+                        </div>
+                    @endif
                 </article>
             @endif
         </section>
