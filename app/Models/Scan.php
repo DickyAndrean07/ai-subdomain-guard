@@ -8,8 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
-/** @property array<string, mixed>|null $configuration */
+/**
+ * @property array<string, mixed>|null $configuration
+ * @property Carbon|null $started_at
+ * @property Carbon|null $finished_at
+ */
 class Scan extends Model
 {
     /** @use HasFactory<ScanFactory> */

@@ -16,7 +16,10 @@
                 <h1 id="scan-history-heading">Riwayat scan</h1>
                 <p class="mt-1 text-sm">Status lifecycle dan hasil analisis dapat berbeda.</p>
             </div>
-            <a class="td-btn-dark" href="{{ route('targets.index') }}">Daftar target</a>
+            <div class="td-banner-actions">
+                <a class="action" style="margin-top:0" href="{{ $reportShortcutUrl }}">Buka di Laporan →</a>
+                <a class="td-btn-dark" href="{{ route('targets.index') }}">Daftar target</a>
+            </div>
         </div>
 
         <form method="GET" action="{{ route('scans.index') }}" data-auto-submit="true" aria-label="Filter riwayat scan" class="td-panel">
@@ -62,6 +65,11 @@
                     @endif
                 </div>
             </div>
+            @if ($reportUnsupportedFilters !== [])
+                <p class="mt-3 mb-0 text-xs text-zinc-600 dark:text-zinc-300" role="note">
+                    Catatan tautan <strong>Buka di Laporan</strong>: hanya membawa filter <strong>target</strong> dan <strong>rentang tanggal WIB</strong> yang didukung Laporan. Filter berikut tetap khusus Riwayat scan dan tidak ikut terbawa: {{ implode(', ', $reportUnsupportedFilters) }}.
+                </p>
+            @endif
         </form>
 
         <p id="scan-history-loading" class="sr-only" aria-live="polite">Memuat riwayat scan...</p>
