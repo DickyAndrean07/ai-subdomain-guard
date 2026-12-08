@@ -140,7 +140,7 @@ final class ReportXlsxExporter
         $metrics = $dataset['metrics'];
         $health = $dataset['health_summary'];
 
-        $writer->addRow(Row::fromValuesWithStyle(['Laporan Pemantauan AI Subdomain Guard'], $sectionStyle));
+        $writer->addRow(Row::fromValuesWithStyle(['Laporan Pemantauan Subdomain Guard'], $sectionStyle));
         $writer->addRow(Row::fromValues(['Mode dataset', $isPublic ? 'Publik (cakupan resmi terdaftar)' : 'Fixture / simulasi lokal']));
         $writer->addRow(Row::fromValues(['Mode periode', $filter->periodLabel()]));
         $writer->addRow(Row::fromValues(['Periode (WIB)', $filter->fromLocal.' s.d. '.$filter->toLocal.' ('.ReportFilter::TIMEZONE.')']));

@@ -63,7 +63,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Laporan Pemantauan Layanan Digital — AI Subdomain Guard</title>
+    <title>Laporan Pemantauan Layanan Digital — Subdomain Guard</title>
     <style>
         @page {
             size: A4 portrait;
@@ -277,14 +277,14 @@
 </head>
 <body>
     <div class="footer-note">
-        Dokumen ini dihasilkan oleh sistem pemantauan AI Subdomain Guard · {{ $isPublic ? 'Ringkasan pemeriksaan publik' : 'Mode simulasi lokal (fixture)' }} · Dicetak {{ $printedWib->format('d/m/Y H.i') }} WIB ({{ $printedAt->toIso8601String() }} UTC).
+        Dokumen ini dihasilkan oleh sistem pemantauan Subdomain Guard · {{ $isPublic ? 'Ringkasan pemeriksaan publik' : 'Mode simulasi lokal (fixture)' }} · Dicetak {{ $printedWib->format('d/m/Y H.i') }} WIB ({{ $printedAt->toIso8601String() }} UTC).
     </div>
 
     {{-- KOP SURAT RESMI --}}
     <div class="kop">
         <p class="kop-instansi">Pemerintah Kabupaten Gresik</p>
         <p class="kop-dinas">Dinas Komunikasi dan Informatika</p>
-        <p class="kop-sub">Laporan Pemantauan Keamanan &amp; Ketersediaan Subdomain Layanan Publik — AI Subdomain Guard</p>
+        <p class="kop-sub">Laporan Pemantauan Keamanan &amp; Ketersediaan Subdomain Layanan Publik — Subdomain Guard</p>
         @if (! $isPublic)
             <div class="kop-fixture-banner">DOKUMEN SIMULASI LOKAL (FIXTURE) — BUKAN LAPORAN PEMERIKSAAN PUBLIK</div>
         @endif
@@ -632,7 +632,7 @@
                 Petugas Pemantauan,<br>
                 <div class="sign-space"></div>
                 <strong>( __________________________ )</strong><br>
-                Operator AI Subdomain Guard
+                Operator Subdomain Guard
             </td>
         </tr>
     </table>
