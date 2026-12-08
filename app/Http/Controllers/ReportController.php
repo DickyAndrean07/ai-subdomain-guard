@@ -74,7 +74,7 @@ final class ReportController extends Controller
                 'dataset' => $dataset,
                 'filter' => $filter,
                 'printedAt' => now()->utc(),
-            ])->output();
+            ])->setPaper('a4', 'portrait')->output();
         }, $filename, [
             'Content-Type' => 'application/pdf',
             'Cache-Control' => 'private, no-store',
