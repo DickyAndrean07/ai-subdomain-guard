@@ -132,17 +132,43 @@
                         </div>
                     </div>
 
+                    @php
+                        $selectedTime = (string) old('run_time_wib', $setting->run_time_wib);
+                        $describeTimeWib = static function (string $hhmm): string {
+                            if (preg_match('/^(\d{2}):(\d{2})$/', $hhmm, $m) !== 1) {
+                                return $hhmm.' WIB';
+                            }
+                            $h = (int) $m[1];
+                            $min = (int) $m[2];
+                            $part = match (true) {
+                                $h === 0 && $min === 0 => 'tengah malam / dini hari',
+                                $h < 5 => 'dini hari',
+                                $h < 11 => 'pagi',
+                                $h < 15 => 'siang',
+                                $h < 18 => 'sore',
+                                default => 'malam',
+                            };
+
+                            return "{$hhmm} WIB ({$part})";
+                        };
+                    @endphp
                     <div class="sch-form-grid">
-                        <div>
+                        <div data-schedule-time-scope>
                             <label for="schedule-time" class="block text-sm font-medium">Jam eksekusi harian (WIB)</label>
                             <input id="schedule-time" type="time" name="run_time_wib"
-                                   value="{{ old('run_time_wib', $setting->run_time_wib) }}"
+                                   value="{{ $selectedTime }}"
                                    required
+                                   data-schedule-time-input
                                    class="mt-1 w-full rounded border border-zinc-400 bg-transparent p-2 text-sm">
+                            <p class="mt-1.5 mb-0 text-xs text-zinc-600 dark:text-zinc-300" aria-live="polite" data-schedule-time-preview>
+                                Akan disimpan sebagai: <strong data-schedule-time-label>{{ $describeTimeWib($selectedTime) }}</strong>
+                                <span data-schedule-midnight-hint @class(['block mt-0.5 text-amber-700 dark:text-amber-300', 'hidden' => ! str_starts_with($selectedTime, '00:')])>
+                                    Catatan: 12:xx AM di browser = tengah malam (00:xx). Untuk jam 12 siang, pilih 12:00 PM atau klik tombol 12:00.
+                                </span>
+                            </p>
                             <div class="sch-presets" aria-label="Pilihan cepat jam WIB">
-                                @foreach (['02:00', '05:00', '07:00', '21:00'] as $presetTime)
-                                    <button type="button" class="sch-preset-chip"
-                                            onclick="const el=document.getElementById('schedule-time'); if(el){el.value='{{ $presetTime }}';}">
+                                @foreach (['02:00', '05:00', '07:00', '12:00', '21:00'] as $presetTime)
+                                    <button type="button" class="sch-preset-chip" data-schedule-time-preset="{{ $presetTime }}">
                                         {{ $presetTime }}
                                     </button>
                                 @endforeach

@@ -819,3 +819,69 @@ function bindQueueFilters() {
 document.addEventListener('DOMContentLoaded', bindQueueFilters);
 document.addEventListener('livewire:navigated', bindQueueFilters);
 bindQueueFilters();
+
+function bindScheduleTimePreview() {
+    document.querySelectorAll('[data-schedule-time-scope]').forEach((scope) => {
+        if (!(scope instanceof HTMLElement) || scope.dataset.timeBound === '1') {
+            return;
+        }
+        scope.dataset.timeBound = '1';
+
+        const input = scope.querySelector('[data-schedule-time-input]');
+        const label = scope.querySelector('[data-schedule-time-label]');
+        const midnightHint = scope.querySelector('[data-schedule-midnight-hint]');
+        const presets = Array.from(scope.querySelectorAll('[data-schedule-time-preset]'));
+
+        if (!(input instanceof HTMLInputElement) || !(label instanceof HTMLElement)) {
+            return;
+        }
+
+        const describeTime = (val) => {
+            const match = /^(\d{2}):(\d{2})$/.exec((val || '').trim());
+            if (!match) {
+                return 'Belum dipilih';
+            }
+            const hour = Number(match[1]);
+            const minute = Number(match[2]);
+            let part = 'malam';
+            if (hour === 0 && minute === 0) {
+                part = 'tengah malam / dini hari';
+            } else if (hour < 5) {
+                part = 'dini hari';
+            } else if (hour < 11) {
+                part = 'pagi';
+            } else if (hour < 15) {
+                part = 'siang';
+            } else if (hour < 18) {
+                part = 'sore';
+            }
+            return `${match[1]}:${match[2]} WIB (${part})`;
+        };
+
+        const sync = () => {
+            const val = input.value || '';
+            label.textContent = describeTime(val);
+            if (midnightHint instanceof HTMLElement) {
+                midnightHint.classList.toggle('hidden', !val.startsWith('00:'));
+            }
+        };
+
+        input.addEventListener('input', sync);
+        input.addEventListener('change', sync);
+        presets.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const preset = btn.getAttribute('data-schedule-time-preset');
+                if (preset) {
+                    input.value = preset;
+                    sync();
+                }
+            });
+        });
+
+        sync();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', bindScheduleTimePreview);
+document.addEventListener('livewire:navigated', bindScheduleTimePreview);
+bindScheduleTimePreview();

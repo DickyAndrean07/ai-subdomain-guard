@@ -539,3 +539,30 @@ test('daily scheduler skips expired authorization, cancels mid-queue if disabled
         ->and($tls->calls)->toBe(0)
         ->and($run2->fresh()->status)->toBe('failed');
 });
+
+it('displays an explicit 24-hour WIB time preview on /schedule so AM/PM cannot be confused', function (): void {
+    $user = bootIsolatedDailyScheduleDb();
+    PublicScheduleSetting::query()->updateOrCreate(
+        ['id' => PublicScheduleSetting::SINGLETON_ID],
+        [
+            'is_enabled' => true,
+            'run_time_wib' => '12:00',
+            'authorized_until' => CarbonImmutable::now('Asia/Jakarta')->addDays(3)->utc(),
+            'version' => 1,
+        ],
+    );
+
+    $this->actingAs($user)
+        ->get(route('public-schedule.show'))
+        ->assertOk()
+        ->assertSee('Akan disimpan sebagai:')
+        ->assertSee('12:00 WIB (siang)')
+        ->assertSee('data-schedule-time-preset="12:00"', false);
+
+    PublicScheduleSetting::current()->update(['run_time_wib' => '00:00']);
+
+    $this->actingAs($user)
+        ->get(route('public-schedule.show'))
+        ->assertOk()
+        ->assertSee('00:00 WIB (tengah malam / dini hari)');
+});
