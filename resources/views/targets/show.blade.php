@@ -79,7 +79,7 @@
                 @if ($isPublicDataset && $target->is_active && $targetInPublicScope && $publicPreSessionIssues === [] && $idlePageCount > 0)
                     @if ($activePublicSession)
                         <form method="POST" action="{{ route('targets.scans.public-all', $target) }}"
-                              onsubmit="if(!confirm('Antrekan scan terpadu untuk {{ $idlePageCount }} halaman terdaftar pada {{ $target->host }}? (Maks 2 GET per halaman untuk judol+B03 dan 1 koneksi TLS B04 sekali untuk host {{ $target->host }})')){return false;} const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan...';}">
+                              onsubmit="if(!confirm('Antrekan scan terpadu untuk {{ $idlePageCount }} halaman terdaftar pada {{ $target->host }}? (Maks 2 GET per halaman untuk indikasi judol &amp; ketersediaan akses dan 1 koneksi SSL/TLS sekali untuk host {{ $target->host }})')){return false;} const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan...';}">
                             @csrf
                             <button type="submit" class="action">
                                 Scan semua halaman terdaftar ({{ $idlePageCount }} halaman)
@@ -93,7 +93,7 @@
                                 data-scan-mode="all"
                                 data-scan-path=""
                                 data-scan-summary="Scan semua halaman terdaftar ({{ $idlePageCount }} halaman pada {{ $target->host }})"
-                                data-scan-budget="Maks {{ $idlePageCount * 2 }} GET ({{ $idlePageCount }} halaman × maks 2 GET judol+B03) + 1 koneksi TLS port 443 B04 sekali untuk host {{ $target->host }}.">
+                                data-scan-budget="Maks {{ $idlePageCount * 2 }} GET ({{ $idlePageCount }} halaman × maks 2 GET indikasi judol &amp; ketersediaan akses) + 1 koneksi SSL/TLS port 443 sekali untuk host {{ $target->host }}.">
                             Scan semua halaman terdaftar ({{ $idlePageCount }} halaman)
                         </button>
                     @endif
@@ -237,7 +237,7 @@
                         <div>
                             <h2 id="registered-pages-heading">Halaman Terdaftar ({{ count($registeredPages) }} halaman)</h2>
                             @if ($isPublicDataset)
-                                <p>Scan Publik Terpadu: maks 2 GET per halaman (indikasi judol + B03) dan 1 TLS B04 per host · tanpa discovery &amp; tanpa redirect.</p>
+                                <p>Scan Publik Terpadu: maks 2 GET per halaman (indikasi judol &amp; ketersediaan akses) dan 1 koneksi SSL/TLS per host · tanpa discovery &amp; tanpa redirect.</p>
                             @else
                                 <p>Hanya path eksplisit pada host <code>{{ $target->host }}</code> (mode fixture lokal).</p>
                             @endif
@@ -299,7 +299,7 @@
                                         @if ($avail)
                                             <span>·</span>
                                             <span class="td-pill is-{{ $availPillState($avail->classification, $avail->status) }}">
-                                                B03: {{ in_array($avail->status, ['queued', 'running'], true) ? $statusIdLabel($avail->status) : $avail->classificationLabel() }}
+                                                Akses: {{ in_array($avail->status, ['queued', 'running'], true) ? $statusIdLabel($avail->status) : $avail->classificationLabel() }}
                                                 @if ($avail->http_status !== null)
                                                     (HTTP {{ $avail->http_status }})
                                                 @endif
@@ -315,7 +315,7 @@
                                 <div class="td-page-actions">
                                     @if ($healthGateDenialReason === null)
                                         @if ($page['has_active_availability'])
-                                            <span class="td-pill is-sky">B03 antre</span>
+                                            <span class="td-pill is-sky">Cek akses antre</span>
                                         @else
                                             <form method="POST" action="{{ route('targets.checks.availability', $target) }}"
                                                   onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='Mengantrekan...';}">
@@ -344,7 +344,7 @@
                                                     data-scan-mode="single"
                                                     data-scan-path="{{ $page['path'] }}"
                                                     data-scan-summary="Scan halaman ini: {{ $page['url'] }}"
-                                                    data-scan-budget="Maks 2 GET untuk {{ $page['url'] }} (judol/SEO spam + reuse bukti HTTP untuk B03) + 1 koneksi TLS port 443 B04 untuk host {{ $target->host }}.">
+                                                    data-scan-budget="Maks 2 GET untuk {{ $page['url'] }} (indikasi judol/SEO spam &amp; ketersediaan akses) + 1 koneksi SSL/TLS port 443 untuk host {{ $target->host }}.">
                                                 Scan halaman ini
                                             </button>
                                         @endif
@@ -412,7 +412,7 @@
                 <section class="td-panel" aria-labelledby="health-modules-heading">
                     <div class="td-panel-head">
                         <div>
-                            <h2 id="health-modules-heading">Sertifikat TLS (B04) &amp; Pemeriksaan Ketersediaan (B03)</h2>
+                            <h2 id="health-modules-heading">Sertifikat SSL/TLS &amp; Ketersediaan Akses</h2>
                             <p>Disimpan di riwayat terpisah dari temuan indikasi judol/SEO spam. Ambang peringatan TLS: &le; {{ $certificateWarningThresholdDays }} hari.</p>
                         </div>
 
@@ -437,7 +437,7 @@
 
                     @if ($latestAvailabilityCheck && $latestAvailabilityCheck->threshold_reached && $latestAvailabilityCheck->in_app_notice)
                         <div role="alert" class="mb-3 rounded border border-red-500/60 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-200">
-                            <p class="m-0 font-semibold">Pemberitahuan B03 — Ambang Konfirmasi Tercapai</p>
+                            <p class="m-0 font-semibold">Pemberitahuan Ketersediaan Akses — Ambang Konfirmasi Tercapai</p>
                             <p class="mt-1 mb-0">{{ $latestAvailabilityCheck->in_app_notice }}</p>
                         </div>
                     @endif
@@ -494,10 +494,10 @@
                     @endif
 
                     <details class="td-details">
-                        <summary>Riwayat pemeriksaan B03 ({{ $availabilityHistory->count() }}) &amp; B04 ({{ $certificateHistory->count() }})</summary>
+                        <summary>Riwayat ketersediaan akses ({{ $availabilityHistory->count() }}) &amp; sertifikat SSL/TLS ({{ $certificateHistory->count() }})</summary>
                         <div class="mt-3 space-y-4">
                             <div>
-                                <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Riwayat Ketersediaan (B03)</p>
+                                <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Riwayat Ketersediaan Akses</p>
                                 @if ($availabilityHistory->isNotEmpty())
                                     <div class="overflow-x-auto">
                                         <table class="w-full border-collapse text-left text-xs">
@@ -535,7 +535,7 @@
                             </div>
 
                             <div>
-                                <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Riwayat Sertifikat TLS (B04)</p>
+                                <p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Riwayat Sertifikat SSL/TLS</p>
                                 @if ($certificateHistory->isNotEmpty())
                                     <div class="overflow-x-auto">
                                         <table class="w-full border-collapse text-left text-xs">
@@ -613,7 +613,7 @@
                 <label class="flex items-start gap-2 text-xs leading-relaxed">
                     <input type="checkbox" id="scan-dialog-risk" name="risk_accepted" value="1" required class="mt-0.5">
                     <span>
-                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui Scan Terpadu (judol/SEO spam + B03 ketersediaan maks 2 GET per halaman + 1 TLS port 443 B04 sekali per hostname, tanpa discovery, tanpa redirect, jeda &ge; 2 detik) hanya pada halaman exact terdaftar di cakupan domain resmi. Sesi manual ini terpisah dari Jadwal Otomatis.
+                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui Scan Terpadu (indikasi judol/SEO spam + ketersediaan akses maks 2 GET per halaman + 1 koneksi SSL/TLS port 443 sekali per hostname, tanpa discovery, tanpa redirect, jeda &ge; 2 detik) hanya pada halaman exact terdaftar di cakupan domain resmi. Sesi manual ini terpisah dari Jadwal Otomatis.
                     </span>
                 </label>
 

@@ -26,14 +26,14 @@
 <h2>Ringkasan kesehatan layanan (terpisah dari judol)</h2>
 <table><thead><tr><th>Modul</th><th>Total cek selesai/gagal</th><th>Rincian klasifikasi</th></tr></thead><tbody>
 <tr>
-    <td>Ketersediaan akses (B03)</td>
+    <td>Ketersediaan akses</td>
     <td>{{ $healthSummary['availability']['total'] }}</td>
-    <td>@if ($healthSummary['availability']['by_classification'] !== []){{ collect($healthSummary['availability']['by_classification'])->map(fn (array $row): string => $row['label'].': '.$row['count'])->implode(' · ') }}@else Tidak ada cek B03 pada periode ini. @endif</td>
+    <td>@if ($healthSummary['availability']['by_classification'] !== []){{ collect($healthSummary['availability']['by_classification'])->map(fn (array $row): string => $row['label'].': '.$row['count'])->implode(' · ') }}@else Tidak ada pemeriksaan ketersediaan akses pada periode ini. @endif</td>
 </tr>
 <tr>
-    <td>Sertifikat TLS (B04)</td>
+    <td>Sertifikat SSL/TLS</td>
     <td>{{ $healthSummary['certificate']['total'] }}</td>
-    <td>@if ($healthSummary['certificate']['by_classification'] !== []){{ collect($healthSummary['certificate']['by_classification'])->map(fn (array $row): string => $row['label'].': '.$row['count'])->implode(' · ') }}@else Tidak ada cek B04 pada periode ini. @endif</td>
+    <td>@if ($healthSummary['certificate']['by_classification'] !== []){{ collect($healthSummary['certificate']['by_classification'])->map(fn (array $row): string => $row['label'].': '.$row['count'])->implode(' · ') }}@else Tidak ada pemeriksaan sertifikat SSL/TLS pada periode ini. @endif</td>
 </tr>
 </tbody></table>
 <h2>Lifecycle scan</h2><table><thead><tr><th>Status</th><th>Trigger</th><th>Jumlah</th></tr></thead><tbody>@forelse ($dataset['scan_lifecycle'] as $row)<tr><td>{{ $row['status'] }}</td><td>{{ $row['trigger'] }}</td><td>{{ $row['count'] }}</td></tr>@empty<tr><td colspan="3">Tidak ada scan pada filter ini.</td></tr>@endforelse</tbody></table>

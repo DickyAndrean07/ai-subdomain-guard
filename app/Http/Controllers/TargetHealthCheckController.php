@@ -26,7 +26,7 @@ final class TargetHealthCheckController extends Controller
         }
 
         return redirect()->route('targets.show', $target)
-            ->with('status', 'Pemeriksaan ketersediaan (B03) untuk '.$check->target_url.' masuk antrean. Worker queue akan memprosesnya.');
+            ->with('status', 'Pemeriksaan ketersediaan akses untuk '.$check->target_url.' masuk antrean. Worker queue akan memprosesnya.');
     }
 
     public function storeCertificate(Request $request, Target $target, CertificateCheckDispatcher $dispatcher): RedirectResponse
@@ -38,6 +38,6 @@ final class TargetHealthCheckController extends Controller
         }
 
         return redirect()->route('targets.show', $target)
-            ->with('status', 'Pemeriksaan sertifikat TLS (B04) untuk host '.$check->host_snapshot.' masuk antrean. Worker queue akan memprosesnya.');
+            ->with('status', 'Pemeriksaan sertifikat SSL/TLS untuk host '.$check->host_snapshot.' masuk antrean. Worker queue akan memprosesnya.');
     }
 }

@@ -51,7 +51,7 @@ final class PublicScanController extends Controller
             : '';
 
         return redirect()->route('targets.show', $target)
-            ->with('status', $sessionNote.'Scan terpadu (judol/SEO spam + B03 untuk '.$url.' serta B04 sekali untuk host '.$target->host.') masuk antrean. Worker queue akan memprosesnya.');
+            ->with('status', $sessionNote.'Scan terpadu (indikasi judol/SEO spam + ketersediaan akses untuk '.$url.' serta sertifikat SSL/TLS sekali untuk host '.$target->host.') masuk antrean. Worker queue akan memprosesnya.');
     }
 
     public function storeAll(
@@ -88,8 +88,8 @@ final class PublicScanController extends Controller
             : '';
 
         $message = $skippedCount > 0
-            ? "{$sessionNote}{$queuedCount} dari {$total} halaman terdaftar masuk antrean scan terpadu (judol + B03 per halaman, B04 sekali untuk host {$target->host}; {$skippedCount} halaman sudah antre/berjalan)."
-            : "{$sessionNote}{$queuedCount} halaman terdaftar masuk antrean scan terpadu (judol + B03 per halaman, B04 sekali untuk host {$target->host}). Worker queue akan memprosesnya satu per satu.";
+            ? "{$sessionNote}{$queuedCount} dari {$total} halaman terdaftar masuk antrean scan terpadu (indikasi judol & ketersediaan akses per halaman, sertifikat SSL/TLS sekali untuk host {$target->host}; {$skippedCount} halaman sudah antre/berjalan)."
+            : "{$sessionNote}{$queuedCount} halaman terdaftar masuk antrean scan terpadu (indikasi judol & ketersediaan akses per halaman, sertifikat SSL/TLS sekali untuk host {$target->host}). Worker queue akan memprosesnya satu per satu.";
 
         return redirect()->route('targets.show', $target)->with('status', $message);
     }

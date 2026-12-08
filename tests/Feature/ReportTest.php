@@ -425,9 +425,9 @@ it('shows public dataset wording and separate B03/B04 summaries on screen and pd
             ->assertOk()
             ->assertSee('Ringkasan pemeriksaan publik')
             ->assertDontSee('Ringkasan fixture berdasarkan data tersimpan')
-            ->assertSee('Ketersediaan Akses (B03)')
+            ->assertSee('Ketersediaan Akses')
             ->assertSee('Merespons')
-            ->assertSee('Sertifikat TLS (B04)')
+            ->assertSee('Sertifikat SSL/TLS')
             ->assertSee('Valid');
 
         $filter = ReportFilter::fromValidated(['from' => '2026-12-02', 'to' => '2026-12-02', 'target_id' => $target->id]);
@@ -443,8 +443,8 @@ it('shows public dataset wording and separate B03/B04 summaries on screen and pd
             ->and($summary['health_summary']['certificate']['total'])->toBe(1)
             ->and($html)->toContain('Ringkasan pemeriksaan publik')
             ->and($html)->not->toContain('data fixture/simulasi lokal')
-            ->and($html)->toContain('Ketersediaan akses (B03)')
-            ->and($html)->toContain('Sertifikat TLS (B04)');
+            ->and($html)->toContain('Ketersediaan akses')
+            ->and($html)->toContain('Sertifikat SSL/TLS');
     } finally {
         DB::disconnect('report_public_test');
         DB::setDefaultConnection('sqlite');

@@ -247,9 +247,9 @@ class TargetController extends Controller
 
         $healthGateDenialReason = null;
         if (! $isPublicDataset) {
-            $healthGateDenialReason = 'Dataset saat ini adalah mode fixture sintetis; pemeriksaan ketersediaan (B03) dan sertifikat TLS (B04) publik dinonaktifkan.';
+            $healthGateDenialReason = 'Dataset saat ini adalah mode fixture sintetis; pemeriksaan ketersediaan akses dan sertifikat SSL/TLS publik dinonaktifkan.';
         } elseif (! $availabilityTableReady || ! $certificateTableReady) {
-            $healthGateDenialReason = 'Skema tabel pemeriksaan B03/B04 belum dimigrasikan pada database aktif ini.';
+            $healthGateDenialReason = 'Skema tabel pemeriksaan ketersediaan akses dan sertifikat SSL/TLS belum dimigrasikan pada database aktif ini.';
         } elseif (! $target->is_active) {
             $healthGateDenialReason = 'Aktifkan target terlebih dahulu sebelum menjalankan pemeriksaan ketersediaan atau sertifikat TLS.';
         } elseif (! $targetInPublicScope) {

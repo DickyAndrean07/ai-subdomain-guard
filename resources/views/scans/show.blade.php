@@ -130,7 +130,7 @@
                     <h3 class="sch-kpi-label">Indikasi judol/SEO spam</h3>
                     <p class="sch-kpi-num text-base">{{ $judolSummaryLabel }}</p>
                     <p class="sch-kpi-desc">
-                        Status proses: <strong>{{ $procStatusLabel((string) $scan['status']) }}</strong> · Riwayat scan lama (khusus judol/SEO spam). Tidak ada data ketersediaan (B03) atau sertifikat TLS (B04) yang dihubungkan secara otomatis ke scan ini.
+                        Status proses: <strong>{{ $procStatusLabel((string) $scan['status']) }}</strong> · Riwayat scan lama (khusus judol/SEO spam). Tidak ada data ketersediaan akses atau sertifikat SSL/TLS yang dihubungkan secara otomatis ke scan ini.
                     </p>
                 </article>
             @endif

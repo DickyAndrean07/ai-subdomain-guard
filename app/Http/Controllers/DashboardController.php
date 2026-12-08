@@ -245,7 +245,7 @@ final class DashboardController extends Controller
             return [
                 'key' => 'https',
                 'title' => 'Akses HTTPS',
-                'label' => 'Belum dicek B03',
+                'label' => 'Belum dicek',
                 'state' => 'none',
             ];
         }
@@ -289,7 +289,7 @@ final class DashboardController extends Controller
             return [
                 'key' => 'ssl',
                 'title' => 'Sertifikat SSL',
-                'label' => 'Belum dicek B04',
+                'label' => 'Belum dicek',
                 'state' => 'none',
             ];
         }

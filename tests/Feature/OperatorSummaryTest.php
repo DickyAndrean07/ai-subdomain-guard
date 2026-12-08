@@ -113,7 +113,7 @@ it('exposes honest per-target judol, https, and ssl checklist summaries for hove
                 && ($okSummary['checks'][2]['state'] ?? null) === 'ok'
                 && ($emptySummary['checks'][0]['label'] ?? null) === 'Belum dicek'
                 && ($emptySummary['checks'][0]['state'] ?? null) === 'none'
-                && ($emptySummary['checks'][1]['label'] ?? null) === 'Belum dicek B03'
-                && ($emptySummary['checks'][2]['label'] ?? null) === 'Belum dicek B04';
+                && ($emptySummary['checks'][1]['label'] ?? null) === 'Belum dicek'
+                && ($emptySummary['checks'][2]['label'] ?? null) === 'Belum dicek';
         });
 });

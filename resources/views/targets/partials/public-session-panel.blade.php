@@ -17,7 +17,7 @@
             Cakupan domain resmi:
             @if ($publicScopeDomains !== [])
                 <strong>{{ collect($publicScopeDomains)->map(fn (string $d): string => '*.'.$d)->implode(', ') }}</strong>
-                (hanya hostname literal subdomain dan halaman exact terdaftar — beranda maupun path terdaftar — bukan apex, bukan domain luar; Scan Terpadu judol/SEO spam + B03 maks 2 GET per halaman + 1 koneksi TLS port 443 B04 per hostname, tanpa discovery, redirect nonaktif, jeda &ge; 2 detik).
+                (hanya hostname literal subdomain dan halaman exact terdaftar — beranda maupun path terdaftar — bukan apex, bukan domain luar; Scan Terpadu indikasi judol/SEO spam + ketersediaan akses maks 2 GET per halaman + 1 koneksi SSL/TLS port 443 per hostname, tanpa discovery, redirect nonaktif, jeda &ge; 2 detik).
             @else
                 <strong>Belum dikonfigurasi</strong>.
             @endif
@@ -69,7 +69,7 @@
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="risk_accepted" value="1" class="mt-1" @checked(old('risk_accepted'))>
                     <span>
-                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui risiko operasional sesi scan manual untuk Scan Terpadu (judol/SEO spam + B03 maks 2 GET per halaman terdaftar + 1 TLS port 443 B04 per hostname, tanpa redirect, jeda &ge; 2 detik) hanya pada halaman exact terdaftar di bawah cakupan domain resmi.
+                        Saya memahami <strong>T05-publik (isolasi egress OS penuh) tetap BLOCKED</strong> dan menyetujui risiko operasional sesi scan manual untuk Scan Terpadu (indikasi judol/SEO spam + ketersediaan akses maks 2 GET per halaman terdaftar + 1 koneksi SSL/TLS port 443 per hostname, tanpa redirect, jeda &ge; 2 detik) hanya pada halaman exact terdaftar di bawah cakupan domain resmi.
                     </span>
                 </label>
 

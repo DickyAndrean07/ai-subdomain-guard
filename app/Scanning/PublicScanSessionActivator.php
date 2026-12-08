@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 final class PublicScanSessionActivator
 {
-    public const RISK_ACKNOWLEDGEMENT_TEXT = 'Operator menyetujui eksekusi Scan Terpadu publik terbatas pada halaman exact terdaftar (beranda maupun path terdaftar pada subdomain resmi): indikasi judol/SEO spam + B03 ketersediaan (maks 2 GET per halaman dengan pemakaian ulang bukti HTTP) + 1 koneksi TLS port 443 B04 per hostname, tanpa discovery, tanpa follow redirect, jeda >= 2 detik. Catatan keamanan: T05-publik (isolasi egress OS penuh) tetap BLOCKED dan bukan DONE.';
+    public const RISK_ACKNOWLEDGEMENT_TEXT = 'Operator menyetujui eksekusi Scan Terpadu publik terbatas pada halaman exact terdaftar (beranda maupun path terdaftar pada subdomain resmi): indikasi judol/SEO spam + ketersediaan akses (maks 2 GET per halaman dengan pemakaian ulang bukti HTTP) + 1 koneksi SSL/TLS port 443 per hostname, tanpa discovery, tanpa follow redirect, jeda >= 2 detik. Catatan keamanan: T05-publik (isolasi egress OS penuh) tetap BLOCKED dan bukan DONE.';
 
     public function __construct(
         private readonly PublicPilotGate $gate,

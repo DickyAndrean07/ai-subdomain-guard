@@ -78,13 +78,13 @@
             <div class="td-panel-head">
                 <div>
                     <h2 id="report-health-heading">Ringkasan Kesehatan Layanan (Terpisah dari Temuan Judol)</h2>
-                    <p>Agregasi pemeriksaan ketersediaan (B03) dan sertifikat TLS (B04) pada periode &amp; target yang sama.</p>
+                    <p>Agregasi pemeriksaan ketersediaan akses dan sertifikat SSL/TLS pada periode &amp; target yang sama.</p>
                 </div>
             </div>
             <div class="grid gap-4 md:grid-cols-2">
                 <div class="td-tls-cell">
                     <div class="flex items-center justify-between gap-2">
-                        <strong class="text-sm">Ketersediaan Akses (B03)</strong>
+                        <strong class="text-sm">Ketersediaan Akses</strong>
                         <span class="td-pill is-none">{{ $healthSummary['availability']['total'] }} cek</span>
                     </div>
                     @if ($healthSummary['availability']['by_classification'] !== [])
@@ -102,13 +102,13 @@
                             @endforeach
                         </ul>
                     @else
-                        <p class="mt-2 mb-0 text-xs text-zinc-500 dark:text-zinc-400">Belum ada pemeriksaan B03 selesai pada periode ini.</p>
+                        <p class="mt-2 mb-0 text-xs text-zinc-500 dark:text-zinc-400">Belum ada pemeriksaan ketersediaan akses selesai pada periode ini.</p>
                     @endif
                 </div>
 
                 <div class="td-tls-cell">
                     <div class="flex items-center justify-between gap-2">
-                        <strong class="text-sm">Sertifikat TLS (B04)</strong>
+                        <strong class="text-sm">Sertifikat SSL/TLS</strong>
                         <span class="td-pill is-none">{{ $healthSummary['certificate']['total'] }} cek</span>
                     </div>
                     @if ($healthSummary['certificate']['by_classification'] !== [])
@@ -126,7 +126,7 @@
                             @endforeach
                         </ul>
                     @else
-                        <p class="mt-2 mb-0 text-xs text-zinc-500 dark:text-zinc-400">Belum ada pemeriksaan B04 selesai pada periode ini.</p>
+                        <p class="mt-2 mb-0 text-xs text-zinc-500 dark:text-zinc-400">Belum ada pemeriksaan sertifikat SSL/TLS selesai pada periode ini.</p>
                     @endif
                 </div>
             </div>

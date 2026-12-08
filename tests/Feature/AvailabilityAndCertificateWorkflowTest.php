@@ -225,7 +225,7 @@ test('B03 availability workflow checks exact registered URL, stops on 403/429/5x
     $this->actingAs($user)
         ->get(route('targets.show', $target))
         ->assertOk()
-        ->assertSee('Pemeriksaan Ketersediaan (B03)')
+        ->assertSee('Ketersediaan Akses')
         ->assertSee('Tidak dapat diakses dari titik pemeriksaan')
         ->assertSee('https://mpp.gresikkab.go.id/kontak');
 
@@ -335,7 +335,7 @@ test('B04 certificate workflow runs at hostname level, stores separate TLS obser
     $this->actingAs($user)
         ->get(route('targets.show', $target))
         ->assertOk()
-        ->assertSee('Sertifikat TLS (B04)')
+        ->assertSee('Sertifikat SSL/TLS')
         ->assertSee('Mendekati kedaluwarsa')
         ->assertSee('12 hari');
 
@@ -509,5 +509,5 @@ test('B03 and B04 handle HTTP 403, DNS failure, expired session between attempts
     $this->actingAs($user)
         ->get(route('targets.show', $target))
         ->assertOk()
-        ->assertSee('Skema tabel pemeriksaan B03/B04 belum dimigrasikan pada database aktif ini.');
+        ->assertSee('Skema tabel pemeriksaan ketersediaan akses dan sertifikat SSL/TLS belum dimigrasikan pada database aktif ini.');
 });
