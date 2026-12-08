@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('scans', [ScanEvidenceController::class, 'index'])->name('scans.index');
     Route::get('scans/{scan}', [ScanEvidenceController::class, 'show'])->name('scans.show');
+    Route::get('scans/{scan}/pdf', [ScanEvidenceController::class, 'pdf'])->name('scans.pdf');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports.pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
     Route::get('reports.xlsx', [ReportController::class, 'xlsx'])->name('reports.xlsx');

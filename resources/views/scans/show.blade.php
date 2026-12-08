@@ -36,6 +36,7 @@
                 @endif
             </div>
             <div class="td-banner-actions">
+                <a class="action" style="margin-top:0" href="{{ route('scans.pdf', $scan['id']) }}">Cetak Bukti PDF</a>
                 <a class="td-btn-dark" href="{{ route('scans.index') }}">Kembali ke riwayat</a>
             </div>
         </div>

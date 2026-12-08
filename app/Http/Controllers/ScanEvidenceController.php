@@ -14,14 +14,19 @@ use App\Models\ReviewEvent;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Network\SameHostRedirectSuggestion;
+use App\Scanning\DatasetGuard;
 use App\Scanning\IdentityComparisonAnalyzer;
 use App\Support\WhatsAppReportLinkBuilder;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ScanEvidenceController extends Controller
 {
@@ -179,6 +184,33 @@ final class ScanEvidenceController extends Controller
 
     public function show(Scan $scan, IdentityComparisonAnalyzer $comparisonAnalyzer): View
     {
+        return view('scans.show', $this->buildShowData($scan, $comparisonAnalyzer));
+    }
+
+    public function pdf(
+        Scan $scan,
+        IdentityComparisonAnalyzer $comparisonAnalyzer,
+        DatasetGuard $datasetGuard,
+    ): StreamedResponse {
+        $data = $this->buildShowData($scan, $comparisonAnalyzer);
+        $data['isPublicDataset'] = $datasetGuard->diagnose('public') === null;
+        $data['printedAt'] = now()->utc();
+
+        $hostSlug = Str::slug((string) $data['scan']['target_host']) ?: 'target';
+        $filename = sprintf('bukti-scan-%d-%s.pdf', (int) $data['scan']['id'], $hostSlug);
+
+        return Response::streamDownload(function () use ($data): void {
+            echo Pdf::loadView('scans.pdf', $data)->setPaper('a4', 'portrait')->output();
+        }, $filename, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'Pragma' => 'no-cache',
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function buildShowData(Scan $scan, IdentityComparisonAnalyzer $comparisonAnalyzer): array
+    {
         $scan->load('target:id,host,path,label,version');
         $rawObservations = Observation::query()
             ->where('scan_id', $scan->getKey())
@@ -309,12 +341,13 @@ final class ScanEvidenceController extends Controller
             ],
         ];
 
-        return view('scans.show', [
+        return [
             'scan' => [
                 'id' => $scan->getKey(),
                 'target_id' => $target instanceof Target ? $target->getKey() : null,
                 'target_version' => $target instanceof Target ? (int) $target->getAttribute('version') : null,
                 'target_host' => $targetHost,
+                'target_label' => $target instanceof Target ? $target->displayName() : $targetHost,
                 'target_path' => $snapshotPath,
                 'target_url' => $snapshotUrl,
                 'trigger' => $scan->getAttribute('trigger'),
@@ -334,7 +367,7 @@ final class ScanEvidenceController extends Controller
             'observations' => $observations,
             'occurrences' => $occurrences,
             'errorMessage' => null,
-        ]);
+        ];
     }
 
     /**
