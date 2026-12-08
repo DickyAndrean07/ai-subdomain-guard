@@ -539,6 +539,28 @@
 .sch-empty {text-align:center;padding:24px 16px;border-radius:13px;border:1px dashed #c8d0c3;background:#f8faf5;color:#5c655c;font-size:.84rem}
 .dark .sch-empty {background:#161a17;border-color:#323a33;color:#a5aea2}
 
+/* Report preset controls, tabs, and daily recap drilldown */
+.rep-toolbar {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.rep-group {display:flex;flex-direction:column;gap:6px}
+.rep-group-label {font:600 .69rem/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.05em;color:#626b61}
+.dark .rep-group-label {color:#9ca599}
+.rep-pills {display:flex;flex-wrap:wrap;gap:6px}
+.rep-pill {display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;border:1px solid #cbd3c6;background:#f6f8f2;color:#222a21;font-size:.8rem;font-weight:600;text-decoration:none;line-height:1.3}
+.rep-pill:hover {border-color:#7d8c78;background:#ebf2e1}
+.rep-pill.is-active {background:#1e241e;color:#f5f7ef;border-color:#1e241e}
+.dark .rep-pill {background:#161b17;border-color:#313932;color:#d6ded3}
+.dark .rep-pill:hover {border-color:#5b695c;background:#202721}
+.dark .rep-pill.is-active {background:#ceed93;color:#1b2417;border-color:#ceed93}
+.rep-nav-period {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rep-step-btn {display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;border:1px solid #cbd3c6;background:transparent;font-size:.76rem;font-weight:600;text-decoration:none}
+.rep-step-btn:hover {background:#eef3e6}
+.dark .rep-step-btn {border-color:#333c34;color:#d8e1d5}
+.dark .rep-step-btn:hover {background:#222923}
+.rep-recap-row.is-selected {background:#eef6e3}
+.dark .rep-recap-row.is-selected {background:#202b1f}
+.rep-drilldown {border-color:#7ea35a;box-shadow:0 0 0 1px #7ea35a44}
+.dark .rep-drilldown {border-color:#ceed9366;box-shadow:0 0 0 1px #ceed9322}
+
 /* Target detail workspace (Option B — consistent with /targets) */
 .td-page {display:flex;flex-direction:column;gap:16px}
 .td-banner-meta {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px;font-family:ui-monospace,monospace;font-size:.84rem;color:#c5cec2}

@@ -4,7 +4,7 @@
 <body class="guard-shell{{ request()->routeIs('dashboard') ? ' guard-shell-home' : '' }}">
 <a class="guard-skip" href="#konten">Langsung ke konten</a>
 <header class="guard-header">
-<a class="guard-brand" href="{{ route('dashboard') }}"><flux:icon.shield-check aria-hidden="true" />AI Subdomain Guard</a>
+<a class="guard-brand" href="{{ route('dashboard') }}"><flux:icon.shield-check aria-hidden="true" />Subdomain Guard</a>
 <nav class="guard-nav" aria-label="Navigasi utama">
 @foreach ([['dashboard','dashboard','Ringkasan'],['targets.index','targets.*','Target'],['public-schedule.show','public-schedule.*','Jadwal Otomatis'],['scans.index','scans.*','Riwayat scan'],['reports.index','reports.*','Laporan']] as [$route,$pattern,$label])
     <a href="{{ route($route) }}" @if(request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a>

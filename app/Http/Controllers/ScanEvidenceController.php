@@ -130,6 +130,40 @@ final class ScanEvidenceController extends Controller
             || $fromDate !== null
             || $toDate !== null;
 
+        $reportShortcutParams = [];
+        $reportDateRangeExceeded = false;
+        if ($fromDate !== null && $toDate !== null) {
+            if ($toDate->gte($fromDate) && $fromDate->diffInDays($toDate) < (int) config('reports.limits.days', 31)) {
+                $reportShortcutParams['period'] = 'custom';
+                $reportShortcutParams['from'] = $fromDate->format('Y-m-d');
+                $reportShortcutParams['to'] = $toDate->format('Y-m-d');
+            } else {
+                $reportDateRangeExceeded = true;
+            }
+        } elseif ($fromDate !== null) {
+            $reportShortcutParams['period'] = 'custom';
+            $reportShortcutParams['from'] = $fromDate->format('Y-m-d');
+            $reportShortcutParams['to'] = $fromDate->format('Y-m-d');
+        } elseif ($toDate !== null) {
+            $reportShortcutParams['period'] = 'custom';
+            $reportShortcutParams['from'] = $toDate->format('Y-m-d');
+            $reportShortcutParams['to'] = $toDate->format('Y-m-d');
+        }
+        if ($targetId !== null) {
+            $reportShortcutParams['target_id'] = $targetId;
+        }
+
+        $reportUnsupportedFilters = [];
+        if ($status !== null) {
+            $reportUnsupportedFilters[] = 'status lifecycle ('.$status.')';
+        }
+        if ($trigger !== null) {
+            $reportUnsupportedFilters[] = 'pemicu ('.$trigger.')';
+        }
+        if ($reportDateRangeExceeded) {
+            $reportUnsupportedFilters[] = 'rentang tanggal (> 31 hari atau terbalik; sesuaikan di Laporan)';
+        }
+
         return view('scans.index', [
             'scans' => $scans,
             'targets' => $targets,
@@ -137,6 +171,8 @@ final class ScanEvidenceController extends Controller
             'statuses' => self::STATUSES,
             'triggers' => self::TRIGGERS,
             'hasActiveFilters' => $hasActiveFilters,
+            'reportShortcutUrl' => route('reports.index', $reportShortcutParams),
+            'reportUnsupportedFilters' => $reportUnsupportedFilters,
             'errorMessage' => null,
         ]);
     }

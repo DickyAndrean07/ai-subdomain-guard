@@ -5,8 +5,20 @@ document.addEventListener('change', (event) => {
     }
 
     const form = target.closest('form[data-auto-submit="true"]');
-    if (form instanceof HTMLFormElement && form.checkValidity()) {
-        form.submit();
+    if (form instanceof HTMLFormElement) {
+        if (target.hasAttribute('data-report-manual-date')) {
+            const periodInput = form.querySelector('[data-report-period-input]');
+            if (periodInput instanceof HTMLInputElement) {
+                periodInput.value = 'custom';
+            }
+            const anchorInput = form.querySelector('[data-report-anchor-input]');
+            if (anchorInput instanceof HTMLInputElement) {
+                anchorInput.disabled = true;
+            }
+        }
+        if (form.checkValidity()) {
+            form.submit();
+        }
     }
 });
 

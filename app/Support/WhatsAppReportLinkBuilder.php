@@ -59,7 +59,7 @@ final class WhatsAppReportLinkBuilder
         $lines = [
             $picGreeting,
             '',
-            'Mohon izin melaporkan indikasi konten mencurigakan (judol/SEO spam) dari pemantauan AI Subdomain Guard:',
+            'Mohon izin melaporkan indikasi konten mencurigakan (judol/SEO spam) dari pemantauan Subdomain Guard:',
             '- Layanan: '.$this->cleanLine($target->displayName()),
             '- Subdomain: '.$target->host,
             '- Halaman diperiksa: '.$target->entryUrl(),
@@ -68,7 +68,7 @@ final class WhatsAppReportLinkBuilder
             '- Waktu terdeteksi: '.$when,
             '- '.$refLine,
             '',
-            'Catatan: Bukti tersimpan tersedia di aplikasi internal AI Subdomain Guard (tautan/HTML mentah tidak disertakan dalam pesan ini demi keamanan).',
+            'Catatan: Bukti tersimpan tersedia di aplikasi internal Subdomain Guard (tautan/HTML mentah tidak disertakan dalam pesan ini demi keamanan).',
         ];
 
         return $this->buildUrl((string) $contact->whatsapp_number, implode("\n", $lines));
@@ -89,7 +89,7 @@ final class WhatsAppReportLinkBuilder
         $lines = [
             $picGreeting,
             '',
-            'Mohon izin melaporkan kendala ketersediaan akses layanan dari pemantauan AI Subdomain Guard:',
+            'Mohon izin melaporkan kendala ketersediaan akses layanan dari pemantauan Subdomain Guard:',
             '- Layanan: '.$this->cleanLine($target->displayName()),
             '- Subdomain: '.$target->host,
             '- URL diperiksa: '.$check->target_url,
@@ -122,7 +122,7 @@ final class WhatsAppReportLinkBuilder
         $lines = [
             $picGreeting,
             '',
-            'Mohon izin melaporkan kondisi sertifikat SSL/TLS dari pemantauan AI Subdomain Guard:',
+            'Mohon izin melaporkan kondisi sertifikat SSL/TLS dari pemantauan Subdomain Guard:',
             '- Layanan: '.$this->cleanLine($target->displayName()),
             '- Hostname: '.$check->host_snapshot.':443',
             '- Klasifikasi: '.$check->classificationLabel(),

@@ -22,6 +22,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('scans/{scan}', [ScanEvidenceController::class, 'show'])->name('scans.show');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports.pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('reports.xlsx', [ReportController::class, 'xlsx'])->name('reports.xlsx');
     Route::post('findings/{finding}/review', [FindingReviewController::class, 'store'])->name('findings.review');
     Route::post('public-scan-sessions', [PublicScanSessionController::class, 'store'])->name('public-scan-sessions.store');
     Route::post('public-scan-sessions/{session}/revoke', [PublicScanSessionController::class, 'revoke'])->name('public-scan-sessions.revoke');
