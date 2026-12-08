@@ -76,7 +76,7 @@
                                     </a>
                                 @else
                                     <a href="{{ route('contacts.edit') }}" class="td-btn-dark text-xs">
-                                        Atur WA {{ $waReports['judol']['division'] }}
+                                        Contacts
                                     </a>
                                 @endif
                             </div>
@@ -117,7 +117,7 @@
                                         </a>
                                     @else
                                         <a href="{{ route('contacts.edit') }}" class="inline-flex items-center rounded border border-emerald-600/50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                                            Atur WA {{ $waReports['availability']['division'] }}
+                                            Contacts
                                         </a>
                                     @endif
                                 </div>
@@ -154,7 +154,7 @@
                                         </a>
                                     @else
                                         <a href="{{ route('contacts.edit') }}" class="inline-flex items-center rounded border border-emerald-600/50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                                            Atur WA {{ $waReports['certificate']['division'] }}
+                                            Contacts
                                         </a>
                                     @endif
                                 </div>
@@ -179,7 +179,7 @@
                                 </a>
                             @else
                                 <a href="{{ route('contacts.edit') }}" class="td-btn-dark text-xs">
-                                    Atur WA {{ $waReports['judol']['division'] }}
+                                    Contacts
                                 </a>
                             @endif
                         </div>

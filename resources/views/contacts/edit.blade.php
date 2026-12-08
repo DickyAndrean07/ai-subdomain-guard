@@ -54,7 +54,6 @@
                                        name="contacts[{{ $type }}][pic_name]"
                                        value="{{ old("contacts.{$type}.pic_name", $contact?->pic_name ?? '') }}"
                                        maxlength="150"
-                                       placeholder="Mis. Mas Aris / Tim Infrastruktur"
                                        class="mt-1 w-full rounded border border-zinc-400 bg-transparent p-2 text-sm">
                             </div>
 
@@ -67,7 +66,6 @@
                                        autocomplete="off"
                                        placeholder="0812xxxx atau 62812xxxx"
                                        class="mt-1 w-full rounded border border-zinc-400 bg-transparent p-2 font-mono text-sm">
-                                <p class="mt-1 mb-0 text-xs text-zinc-500 dark:text-zinc-400">Otomatis dinormalisasi ke format internasional <code>628...</code>. Kosongkan jika belum ingin mengaktifkan jalur ini.</p>
                                 @error("contacts.{$type}.whatsapp_number")
                                     <p role="alert" class="mt-1 mb-0 text-xs text-red-700 dark:text-red-300">{{ $message }}</p>
                                 @enderror

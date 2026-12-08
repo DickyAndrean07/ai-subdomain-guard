@@ -86,7 +86,7 @@
         <div class="tile-head">
             <h2>Perlu ditinjau</h2>
             <div class="queue-head-meta">
-                <a class="jump queue-wa-cfg" href="{{ route('contacts.edit') }}">Atur WA</a>
+                <a class="jump queue-wa-cfg" href="{{ route('contacts.edit') }}">Contacts</a>
                 <span @class(['number', 'has-findings' => $attentionCount > 0]) data-roll-number="{{ (int) $attentionCount }}" data-roll-delay="380">{{ $attentionCount }}</span>
             </div>
         </div>
@@ -116,7 +116,7 @@
                     @if ($item['wa_url'])
                         <a class="wa-link" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener noreferrer" title="Laporkan ke {{ $item['wa_division'] }} via WhatsApp">Lapor WA →</a>
                     @else
-                        <a class="wa-link is-setup" href="{{ route('contacts.edit') }}" title="Nomor WhatsApp {{ $item['wa_division'] }} belum diatur">Atur WA</a>
+                        <a class="wa-link is-setup" href="{{ route('contacts.edit') }}" title="Nomor WhatsApp {{ $item['wa_division'] }} belum diatur">Contacts</a>
                     @endif
                 </div>
             </article>

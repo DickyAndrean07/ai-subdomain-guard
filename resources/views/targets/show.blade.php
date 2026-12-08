@@ -159,7 +159,7 @@
                                 </a>
                             @else
                                 <a href="{{ route('contacts.edit') }}" class="td-btn-dark w-full justify-center text-xs">
-                                    Atur WA {{ $waDivisions['judol'] }}
+                                    Contacts
                                 </a>
                             @endif
                         </div>
@@ -333,7 +333,7 @@
                                             </a>
                                         @else
                                             <a href="{{ route('contacts.edit') }}" class="rounded border border-emerald-600/50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                                                Atur WA Akses
+                                                Contacts
                                             </a>
                                         @endif
                                     @endif
