@@ -6,6 +6,7 @@
 
 **Pemantauan subdomain pemerintah daerah: indikasi judi online/SEO spam, ketersediaan akses, dan sertifikat SSL/TLS dalam satu aplikasi operator.**
 
+![Version](https://img.shields.io/badge/version-v0.2.0--beta.1-10B981)
 ![PHP](https://img.shields.io/badge/PHP-%5E8.3-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9?logo=livewire&logoColor=white)
@@ -18,9 +19,6 @@
 <!-- TODO: tambahkan link demo bila sudah ada tautan demo yang dapat diakses -->
 
 </div>
-
-> [!IMPORTANT]
-> **Belum ada versi yang dirilis atau di-tag.** Status gate keamanan dan keterbatasan tercatat di [TASKS.md](TASKS.md) dan [VERSIONS.md](VERSIONS.md).
 
 ## Daftar isi
 
@@ -347,7 +345,7 @@ Dokumen proyek di root: [PRD.md](PRD.md), [TASKS.md](TASKS.md), [VERSIONS.md](VE
 - Redirect tidak diikuti otomatis; HTTPS memakai IP pinning, validasi DNS/IP publik, serta batas request, byte, timeout, dan concurrency.
 - Hasil `inconclusive`/`no_signal` adalah observasi, bukan vonis. Hasil pemeriksaan ketersediaan akses dan sertifikat SSL/TLS dipisahkan dari temuan judol dan bukan otomatis berarti "situs down" atau insiden terkonfirmasi.
 - Evidence ditampilkan sebagai teks yang di-escape; PDF/Excel tidak memuat HTML mentah dan Excel dilindungi dari formula injection.
-- Status `T05-publik` masih **BLOCKED** (isolasi egress tingkat OS belum terbukti). Tidak ada rilis, tag, maupun penerimaan akhir (`T15`) yang diklaim selesai. Lihat [TASKS.md](TASKS.md).
+- Status `T05-publik` masih **BLOCKED** (isolasi egress tingkat OS belum terbukti). Versi saat ini adalah pra-rilis (`v0.2.0-beta.1`); rilis produksi `v1.0.0` dan penerimaan akhir (`T15`) belum selesai. Lihat [TASKS.md](TASKS.md).
 - Batas dataset laporan masih provisional (31 hari, 1.000 findings, 5.000 occurrences); renderer PDF saat ini terbukti untuk 20 findings, 25 occurrences, dan 25 evidence.
 - Dua migrasi historis fitur `index_signals` yang sudah di-de-scope (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema non-destruktif; kedua tabel tersebut inert dan tidak digunakan oleh aplikasi.
 

@@ -1,6 +1,6 @@
 # Versions: Subdomain Guard
 
-Diperbarui: 2026-12-10. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
+Diperbarui: 2026-12-10. **Pra-rilis terbaru: `v0.2.0-beta.1`** (belum rilis produksi `v1.0.0` dan belum melewati penerimaan akhir `T15`).
 
 ## Perbedaan istilah
 
@@ -14,12 +14,12 @@ Diperbarui: 2026-12-10. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `feature/beranda-dan-crawler` @ `93461c2` (dipush ke `origin/feature/beranda-dan-crawler`) |
+| Source saat snapshot | `main` @ `216f7e1` (pra-rilis `v0.2.0-beta.1`) |
 | Stack | Laravel 13.45.0, PHP 8.6.0, Livewire, SQLite, `openspout/openspout` v5.15.4 (`.xlsx`), DomPDF (A4) |
-| Implementasi | Subdomain Guard (tanpa LLM): CRUD target & halaman, Scan Terpadu (Judol + Akses HTTPS + SSL/TLS), Jadwal Otomatis harian WIB, Contacts & eskalasi WA 3 jalur, antrean `Perlu ditinjau` (termasuk `inconclusive` & 1-klik redirect same-host), pusat Laporan `/reports` (rekap harian, PDF surat resmi A4, Excel `.xlsx`), serta Cetak Bukti PDF per scan (`/scans/{scan}/pdf`) |
-| Status task | T01-T04, T05-fixture, T06-T13, UI-01/UI-02, EV-01 DONE; fitur pascapilot diverifikasi lewat tes otomatis, Pint, PHPStan `0 errors`, Vite build, dan uji jadwal nyata `Run #4` (20/20 subdomain pada `pilot-public.sqlite`). T05-publik tetap BLOCKED pada bukti isolasi egress OS; T15 tetap BLOCKED |
+| Implementasi | Subdomain Guard (tanpa LLM): CRUD target & halaman, Scan Terpadu (Judol + Akses HTTPS + SSL/TLS), Jadwal Otomatis harian WIB, Contacts & eskalasi WA 3 jalur, antrean `Perlu ditinjau` (termasuk `inconclusive` & 1-klik redirect same-host), pusat Laporan `/reports` (rekap harian, PDF surat resmi A4, Excel `.xlsx`), Cetak Bukti PDF per scan (`/scans/{scan}/pdf`), halaman `/login` bertema serasi, dan dokumentasi `docs/ARCHITECTURE.md` |
+| Status task | T01-T04, T05-fixture, T06-T13, UI-01/UI-02, EV-01 DONE; fitur pascapilot diverifikasi lewat suite penuh **525/525 tes (2.995 assertion)**, Pint, PHPStan `0 errors`, Vite build, dan uji jadwal nyata `Run #4` (20/20 subdomain pada `pilot-public.sqlite`). T05-publik tetap BLOCKED pada bukti isolasi egress OS; T15 tetap BLOCKED |
 | Batas jaringan | Guard aplikasi + IP pinning + TLS penuh aktif; bukti isolasi egress tingkat OS tetap belum tersedia |
-| Rilis terakhir | Tidak ada (belum ada tag/release) |
+| Rilis terakhir | `v0.2.0-beta.1` (pra-rilis / beta; belum rilis produksi `v1.0.0`) |
 
 ## Roadmap (semuanya PLANNED, bukan janji rilis)
 
@@ -56,6 +56,15 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 ## Changelog nyata
 
 ### Unreleased
+
+_(Belum ada perubahan baru pasca `v0.2.0-beta.1`.)_
+
+### v0.2.0-beta.1 (Pra-rilis — 2026-12-10 WIB)
+
+- **Status:** Pra-rilis (`beta`) yang di-merge ke `main` (berbasis implementasi hingga `216f7e1`). Bukan rilis produksi `v1.0.0`.
+- **Cakupan terverifikasi:** seluruh fitur M1, M2, dan penyempurnaan operasional hingga halaman `/login` bertema **Subdomain Guard**, redirect root `/` ke `/dashboard` atau `/login`, dokumentasi arsitektur/flowchart/ERD (`docs/ARCHITECTURE.md`), serta README GitHub lengkap dengan logo dan screenshot.
+- **Bukti verifikasi:** suite penuh **525/525 tes (2.995 assertion)**, Pint lulus, PHPStan `0 errors`, Vite build lulus, serta uji jadwal otomatis nyata `Run #4` (`2026-12-10 10:15 WIB`, 20/20 subdomain aktif pada `pilot-public.sqlite`).
+- **Keterbatasan yang tetap berlaku:** berjalan lokal di laptop (belum deployment server), pemeriksaan fokus pada beranda/path terdaftar, simulasi User-Agent bukan Googlebot asli, `T05-publik` strict tetap `BLOCKED` pada isolasi egress tingkat OS, dan `T15` menunggu penerimaan akhir.
 
 - Added & Improved (Antrean `Perlu ditinjau`, Contacts WA, Laporan PDF/Excel Resmi, Cetak Bukti PDF, Jadwal WIB & Rename `Subdomain Guard`, `feature/beranda-dan-crawler` `3948d56`..`93461c2`):
   - **Contacts & Eskalasi WA 3 Jalur** (`3948d56`, `5a9a7b9`): halaman `/contacts` untuk mengatur nomor WA PIC per divisi (Indikasi Judol, Ketersediaan Akses, Sertifikat SSL/TLS) dengan tautan `https://wa.me/` berisi draf laporan tersanitasi tanpa HTML/tautan judi mentah.
