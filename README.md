@@ -6,7 +6,6 @@
 
 **Pemantauan subdomain pemerintah daerah: indikasi judi online/SEO spam, ketersediaan akses, dan sertifikat SSL/TLS dalam satu aplikasi operator.**
 
-![Version](https://img.shields.io/badge/version-v0.2.0--beta.1-10B981)
 ![PHP](https://img.shields.io/badge/PHP-%5E8.3-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9?logo=livewire&logoColor=white)
