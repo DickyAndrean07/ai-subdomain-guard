@@ -327,7 +327,7 @@ test('dashboard surfaces active partial same-host redirect targets with one-clic
         ->assertViewHas('attentionCount', 0);
 });
 
-test('dashboard surfaces active completed scan with inconclusive observation as Perlu cek manual without WhatsApp link', function () {
+test('dashboard surfaces active completed scan with inconclusive observation with WhatsApp coordination link', function () {
     $user = User::factory()->create();
     IncidentContact::query()->create([
         'incident_type' => 'judol',
@@ -392,8 +392,9 @@ test('dashboard surfaces active completed scan with inconclusive observation as 
         ->assertSee('Sebagian belum pasti')
         ->assertSee('bot_simulated')
         ->assertSee('Detail scan')
-        ->assertSee('Perlu cek manual')
-        ->assertDontSee('https://wa.me/6281111111111', false)
+        ->assertSee('Lapor WA')
+        ->assertSee('https://wa.me/6281111111111?text=', false)
+        ->assertSee('pembatasan%20bot%2FWAF', false)
         ->assertViewHas('attentionCount', 1)
         ->assertViewHas('attentionCounts', ['judol' => 1, 'availability' => 0, 'certificate' => 0]);
 });

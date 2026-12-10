@@ -130,7 +130,7 @@ final class DashboardController extends Controller
         );
         $manualContentCount = count(array_filter(
             $attentionItems,
-            static fn (array $i): bool => $i['type'] === 'judol' && ! $i['can_report_wa']
+            static fn (array $i): bool => $i['type'] === 'judol' && $i['badge'] === 'Konten'
         ));
         $attentionCounts = [
             'judol' => $reviewCount + $manualContentCount,
@@ -359,7 +359,8 @@ final class DashboardController extends Controller
             if ($inconclusiveIdentities === [] || in_array('suspicious_content', $statuses, true)) {
                 continue;
             }
-            $prefix = in_array('no_signal', $statuses, true) ? 'Sebagian belum pasti' : 'Belum meyakinkan';
+            $hasNoSignal = in_array('no_signal', $statuses, true);
+            $prefix = $hasNoSignal ? 'Sebagian belum pasti' : 'Belum meyakinkan';
             $when = $scan->finished_at ?? $scan->started_at;
             $items[] = [
                 'type' => 'judol',
@@ -370,9 +371,9 @@ final class DashboardController extends Controller
                 'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
                 'detail_url' => route('scans.show', $scan),
                 'detail_label' => 'Detail scan →',
-                'wa_url' => null,
-                'wa_division' => '',
-                'can_report_wa' => false,
+                'wa_url' => $waBuilder->forInconclusiveContent($judolContact, $target, $scan, $inconclusiveIdentities, $hasNoSignal),
+                'wa_division' => $judolContact?->displayDivision() ?? $defs[IncidentContact::TYPE_JUDOL]['default_division'],
+                'can_report_wa' => true,
                 'redirect_action' => null,
             ];
         }

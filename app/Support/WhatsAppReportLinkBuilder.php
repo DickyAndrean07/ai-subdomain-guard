@@ -8,6 +8,7 @@ use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\Finding;
 use App\Models\IncidentContact;
+use App\Models\Scan;
 use App\Models\Target;
 use Carbon\CarbonInterface;
 
@@ -69,6 +70,44 @@ final class WhatsAppReportLinkBuilder
             '- '.$refLine,
             '',
             'Catatan: Bukti tersimpan tersedia di aplikasi internal Subdomain Guard (tautan/HTML mentah tidak disertakan dalam pesan ini demi keamanan).',
+        ];
+
+        return $this->buildUrl((string) $contact->whatsapp_number, implode("\n", $lines));
+    }
+
+    /**
+     * @param  list<string>  $inconclusiveIdentities
+     */
+    public function forInconclusiveContent(
+        ?IncidentContact $contact,
+        Target $target,
+        Scan $scan,
+        array $inconclusiveIdentities,
+        bool $hasNoSignal,
+    ): ?string {
+        if (! $contact instanceof IncidentContact || ! $contact->hasWhatsappNumber()) {
+            return null;
+        }
+
+        $when = $this->formatWib($scan->finished_at ?? $scan->started_at);
+        $picGreeting = $this->greeting($contact);
+        $identitiesText = implode(', ', $inconclusiveIdentities);
+        $statusLine = $hasNoSignal
+            ? 'Sebagian belum pasti (respons '.$identitiesText.' belum cukup bukti/kosong, sedangkan identitas lain normal)'
+            : 'Belum meyakinkan (respons '.$identitiesText.' belum cukup bukti/kosong)';
+
+        $lines = [
+            $picGreeting,
+            '',
+            'Mohon izin berkoordinasi terkait hasil pemantauan Subdomain Guard yang belum pasti pada salah satu identitas:',
+            '- Layanan: '.$this->cleanLine($target->displayName()),
+            '- Subdomain: '.$target->host,
+            '- Halaman diperiksa: '.$target->entryUrl(),
+            '- Kondisi: '.$this->cleanLine($statusLine),
+            '- Waktu pemeriksaan: '.$when,
+            '- Referensi: Scan #'.$scan->id,
+            '',
+            'Mohon bantuannya untuk pengecekan apakah hal ini merupakan pembatasan bot/WAF atau memerlukan pemeriksaan lebih lanjut.',
         ];
 
         return $this->buildUrl((string) $contact->whatsapp_number, implode("\n", $lines));
