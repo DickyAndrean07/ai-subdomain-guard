@@ -1,6 +1,6 @@
 <div align="center">
 
-<!-- TODO: tambahkan logo, mis. public/logo.png atau docs/assets/logo.png, lalu ganti baris ini dengan: <img src="docs/assets/logo.png" alt="Logo Subdomain Guard" width="120"> -->
+<img src="docs/assets/logo.png" alt="Logo Subdomain Guard" width="120">
 
 # Subdomain Guard
 
