@@ -1,61 +1,192 @@
-# Subdomain Guard — panduan lokal
+<div align="center">
 
-Panduan ini mencakup mode demo fixture sintetis loopback serta ringkasan fitur operasional yang telah terverifikasi pada branch `feature/beranda-dan-crawler`. Simulasi User-Agent bukan Googlebot asli, dan hasil fixture bukan klaim akurasi dunia nyata. Mode crawl publik memerlukan izin eksplisit, database publik terpisah, dan tetap mematuhi batas keamanan di [PRD.md](PRD.md).
+<!-- TODO: tambahkan logo, mis. public/logo.png atau docs/assets/logo.png, lalu ganti baris ini dengan: <img src="docs/assets/logo.png" alt="Logo Subdomain Guard" width="120"> -->
 
-Plan teknis T05/T14/T15: [docs/T05-T15-PLAN.md](docs/T05-T15-PLAN.md).
-Gate izin, operasi dan checklist penerimaan: [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md).
+# Subdomain Guard
 
-## Menyiapkan aplikasi lokal
+**Pemantauan subdomain pemerintah daerah: indikasi judi online/SEO spam, ketersediaan akses, dan sertifikat SSL/TLS dalam satu aplikasi operator.**
 
-Jalankan dari root repo setelah dependency tersedia:
+![PHP](https://img.shields.io/badge/PHP-%5E8.3-777BB4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![Livewire](https://img.shields.io/badge/Livewire-4-FB70A9?logo=livewire&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
+![Pest](https://img.shields.io/badge/tested_with-Pest-F28D1A)
+<!-- TODO: tambahkan badge lisensi setelah file LICENSE dibuat, mis. ![License](https://img.shields.io/badge/license-MIT-green) -->
 
-```powershell
-php artisan migrate
-php artisan serve --host=127.0.0.1 --port=8027
+[Lapor bug / usul fitur](https://github.com/DickyAndrean07/ai-subdomain-guard/issues) · [PRD](PRD.md) · [Task tracker](TASKS.md) · [Roadmap & changelog](VERSIONS.md)
+<!-- TODO: tambahkan link demo bila sudah ada tautan demo yang dapat diakses -->
+
+</div>
+
+> [!IMPORTANT]
+> **Belum ada versi yang dirilis atau di-tag.** Status gate keamanan dan keterbatasan tercatat di [TASKS.md](TASKS.md) dan [VERSIONS.md](VERSIONS.md).
+
+## Daftar isi
+
+- [Tentang proyek](#tentang-proyek)
+- [Screenshot](#screenshot)
+- [Fitur utama](#fitur-utama)
+- [Tech stack](#tech-stack)
+- [Memulai](#memulai)
+- [Environment variable](#environment-variable)
+- [Struktur folder](#struktur-folder)
+- [Batas keamanan & keterbatasan](#batas-keamanan--keterbatasan)
+- [Dokumentasi teknis lanjutan](#dokumentasi-teknis-lanjutan)
+- [Deployment](#deployment)
+- [Kontribusi](#kontribusi)
+- [Lisensi](#lisensi)
+- [Kontak](#kontak)
+
+## Tentang proyek
+
+Subdomain Guard membantu operator Diskominfo memeriksa subdomain layanan publik secara terkontrol. Aplikasi ini memeriksa **halaman beranda (atau path terdaftar)** dari host yang disetujui, lalu merangkum tiga hal yang **dipisahkan secara tegas**: indikasi konten judi online/SEO spam, ketersediaan akses HTTPS, dan kondisi sertifikat SSL/TLS.
+
+Analisis bersifat **deterministik berbasis aturan** (bukan LLM). Hasilnya adalah bahan tinjauan operator, **bukan vonis**: perbedaan respons antar-identitas bukan bukti cloaking, dan status "Tidak ada indikasi judol" hanya berlaku untuk halaman yang diperiksa, bukan klaim aman untuk halaman lain. Bila ada temuan, operator dapat meneruskan laporan ke PIC divisi terkait lewat WhatsApp dan mencetak laporan PDF/Excel.
+
+Dikembangkan oleh Dicky dan Bagus pada program magang di Diskominfo.
+
+## Screenshot
+
+<!-- TODO: simpan screenshot ke docs/assets/ lalu ganti teks placeholder di bawah dengan tag <img>. Pastikan tidak ada data sensitif (host nyata, nomor WA, bukti privat). -->
+
+<table>
+  <tr>
+    <td align="center"><!-- TODO: docs/assets/dashboard.png --><b>Ringkasan &amp; "Perlu ditinjau"</b><br><sub>/dashboard · <i>(screenshot belum ditambahkan)</i></sub></td>
+    <td align="center"><!-- TODO: docs/assets/reports.png --><b>Pusat Laporan</b><br><sub>/reports · <i>(screenshot belum ditambahkan)</i></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><!-- TODO: docs/assets/scan-detail.png --><b>Detail scan &amp; bukti</b><br><sub>/scans/{id} · <i>(screenshot belum ditambahkan)</i></sub></td>
+    <td align="center"><!-- TODO: docs/assets/pdf-letter.png --><b>Laporan PDF surat resmi A4</b><br><sub>Unduh PDF · <i>(screenshot belum ditambahkan)</i></sub></td>
+  </tr>
+</table>
+
+## Fitur utama
+
+### Operator (semua halaman memerlukan login)
+
+| Modul | Route | Kemampuan |
+|---|---|---|
+| **Ringkasan** | `/dashboard` | Statistik pemeriksaan, peta kategori layanan, dan antrean **Perlu ditinjau** dalam 3 jalur (Judol, Akses, SSL). Hasil `inconclusive` tampil sebagai *Perlu cek manual*; target `partial` karena redirect ke path lain di host yang sama tampil dengan tombol 1-klik `Gunakan <path>`. |
+| **Target** | `/targets` | Kelola target (host), halaman terdaftar per target, kategori layanan, aktivasi/arsip. Target baru selalu dibuat **nonaktif**; arsip tidak menghapus riwayat. |
+| **Scan & bukti** | `/scans`, `/scans/{id}` | Riwayat scan berfilter dan berpaginasi, detail bukti per identitas (`regular_user` dan `bot_simulated`), tiga label hasil terpisah, serta **Cetak Bukti PDF** per scan (`/scans/{id}/pdf`). |
+| **Review temuan** | `/scans/{id}` | Tinjau temuan dengan alasan wajib dan jejak event append-only (optimistic locking). |
+| **Laporan** | `/reports` | Periode Harian, Mingguan (Senin–Minggu WIB), Bulanan (WIB), dan rentang manual; jenis laporan Judol / Ketersediaan Akses / Sertifikat SSL-TLS yang dipisahkan; rekap harian yang dapat diklik ke rincian; **Unduh PDF** (surat resmi A4) dan **Unduh Excel** (`.xlsx` asli). |
+| **Jadwal otomatis** | `/schedule` | Scan harian pada jam WIB dengan preview 24-jam, batas tanggal izin, status siklus terakhir, dan alasan skip/terlewat. Default **nonaktif**. |
+| **Contacts** | `/contacts` | Nomor WhatsApp PIC per divisi (Judol, Akses, SSL/TLS). Tombol **Lapor WA →** membuka `wa.me` dengan draf pesan tersanitasi yang masih dapat diedit sebelum dikirim. |
+| **Akun** | `/settings/*` | Profil, tampilan, serta keamanan akun (2FA dan passkey). Registrasi publik dinonaktifkan. |
+
+### Pemeriksaan yang dilakukan
+
+| Pemeriksaan | Yang dicatat | Catatan kejujuran hasil |
+|---|---|---|
+| **Indikasi judol/SEO spam** | `suspicious_content`, `no_signal`, `inconclusive` per identitas | `no_signal` ditampilkan sebagai *Tidak ada indikasi judol pada halaman ini*; bukan klaim aman. |
+| **Ketersediaan akses** | `responding`, `responding_with_error`, `unreachable_from_probe`, `inconclusive` | Satu kegagalan bukan berarti situs down; HTTP `403`/`429` berhenti pada percobaan pertama; konfirmasi ulang berbatas 2 percobaan hanya untuk kegagalan koneksi/DNS/timeout. |
+| **Sertifikat SSL/TLS** | `valid`, `expiring_soon` (≤ 30 hari), `invalid`, `inconclusive` | Diperiksa satu kali per hostname (`host:443`) dengan verifikasi TLS ketat dan IP pinning; tanpa fallback tidak aman. |
+
+## Tech stack
+
+| Lapisan | Teknologi |
+|---|---|
+| Bahasa & framework | PHP `^8.3` (CI memakai 8.6), Laravel 13 |
+| UI | Livewire 4, Flux, Blade, Tailwind CSS 4 |
+| Build frontend | Vite (via `vite-plus`) |
+| Autentikasi | Laravel Fortify (login, reset password, verifikasi email, 2FA, passkey) |
+| Database, queue, cache, session | SQLite (default), driver `database` |
+| Laporan | `barryvdh/laravel-dompdf` (PDF), `openspout/openspout` (XLSX) |
+| Kualitas kode | Pest, Larastan (PHPStan), Laravel Pint |
+| CI | GitHub Actions ([tests.yml](.github/workflows/tests.yml)) |
+
+## Memulai
+
+### Prasyarat
+
+- PHP `^8.3` dengan ekstensi `curl`, `openssl`, `dom`, `mbstring`, `sqlite3`, `pdo_sqlite`, `fileinfo`, `gd`, `intl`, `zip`
+- Composer 2
+- Node.js dan npm (CI memakai Node 22)
+- Git
+
+### Instalasi
+
+```bash
+git clone https://github.com/DickyAndrean07/ai-subdomain-guard.git
+cd ai-subdomain-guard
+composer setup
 ```
 
-Migrasi berlaku pada database yang dipilih oleh `.env`. Untuk gate dan tes otomatis, gunakan database SQLite terisolasi; jangan menjalankan migrasi destruktif atau pengujian terhadap database demo.
+`composer setup` menjalankan `composer install`, menyalin `.env.example` ke `.env`, `php artisan key:generate`, `php artisan migrate --force`, `npm install`, dan `npm run build`.
 
-Perubahan T05 menambah marker dataset (`scan_dataset`), bukti bootstrap
-(`scan_dataset_bootstrap`), dan tabel attempt publik. Sebelum memakai source
-ini pada database lama, backup dan rehearsal migrasi pada salinan dahulu.
-Database lama (termasuk yang belum memiliki baris `targets`/`scans`) wajib
-dimigrasi dengan `SCANNING_DATASET=fixture`; migrasi dengan
-`SCANNING_DATASET=public` tanpa inisialisasi pra-migrasi melalui
-`php artisan scan:init-public-database <path-baru.sqlite>` pada direktori privat
-khusus operator (di luar `public/`, bukan UNC/symlink, ACL hanya operator +
-`SYSTEM`/`Administrators`) akan ditolak. Bila bootstrap gagal sesudah pembuatan
-file, tidak ada penghapusan otomatis; periksa artefak secara manual pada path
-yang dilaporkan. Database yang sudah terlanjur berstatus `public` tanpa bukti
-bootstrap dikarantina sebagai `ambiguous_existing` tanpa mengubah marker/data
-(lihat jalur koreksi non-destruktif dan batas ACL Windows pada
-[docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md)).
-Sesi implementasi ini tidak menerapkan migrasi ke database demo.
+### Konfigurasi akun operator
 
-## Fixture, worker, dan scheduler
-
-Terminal fixture:
-
-```powershell
-php -S 127.0.0.1:18987 tests/Fixtures/router.php
-```
-
-Konfigurasi `.env` lokal untuk transport fixture:
+Seeder membaca password dari environment (tidak ada password default di repo). Tambahkan ke `.env` lalu jalankan seeder:
 
 ```dotenv
-QUEUE_CONNECTION=database
-FIXTURE_TRANSPORT_HOST=127.0.0.1
-FIXTURE_TRANSPORT_PORT=18987
-FIXTURE_TRANSPORT_PATH=/normal
+OPERATOR_DICKY_PASSWORD=isi-password-anda
+OPERATOR_BAGUS_PASSWORD=isi-password-anda
 ```
 
-Terminal worker:
+```bash
+php artisan db:seed
+```
 
-```powershell
+Seeder membuat/memperbarui dua akun operator: `dicky@diskominfo.local` dan `bagus@diskominfo.local`.
+
+### Menjalankan mode demo fixture (aman, tanpa request publik)
+
+Mode default (`SCANNING_DATASET=fixture`) hanya berkomunikasi dengan server fixture loopback. Jalankan masing-masing perintah di terminal terpisah:
+
+```bash
+# 1. Aplikasi web (http://127.0.0.1:8000)
+php artisan serve --host=127.0.0.1 --port=8000
+
+# 2. Server fixture sintetis
+php -S 127.0.0.1:18987 tests/Fixtures/router.php
+
+# 3. Queue worker
 php artisan queue:work database --queue=scans --tries=1 --timeout=50
 ```
 
-Scheduler tetap nonaktif sampai target fixture dipilih eksplisit:
+Masuk di `http://127.0.0.1:8000/login`, buka detail sebuah target, lalu antrekan scan fixture dan lihat hasilnya di **Riwayat scan**. Hentikan tiap proses dengan `Ctrl+C`.
+
+> [!NOTE]
+> Web server **tidak** menjalankan scheduler maupun queue worker. Untuk scan terjadwal, jalankan `php artisan schedule:work` sebagai proses terpisah.
+
+### Pengujian dan kualitas kode
+
+```bash
+php artisan test --compact
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --memory-limit=512M
+npm run build
+```
+
+`composer ci:check` menjalankan rangkaian yang sama dengan CI (`config:clear`, Pint, PHPStan, dan seluruh tes). Tes memakai SQLite terisolasi dan menolak DNS/transport publik. Untuk benchmark batas renderer PDF secara terisolasi, jalankan `php artisan test --compact tests/Feature/ReportBenchmarkTest.php`.
+
+<details>
+<summary><b>Mode publik (hanya dengan izin tertulis) dan database terpisah</b></summary>
+
+Pemeriksaan ke host publik **dinonaktifkan secara default** (`enabled=false`, `transport_verified=false`, `approval=null` di `config/public-network.php`) dan hanya boleh dijalankan untuk host yang disetujui. Panduan ini bukan perintah untuk dijalankan tanpa izin.
+
+- Dataset publik **wajib memakai file SQLite terpisah** yang diinisialisasi sebelum migrasi, pada direktori privat di luar `public/`:
+
+  ```bash
+  php artisan scan:init-public-database <path-baru.sqlite>
+  ```
+
+- Database lama yang sudah berisi data wajib dimigrasi dengan `SCANNING_DATASET=fixture`. Database yang sudah berstatus `public` tanpa bukti bootstrap dikarantina sebagai `ambiguous_existing`. Sebelum migrasi pada database berisi riwayat, buat backup dan lakukan rehearsal pada salinan.
+- Cek kesiapan secara offline (tanpa DNS/HTTP): `php artisan scan:public-preflight`. Exit code 1 saat izin atau bukti keamanan belum lengkap adalah penolakan yang diharapkan.
+- Konfigurasi izin privat dimuat saat runtime dari berkas yang ditunjuk `PUBLIC_NETWORK_CONFIG_FILE`; berkas ini tidak boleh masuk Git.
+- Satu mesin memakai mutex `storage/app/private/network-request.lock` untuk seluruh trigger fixture/publik. Jangan menghapus lock saat proses aktif.
+- Scan terjadwal memerlukan tiga proses dengan environment yang sama (`DB_DATABASE`, `SCANNING_DATASET=public`, `SCANNING_RESERVATIONS_ENABLED=true`, `PUBLIC_NETWORK_CONFIG_FILE`): web server, `php artisan queue:work database --queue=scans`, dan `php artisan schedule:work`. Bila perangkat mati melewati jendela 15 menit dari jam jadwal WIB, siklus hari itu dicatat `Terlewat` tanpa catch-up dan tidak pernah dijalankan dua kali pada tanggal WIB yang sama (`UNIQUE(scheduled_date_wib)`).
+
+Rincian: [docs/SCHEDULED-DAILY-SCAN.md](docs/SCHEDULED-DAILY-SCAN.md) dan [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md).
+
+</details>
+
+<details>
+<summary><b>Scheduler fixture lokal (opsional)</b></summary>
+
+Scheduler fixture nonaktif sampai target dipilih eksplisit di `.env`:
 
 ```dotenv
 FIXTURE_SCHEDULER_ENABLED=true
@@ -63,115 +194,103 @@ FIXTURE_SCHEDULER_TARGET_ID=123
 FIXTURE_SCHEDULER_INTERVAL=everyMinute
 ```
 
-Ganti `123` dengan ID target fixture yang dipilih. Periksa jadwal dan jalankan scheduler di terminal terpisah:
+Ganti `123` dengan ID target fixture, lalu periksa dan jalankan:
 
-```powershell
+```bash
 php artisan schedule:list
 php artisan schedule:work
 ```
 
-Scheduler hanya memasukkan scan terjadwal ke database queue. Worker tetap harus hidup. Untuk satu tick yang due, gunakan `php artisan schedule:run` sebagai smoke test. Hentikan web server, fixture server, scheduler, dan worker dengan `Ctrl+C`. Tidak ada cron sistem pada demo ini.
+Gunakan `php artisan schedule:run` untuk satu tick sebagai smoke test. Worker queue tetap harus hidup.
 
-## Verifikasi
+</details>
 
-Tes otomatis memakai SQLite terisolasi dan fixture lokal:
+## Environment variable
 
-```powershell
+Daftar ini hanya memuat variabel khusus aplikasi. Variabel standar Laravel (`APP_*`, `DB_*`, `LOG_*`, `MAIL_*`, dan sebagainya) tersedia di [.env.example](.env.example). **Jangan pernah menaruh nilai rahasia di Git.**
+
+| Variabel | Fungsi |
+|---|---|
+| `OPERATOR_DICKY_PASSWORD`, `OPERATOR_BAGUS_PASSWORD` | Password akun operator yang dibaca oleh seeder. Wajib saat `php artisan db:seed`; belum tercantum di `.env.example`. |
+| `SCANNING_DATASET` | Dataset aktif: `fixture` (default) atau `public`. |
+| `SCANNING_RESERVATIONS_ENABLED` | Mengaktifkan reservasi request berbasis SQLite; default aktif saat `APP_ENV=local`. |
+| `SCANNING_MUTEX_PATH` | Lokasi file mutex request jaringan (default `storage/app/private/network-request.lock`). |
+| `PUBLIC_NETWORK_CONFIG_FILE` | Path berkas konfigurasi izin privat untuk mode publik. Jangan di-commit. |
+| `FIXTURE_TRANSPORT_HOST`, `FIXTURE_TRANSPORT_PORT`, `FIXTURE_TRANSPORT_PATH` | Alamat server fixture loopback (hanya host loopback, bukan host publik). |
+| `FIXTURE_SCHEDULER_ENABLED` | Mengaktifkan scheduler fixture lokal (default `false`). |
+| `FIXTURE_SCHEDULER_TARGET_ID`, `FIXTURE_SCHEDULER_INTERVAL` | Target dan interval scheduler fixture. |
+| `PASSKEYS_USER_HANDLE_SECRET` | Secret handle passkey; bila kosong memakai `APP_KEY`. |
+| `QUEUE_CONNECTION`, `SESSION_DRIVER`, `CACHE_STORE` | Default `database`; queue worker wajib hidup untuk memproses scan. |
+
+## Struktur folder
+
+```text
+.
+├── app/
+│   ├── Console/       # Command Artisan (`scan:init-public-database`, `scan:public-preflight`, `scan:public`, `scan:public-daily-tick`)
+│   ├── Health/        # Checker ketersediaan akses dan sertifikat SSL/TLS
+│   ├── Http/          # Controller halaman operator
+│   ├── Jobs/          # Job scan fixture/publik dan job pemeriksaan akses/SSL
+│   ├── Livewire/      # Aksi Livewire (mis. logout)
+│   ├── Models/        # Target, Scan, Observation, Finding, kontak insiden, dan lain-lain
+│   ├── Network/       # Kebijakan target/IP/DNS, transport HTTPS ter-pinning, fixture
+│   ├── Reports/       # Query laporan, filter periode WIB, ekspor XLSX
+│   ├── Scanning/      # Orchestrator, analyzer deterministik, gate dataset dan jadwal
+│   └── Support/       # Kategori layanan, pembangun tautan WhatsApp
+├── config/            # Termasuk scanning, public-network, reports, operators
+├── database/          # Migrasi, factory, seeder (SQLite lokal di database/*.sqlite, diabaikan Git)
+├── docs/              # Panduan jadwal harian, handoff pilot, evaluasi B03/B04
+├── resources/         # Blade (termasuk halaman Livewire di views/pages), CSS, dan JavaScript
+├── routes/            # web.php, settings.php, console.php
+└── tests/             # Tes Pest dan fixture loopback (tests/Fixtures)
+```
+
+Dokumen proyek di root: [PRD.md](PRD.md), [TASKS.md](TASKS.md), [VERSIONS.md](VERSIONS.md), [AGENTS.md](AGENTS.md).
+
+## Batas keamanan & keterbatasan
+
+- Pemeriksaan hanya menjangkau **beranda/path terdaftar**; injeksi di path dalam tidak terlihat. Simulasi User-Agent **bukan** Googlebot asli.
+- Redirect tidak diikuti otomatis; HTTPS memakai IP pinning, validasi DNS/IP publik, serta batas request, byte, timeout, dan concurrency.
+- Hasil `inconclusive`/`no_signal` adalah observasi, bukan vonis. Hasil pemeriksaan ketersediaan akses dan sertifikat SSL/TLS dipisahkan dari temuan judol dan bukan otomatis berarti "situs down" atau insiden terkonfirmasi.
+- Evidence ditampilkan sebagai teks yang di-escape; PDF/Excel tidak memuat HTML mentah dan Excel dilindungi dari formula injection.
+- Status `T05-publik` masih **BLOCKED** (isolasi egress tingkat OS belum terbukti). Tidak ada rilis, tag, maupun penerimaan akhir (`T15`) yang diklaim selesai. Lihat [TASKS.md](TASKS.md).
+- Batas dataset laporan masih provisional (31 hari, 1.000 findings, 5.000 occurrences); renderer PDF saat ini terbukti untuk 20 findings, 25 occurrences, dan 25 evidence.
+- Dua migrasi historis fitur `index_signals` yang sudah di-de-scope (`2026_12_03_000002`, `2026_12_03_000003`) dipertahankan sebagai riwayat skema non-destruktif; kedua tabel tersebut inert dan tidak digunakan oleh aplikasi.
+
+## Dokumentasi teknis lanjutan
+
+| Dokumen | Isi |
+|---|---|
+| [PRD.md](PRD.md) | Kebutuhan produk dan keputusan (agreed/proposed/open) |
+| [TASKS.md](TASKS.md) | Status task beserta bukti pengujian |
+| [VERSIONS.md](VERSIONS.md) | Roadmap dan changelog nyata |
+| [docs/SCHEDULED-DAILY-SCAN.md](docs/SCHEDULED-DAILY-SCAN.md) | Arsitektur dan operasi jadwal harian WIB |
+| [docs/B03-B04-EVALUATION.md](docs/B03-B04-EVALUATION.md) | Metodologi dan evaluasi pemeriksaan ketersediaan/TLS |
+| [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md) | Gate pilot dan serah terima |
+| [docs/T05-T15-PLAN.md](docs/T05-T15-PLAN.md) | Rencana teknis T05/T14/T15 |
+
+## Deployment
+
+Belum ada deployment produksi. Pengembangan dan demo dilakukan di laptop (Windows/Herd); deployment ke server dinas **tidak** dilakukan tanpa izin terpisah. Rancangan operasi scheduler dan queue worker untuk server nanti ada di [docs/SCHEDULED-DAILY-SCAN.md](docs/SCHEDULED-DAILY-SCAN.md).
+
+## Kontribusi
+
+Proyek ini dikerjakan oleh tim magang. Untuk kontribusi atau masukan, buka [issue](https://github.com/DickyAndrean07/ai-subdomain-guard/issues) atau pull request dari branch fitur (bukan langsung ke `main`). Sebelum mengirim perubahan:
+
+```bash
+vendor/bin/pint
+vendor/bin/phpstan analyse --memory-limit=512M
 php artisan test --compact
-vendor\bin\pint --test
-vendor\bin\phpstan analyse --memory-limit=512M --error-format=table
-npm run build
-git diff --check
 ```
 
-Halaman riwayat dan detail hanya tersedia bagi operator terautentikasi. Evidence remote ditampilkan sebagai teks escaped; dashboard tidak memuat iframe atau aset host target.
+Baca [AGENTS.md](AGENTS.md) dan [PRD.md](PRD.md) untuk batas scope dan keamanan crawler.
 
-PHPUnit memakai batas memori 512 MiB agar regression gabungan termasuk PDF
-dapat berjalan; ini bukan kenaikan limit dataset/renderer produk. DNS dan
-transport publik ditolak pada testing, termasuk subprocess yang mewarisi
-`GUARD_TEST_NETWORK=1`; HTTP Laravel menolak stray request. Guard aplikasi
-bukan sandbox egress tingkat OS. Bukti isolasi seluruh proses tetap wajib
-sebelum T05 dinyatakan DONE.
+## Lisensi
 
-## Kesiapan publik (belum diaktifkan)
+<!-- TODO: tentukan lisensi dan tambahkan file LICENSE. Saat ini composer.json masih memuat "license": "MIT" bawaan starter kit Laravel, tetapi repo belum memiliki file LICENSE. -->
+Belum ditetapkan.
 
-`php artisan scan:public-preflight` memeriksa konfigurasi/dataset secara offline.
-Exit 1 saat izin O-02, bukti keamanan, atau database publik belum siap adalah
-hasil penolakan yang diharapkan; command ini tidak melakukan DNS/HTTP.
+## Kontak
 
-Command `scan:public {target}` tersedia untuk satu target yang kelak disetujui,
-memakai runner bersama, maksimal dua request, tanpa retry/redirect. Alur
-persistensi/analisis diuji dengan transport double; command ditolak tanpa
-gate T05/O-02. Belum ada run publik nyata atau scheduler publik. Jangan
-mengaktifkan konfigurasi sebelum blocker di TASKS ditutup dan izin diterima.
-Jeda antarcommand juga harus memenuhi cooldown global (minimal dua detik
-sesudah request); penolakan tidak melakukan retry otomatis.
-
-Satu laptop/checkout memakai mutex `storage/app/private/network-request.lock`
-yang sama untuk trigger fixture/publik, terpisah dari database. Jangan menghapus
-lock saat proses aktif. Operator password kini dibaca melalui konfigurasi;
-set environment secara privat sebelum provisioning dan jangan menyimpan cache
-konfigurasi berisi password di Git/artefak publik.
-
-## Fitur operasional utama
-
-- **Ringkasan & `Perlu ditinjau` (`/dashboard`):** menampilkan ringkasan pemeriksaan, peta kategori layanan, dan antrean **Perlu ditinjau** dalam 3 jalur (Indikasi Judol, Ketersediaan Akses, Sertifikat SSL/TLS), termasuk target aktif berstatus `inconclusive` (*Perlu cek manual*) serta target `partial` redirect same-host dengan tombol 1-klik `Gunakan <path>`.
-- **Contacts & Eskalasi WhatsApp (`/contacts`):** pengaturan nomor WhatsApp PIC per divisi; tombol **Lapor WA →** membuka `https://wa.me/` dengan draf laporan tersanitasi (tanpa HTML/tautan judi mentah) untuk ditinjau operator sebelum dikirim.
-- **Riwayat Scan & Cetak Bukti PDF (`/scans`, `/scans/{scan}/pdf`):** daftar pemeriksaan berfilter + detail bukti per observasi, serta cetak bukti formal A4 PDF per scan.
-- **Pusat Laporan (`/reports`):** preset periode Harian, Mingguan (Senin–Minggu WIB), Bulanan (WIB), dan rentang manual; pemisahan jenis laporan Judol, Ketersediaan Akses, dan Sertifikat SSL/TLS; rekap harian klik-ke-detail terdeduplikasi; ekspor **Unduh PDF** (format surat resmi A4) dan **Unduh Excel** (`.xlsx` asli via OpenSpout dengan proteksi formula injection).
-- **Jadwal Otomatis (`/schedule`):** pengaturan jadwal scan harian WIB dengan preview jam 24-jam dan batas tanggal izin; memerlukan `php artisan schedule:work` dan `php artisan queue:work database --queue=scans` tetap aktif.
-
-## Laporan PDF & Excel
-
-Setelah login operator, buka `/reports`. Filter tanggal menggunakan WIB; query laporan mengubahnya ke UTC dengan batas akhir eksklusif. Kategori dan status review hanya memfilter finding, occurrence, dan evidence; total scan tetap dihitung terpisah dari scan yang memiliki finding cocok.
-
-Tautan `Unduh PDF` menghasilkan laporan privat format surat resmi A4 tanpa resource remote, dan `Unduh Excel` menghasilkan file `.xlsx` dengan filter serta angka yang konsisten dengan tampilan layar. Evidence tanpa relasi `finding_occurrences.observation_id` tidak dipasangkan secara tebakan.
-
-Batas dataset laporan masih provisional: 31 hari, 1.000 findings, dan 5.000 occurrences. Batas renderer yang terbukti saat ini terpisah: 20 findings, 25 occurrences, dan 25 evidence. Rendering di atas batas ditolak sebelum pemotongan atau hydration besar; persempit filter bila pesan batas muncul. Benchmark terisolasi dijalankan dengan:
-
-```powershell
-php artisan test --compact tests/Feature/ReportBenchmarkTest.php
-```
-
-PDF menampilkan lifecycle scan, finding, occurrence, ringkasan status review saat ini, dan evidence yang benar-benar terhubung lewat `observation_id`. Occurrence tanpa observation tetap dihitung pada tabel occurrence dan ditandai `Tidak terhubung`; tidak ada riwayat `review_event` individual yang diklaim di PDF ini. Validasi PDF aktual pada gate memakai `pdfinfo` yang sudah tersedia secara lokal; Chrome accessibility text dan print preview lokal juga diperiksa. `pdftotext`/qpdf tidak tersedia dan tidak ada alat PDF tambahan yang dipasang.
-
-## Batas beranda & perbandingan antar-identitas (FR-05)
-
-- Ringkasan operator (`/dashboard`), detail scan (`/scans/{id}`), dan catatan PDF memuat penjelasan eksplisit bahwa pemeriksaan hanya melihat beranda saat diperiksa dan status `no_signal` tidak berarti seluruh subdomain bersih karena injeksi sering berada di path dalam.
-- Detail scan (`/scans/{id}`) menampilkan perbandingan non-vonis antara `regular_user` dan `bot_simulated` (`signal_asymmetry` sebagai petunjuk tinjauan/indikasi cloaking, `response_difference` netral untuk variasi konten biasa seperti `/variation`, atau `inconclusive` bila observasi tidak lengkap) tanpa mengubah kategori, perilaku, maupun fingerprint `findings`.
-- **Catatan riwayat migrasi `index_signals` (inert / de-scoped)**: fitur manual `index_signals` telah dilepas dari kode/UI (tidak ada route, tampilan, command demo, analisis, maupun integrasi laporan/PDF). Dua file migrasi yang sudah pernah `Ran` (`2026_12_03_000002_create_index_signals_table.php` dan `2026_12_03_000003_create_index_signal_review_events_table.php`) sengaja dipertahankan sebagai riwayat skema non-destruktif; kedua tabel tersebut kini **inert** dan keterbatasannya adalah instalasi database baru tetap akan membuat kedua tabel kosong tersebut saat `php artisan migrate`.
-
-## Pemantauan ketersediaan (B03) & sertifikat TLS (B04) — modul opsional
-
-- Kedua modul opsional ini disimpan pada tabel dan riwayat **terpisah** (`availability_checks` dan `certificate_checks`) sehingga tidak mengubah temuan, fingerprint, kategori, atau laporan judol/SEO spam. Tidak ada jadwal probe publik otomatis dan tidak ada notifikasi Telegram.
-- **B03 (Availability Checker)** memeriksa hanya URL halaman exact yang terdaftar pada target. Respons HTTP `200–399` dicatat sebagai `responding` (tanpa mengikuti redirect); HTTP `403`/`429` berhenti pada percobaan pertama sesuai *stop policy* dan HTTP `5xx` dicatat sebagai `responding_with_error` (bukan situs down). Konfirmasi ulang berbatas (maks 2 percobaan dengan jeda minimal 2 detik) hanya berjalan pada kegagalan DNS/koneksi/timeout; ambang `2/2` menandai `unreachable_from_probe` beserta pemberitahuan dalam aplikasi (bukan bukti global situs down), sedangkan kegagalan tunggal tanpa konfirmasi tuntas dicatat `inconclusive`.
-- **B04 (Certificate/TLS Checker)** memeriksa sertifikat satu kali pada level hostname (`host:443`) menggunakan verifikasi TLS ketat (`CURLOPT_SSL_VERIFYPEER=true`, `CURLOPT_SSL_VERIFYHOST=2`, IP pinning `CURLOPT_RESOLVE`, tanpa fallback tidak aman). Ambang peringatan `expiring_soon` adalah `<= 30` hari; kegagalan koneksi/handshake tanpa bukti cacat spesifik dicatat `inconclusive`.
-- Tombol **"Scan halaman ini"** menjalankan rangkaian terpadu: indikasi judol/SEO spam + B03 untuk URL exact (memakai ulang bukti HTTP percobaan #1 scan sehingga tetap dalam batas `max_requests=2`; konfirmasi B03 ke-2 hanya dijalankan bila percobaan #1 gagal koneksi/DNS/timeout, bukan pada penolakan kebijakan/SSRF) + 1 koneksi TLS B04 pada level hostname (`host:443`). Tombol **"Scan semua halaman terdaftar"** menjalankan judol + B03 per halaman dan B04 hanya satu kali per hostname. Tombol B03/B04 terpisah tetap tersedia untuk cek ulang manual.
-- Detail scan (`/scans/{id}`) menampilkan tiga label terpisah (**Indikasi judol/SEO spam**, **Ketersediaan akses**, **Sertifikat TLS**) yang dikaitkan melalui ID tersimpan (`scan_id`/`unified_run_id`), tanpa backfill riwayat scan lama dan tanpa vonis tunggal "situs aman".
-- Tombol manual di halaman detail target (`/targets/{id}`) hanya tampil dan aktif bila seluruh gate publik terpenuhi (dataset `public`, skema B03/B04 tersedia, target aktif, host berada di dalam cakupan domain resmi, dan Sesi Scan Publik Terbatas aktif). Bila tabel B03/B04 belum dimigrasikan pada database yang sedang berjalan, halaman detail target tetap terbuka aman dengan pesan penolakan yang jelas.
-- Sebelum menerapkan migrasi additive (`2026_12_06_000005`, `2026_12_06_000006`, `2026_12_07_000001`) ke database riil yang berisi riwayat, wajib membuat backup privat terverifikasi dan rehearsal pada salinan terlebih dahulu. Catatan metodologi dan evaluasi tersedia di [docs/B03-B04-EVALUATION.md](docs/B03-B04-EVALUATION.md).
-
-## Jadwal Otomatis Harian WIB (terpisah dari sesi manual)
-
-- Panel operator `/schedule` (**Jadwal Otomatis**) memungkinkan pengaktifan/penonaktifan jadwal harian sekali sehari dengan jam WIB (`Asia/Jakarta`) dan tanggal berakhir izin yang dipilih dari UI (default **Nonaktif**).
-- Pemicu `scheduled` memerlukan blok kontrak privat `scheduled_daily` (`allowed: true`, referensi, batas hari, batas target/halaman) dan penerimaan risiko operasi tanpa operator yang terpisah dari sesi manual 120 menit. Setiap siklus mencakup semua target aktif dalam cakupan domain beserta seluruh halaman exact terdaftarnya (Scan Terpadu judol+B03 per halaman, B04 sekali per hostname).
-- Bila perangkat mati melewati jendela 15 menit dari jam jadwal WIB, siklus hari itu dicatat sebagai `Terlewat` tanpa catch-up dan tidak pernah dijalankan dua kali pada tanggal WIB yang sama (`UNIQUE(scheduled_date_wib)`).
-- Scheduler (`php artisan schedule:work`) dan queue worker (`php artisan queue:work database --queue=scans`) adalah proses terpisah dari web server. Rancangan lengkap laptop & server tersedia di [docs/SCHEDULED-DAILY-SCAN.md](docs/SCHEDULED-DAILY-SCAN.md). Tidak ada Windows Scheduled Task, cron server, atau jadwal publik live yang diaktifkan saat ini; `T05-publik` strict tetap `BLOCKED`.
-
-## Mencoba versi Ruang Operator
-
-Pada checkout perbandingan ini, buka http://127.0.0.1:8046/dashboard dan masuk dengan akun operator demo. SQLite berada di folder database checkout ini. Riwayat awal berasal dari salinan demo lokal. Halaman Ringkasan menampilkan scan yang dimulai sejak tengah malam WIB, target terdaftar, antrean temuan, serta aktivitas scan dan tinjauan. Dari kartu target buka detail, lalu gunakan tombol antrekan scan fixture. Periksa hasilnya di Riwayat scan. PDF dapat diunduh dari Laporan sesudah menerapkan filter.
-
-Untuk menjalankan ulang versi ini, buka tiga terminal PowerShell di worktree yang sama, satu proses per terminal:
-
-~~~powershell
-php artisan serve --host=127.0.0.1 --port=8046
-php -S 127.0.0.1:18989 tests/Fixtures/router.php
-php artisan queue:work database --queue=scans --sleep=1 --tries=1 --timeout=50
-~~~
-
-Atur port fixture lokal ke 18989 dan biarkan scheduler nonaktif saat membandingkan dua versi. Hentikan tiap proses terminal dengan Ctrl+C. Khusus pratinjau yang dijalankan otomatis pada laptop ini, jalankan skrip lokal dari direktori worktree untuk menghentikan proses miliknya:
-
-~~~powershell
-& .\storage\app\private\verification\stop-preview.ps1
-~~~
+<!-- TODO: isi kontak resmi tim, mis. nama dan email/akun GitHub pengelola -->
+Dikembangkan oleh Dicky Andrean ([@DickyAndrean07](https://github.com/DickyAndrean07)) dan Bagus.
