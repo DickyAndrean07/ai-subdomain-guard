@@ -211,7 +211,7 @@ Daftar ini hanya memuat variabel khusus aplikasi. Variabel standar Laravel (`APP
 
 | Variabel | Fungsi |
 |---|---|
-| `OPERATOR_DICKY_PASSWORD`, `OPERATOR_BAGUS_PASSWORD` | Password akun operator yang dibaca oleh seeder. Wajib saat `php artisan db:seed`; belum tercantum di `.env.example`. |
+| `OPERATOR_DICKY_PASSWORD`, `OPERATOR_BAGUS_PASSWORD` | Password akun operator yang dibaca oleh seeder (`php artisan db:seed`). Isi secara lokal di `.env` tanpa menaruh nilai asli di Git. |
 | `SCANNING_DATASET` | Dataset aktif: `fixture` (default) atau `public`. |
 | `SCANNING_RESERVATIONS_ENABLED` | Mengaktifkan reservasi request berbasis SQLite; default aktif saat `APP_ENV=local`. |
 | `SCANNING_MUTEX_PATH` | Lokasi file mutex request jaringan (default `storage/app/private/network-request.lock`). |
