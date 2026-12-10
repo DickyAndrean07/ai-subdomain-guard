@@ -18,6 +18,23 @@ class AuthenticationTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_login_screen_uses_subdomain_guard_branding_in_indonesian(): void
+    {
+        $response = $this->get(route('login'));
+
+        $response->assertOk()
+            ->assertSee('brand/logo.png', false)
+            ->assertSee('Subdomain Guard')
+            ->assertSee('Masuk ke Subdomain Guard')
+            ->assertSee('Kata sandi')
+            ->assertSee('Lupa kata sandi?')
+            ->assertSee('Akses khusus operator terdaftar')
+            ->assertDontSee('Log in to your account')
+            ->assertDontSee('Enter your email and password below to log in')
+            ->assertDontSee('Remember me')
+            ->assertDontSee('Sign up');
+    }
+
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
         $user = User::factory()->create();

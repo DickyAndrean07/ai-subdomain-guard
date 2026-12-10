@@ -725,3 +725,23 @@
         animation: bentoCursorBlink 520ms steps(1, end) infinite;
     }
 }
+
+/* Halaman autentikasi (login dan turunannya): serasi dengan tile gelap operator */
+.auth-shell {margin:0;min-height:100vh;background:#eeeee9;color:#1c201e;font-family:var(--font-sans)}
+.auth-wrap {min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:32px 16px}
+.auth-brand {display:flex;flex-direction:column;align-items:center;gap:10px;color:#1c201e;text-decoration:none}
+.auth-brand-logo {width:56px;height:56px;object-fit:contain}
+.auth-brand-name {font-size:1.05rem;font-weight:650;letter-spacing:-.035em}
+.auth-brand:focus-visible {outline:3px solid #77a42c;outline-offset:6px;border-radius:12px}
+.auth-card {
+    width:100%;max-width:26rem;box-sizing:border-box;padding:clamp(22px,4vw,34px);border-radius:22px;
+    background:radial-gradient(ellipse at top right,#9cbe7222,transparent 55%),radial-gradient(#a3b29a1f .8px,transparent 1px) 0 0 / 7px 7px,#131514;
+    color:#f6f7f1;border:1px solid #242825;box-shadow:inset 0 1px 0 #ffffff0a,0 18px 40px #0000001f;
+    --color-accent:#ceed93;--color-accent-content:#ceed93;--color-accent-foreground:#1f281a;
+}
+.auth-card [data-flux-heading] {letter-spacing:-.045em;font-weight:500}
+.auth-card [data-flux-subheading] {color:#aeb6ac}
+.auth-card .auth-sep-label {background:#131514}
+.auth-card [data-flux-button][data-variant="primary"] {border-radius:24px;font-weight:600}
+.auth-card :focus-visible {outline:3px solid #ceed93;outline-offset:3px}
+.auth-foot {margin:0;font-family:ui-monospace,monospace;font-size:.73rem;letter-spacing:.04em;color:#6f766e}
