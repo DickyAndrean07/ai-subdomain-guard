@@ -27,6 +27,7 @@
 - [Tentang proyek](#tentang-proyek)
 - [Screenshot](#screenshot)
 - [Fitur utama](#fitur-utama)
+- [Arsitektur & alur kerja](#arsitektur--alur-kerja)
 - [Tech stack](#tech-stack)
 - [Memulai](#memulai)
 - [Environment variable](#environment-variable)
@@ -81,6 +82,101 @@ Dikembangkan oleh Dicky dan Bagus pada program magang di Diskominfo.
 | **Indikasi judol/SEO spam** | `suspicious_content`, `no_signal`, `inconclusive` per identitas | `no_signal` ditampilkan sebagai *Tidak ada indikasi judol pada halaman ini*; bukan klaim aman. |
 | **Ketersediaan akses** | `responding`, `responding_with_error`, `unreachable_from_probe`, `inconclusive` | Satu kegagalan bukan berarti situs down; HTTP `403`/`429` berhenti pada percobaan pertama; konfirmasi ulang berbatas 2 percobaan hanya untuk kegagalan koneksi/DNS/timeout. |
 | **Sertifikat SSL/TLS** | `valid`, `expiring_soon` (≤ 30 hari), `invalid`, `inconclusive` | Diperiksa satu kali per hostname (`host:443`) dengan verifikasi TLS ketat dan IP pinning; tanpa fallback tidak aman. |
+
+## Arsitektur & alur kerja
+
+```mermaid
+flowchart TD
+    A["Operator login (/login)"] --> B["Daftarkan target dan halaman (/targets) - Default Nonaktif"]
+    B --> C{"Pemicu Scan"}
+    C -->|Manual| D["Sesi Scan Publik Terbatas atau Mode Fixture"]
+    C -->|Otomatis Harian WIB| E["Scheduler (schedule:work) - Jendela 15 menit, tanpa catch-up"]
+
+    D --> F["Antrean Database Queue (queue:scans)"]
+    E --> F
+    F --> G["Queue Worker (queue:work)"]
+
+    G --> H["Gerbang Keamanan: Allowlist, DNS IPv4/IPv6, Blok IP Privat, IP Pinning, TLS Ketat, Mutex"]
+    H --> I["Scan Terpadu"]
+
+    I --> J1["1. Indikasi Judol / SEO Spam (2 identitas, analyzer deterministik)"]
+    I --> J2["2. Ketersediaan Akses HTTPS (reuse bukti scan, maks 2 percobaan)"]
+    I --> J3["3. Sertifikat SSL/TLS (1x per hostname, ambang 30 hari)"]
+
+    J1 --> K["Dashboard: Perlu ditinjau (/dashboard) · Laporan (/reports) · Bukti PDF"]
+    J2 --> K
+    J3 --> K
+
+    K --> M1["Indikasi jelas: Lapor WA ke PIC Divisi (/contacts)"]
+    K --> M2["Inconclusive: Perlu cek manual (tanpa Lapor WA)"]
+    K --> M3["Partial redirect same-host: Tombol 1-klik Gunakan path"]
+```
+
+<details>
+<summary><b>Diagram arsitektur proses &amp; lapisan keamanan jaringan</b></summary>
+
+```mermaid
+flowchart LR
+    subgraph Runtime["Tiga Proses Terpisah (Lokal / Server)"]
+        W["Web Server (php artisan serve) - UI Operator, Laporan, Export"]
+        S["Scheduler (php artisan schedule:work) - Evaluasi Jadwal WIB"]
+        Q["Queue Worker (php artisan queue:work) - Eksekusi Job Scan"]
+    end
+
+    subgraph Storage["Penyimpanan dan Sinkronisasi Lokal"]
+        DB[("SQLite Database (Data, Queue, Session, Lease)")]
+        LOCK["File Mutex (network-request.lock) + Cooldown >= 2s"]
+    end
+
+    subgraph Gate["Lapisan Keamanan Egress (Pre-Socket)"]
+        G1["1. Dataset dan Trigger Gate (fixture/public, manual/scheduled)"]
+        G2["2. Host dan DNS Policy (Allowlist, Resolve A/AAAA/CNAME)"]
+        G3["3. Anti-SSRF IP Policy (Blok Private, Loopback, Metadata)"]
+        G4["4. Pinned Transport (CURLOPT_RESOLVE, TLS Ketat, Redirect OFF)"]
+    end
+
+    TARGET["Subdomain Layanan Publik (HTTPS :443)"]
+
+    W <--> DB
+    S --> DB
+    Q <--> DB
+    Q --> LOCK
+    LOCK --> G1 --> G2 --> G3 --> G4 --> TARGET
+```
+
+</details>
+
+<details>
+<summary><b>Entity-Relationship Diagram (ERD) database aktual</b></summary>
+
+```mermaid
+erDiagram
+    users ||--o{ scans : "triggers"
+    users ||--o{ review_events : "reviews"
+    users ||--o{ availability_checks : "triggers"
+    users ||--o{ certificate_checks : "triggers"
+    users ||--o{ public_scan_sessions : "activates"
+    users ||--o{ public_schedule_settings : "updates"
+
+    targets ||--o{ target_pages : "has_registered_pages"
+    targets ||--o{ scans : "scanned_in"
+    targets ||--o{ findings : "has_findings"
+    targets ||--o{ availability_checks : "checked_for_access"
+    targets ||--o{ certificate_checks : "checked_for_tls"
+
+    scans ||--o{ observations : "records_2_identities"
+    scans ||--o{ finding_occurrences : "detects"
+    scans ||--o{ availability_checks : "links_unified_access"
+    scans ||--o{ certificate_checks : "links_unified_tls"
+
+    observations ||--o{ finding_occurrences : "provides_evidence"
+    findings ||--o{ finding_occurrences : "occurs_in"
+    findings ||--o{ review_events : "audited_by"
+```
+
+Lihat rincian kolom setiap tabel dan penjelasan skema lengkap di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+</details>
 
 ## Tech stack
 
