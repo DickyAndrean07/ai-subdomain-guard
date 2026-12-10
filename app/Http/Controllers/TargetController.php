@@ -368,6 +368,7 @@ class TargetController extends Controller
         $validated = $request->validate([
             'version' => ['required', 'integer', 'min:0'],
             'scan_id' => ['required', 'integer', 'min:1'],
+            'return_to' => ['nullable', 'in:dashboard'],
         ]);
 
         $scan = $target->scans()->find((int) $validated['scan_id']);
@@ -391,10 +392,13 @@ class TargetController extends Controller
 
         $target->pages()->where('path', $suggestion['path'])->delete();
 
-        return redirect()->route('targets.show', $target)->with(
-            'status',
-            'Halaman utama target diperbarui ke '.$suggestion['url'].'. Belum menjalankan scan ulang.'
-        );
+        $statusMessage = 'Halaman utama target diperbarui ke '.$suggestion['url'].'. Belum menjalankan scan ulang.';
+
+        if (($validated['return_to'] ?? null) === 'dashboard') {
+            return redirect()->route('dashboard')->with('status', $statusMessage);
+        }
+
+        return redirect()->route('targets.show', $target)->with('status', $statusMessage);
     }
 
     public function activate(Request $request, Target $target): RedirectResponse

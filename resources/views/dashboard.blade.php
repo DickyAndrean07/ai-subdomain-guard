@@ -113,7 +113,15 @@
                     @if ($item['detail_url'])
                         <a class="jump" href="{{ $item['detail_url'] }}">{{ $item['detail_label'] }}</a>
                     @endif
-                    @if (! $item['can_report_wa'])
+                    @if (! empty($item['redirect_action']))
+                        <form method="POST" action="{{ $item['redirect_action']['url'] }}" class="inline">
+                            @csrf
+                            <input type="hidden" name="version" value="{{ $item['redirect_action']['version'] }}">
+                            <input type="hidden" name="scan_id" value="{{ $item['redirect_action']['scan_id'] }}">
+                            <input type="hidden" name="return_to" value="dashboard">
+                            <button type="submit" class="wa-link is-action" title="Perbarui path target ke {{ $item['redirect_action']['path'] }}">{{ $item['redirect_action']['label'] }}</button>
+                        </form>
+                    @elseif (! $item['can_report_wa'])
                         <span class="wa-link is-setup">Perlu cek manual</span>
                     @elseif ($item['wa_url'])
                         <a class="wa-link" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener noreferrer" title="Laporkan ke {{ $item['wa_division'] }} via WhatsApp">Lapor WA →</a>

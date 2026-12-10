@@ -10,6 +10,7 @@ use App\Models\Finding;
 use App\Models\IncidentContact;
 use App\Models\Scan;
 use App\Models\Target;
+use App\Network\SameHostRedirectSuggestion;
 use App\Scanning\DatasetGuard;
 use App\Support\ServiceCategory;
 use App\Support\WhatsAppReportLinkBuilder;
@@ -169,7 +170,8 @@ final class DashboardController extends Controller
      *     detail_label: string,
      *     wa_url: string|null,
      *     wa_division: string,
-     *     can_report_wa: bool
+     *     can_report_wa: bool,
+     *     redirect_action: array{url: string, version: int, scan_id: int, path: string, label: string}|null
      * }>
      */
     private function buildAttentionItems(
@@ -206,6 +208,7 @@ final class DashboardController extends Controller
                 'wa_url' => $waBuilder->forJudol($judolContact, $target, $finding, $scanId),
                 'wa_division' => $judolContact?->displayDivision() ?? $defs[IncidentContact::TYPE_JUDOL]['default_division'],
                 'can_report_wa' => true,
+                'redirect_action' => null,
             ];
         }
 
@@ -244,6 +247,7 @@ final class DashboardController extends Controller
                     'wa_url' => $isInconclusive ? null : $waBuilder->forAvailability($availContact, $target, $avail),
                     'wa_division' => $availContact?->displayDivision() ?? $defs[IncidentContact::TYPE_AVAILABILITY]['default_division'],
                     'can_report_wa' => ! $isInconclusive,
+                    'redirect_action' => null,
                 ];
             }
         }
@@ -282,8 +286,45 @@ final class DashboardController extends Controller
                     'wa_url' => $isInconclusive ? null : $waBuilder->forCertificate($certContact, $target, $cert),
                     'wa_division' => $certContact?->displayDivision() ?? $defs[IncidentContact::TYPE_CERTIFICATE]['default_division'],
                     'can_report_wa' => ! $isInconclusive,
+                    'redirect_action' => null,
                 ];
             }
+        }
+
+        $redirectAdvisor = new SameHostRedirectSuggestion;
+        foreach ($targets as $target) {
+            if (! $target->is_active) {
+                continue;
+            }
+            $scan = $target->latestEvaluatedScan;
+            if (! $scan instanceof Scan || $scan->status !== 'partial') {
+                continue;
+            }
+            $suggestion = $redirectAdvisor->suggest($target, $scan);
+            if ($suggestion === null) {
+                continue;
+            }
+            $when = $scan->finished_at ?? $scan->started_at;
+            $items[] = [
+                'type' => 'availability',
+                'badge' => 'Redirect',
+                'badge_class' => 'is-redirect',
+                'host' => $target->host,
+                'summary' => Str::limit('Dialihkan (HTTP '.$suggestion['status'].') ke '.$suggestion['path'].' · konten belum terbaca', 120),
+                'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
+                'detail_url' => route('targets.show', $target),
+                'detail_label' => 'Detail target →',
+                'wa_url' => null,
+                'wa_division' => '',
+                'can_report_wa' => false,
+                'redirect_action' => [
+                    'url' => route('targets.apply-redirect-path', $target),
+                    'version' => (int) $target->version,
+                    'scan_id' => $suggestion['scan_id'],
+                    'path' => $suggestion['path'],
+                    'label' => 'Gunakan '.Str::limit($suggestion['path'], 24),
+                ],
+            ];
         }
 
         return $items;

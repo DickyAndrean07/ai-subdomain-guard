@@ -4,6 +4,7 @@ use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\Finding;
 use App\Models\IncidentContact;
+use App\Models\Observation;
 use App\Models\Scan;
 use App\Models\Target;
 use App\Models\User;
@@ -227,4 +228,101 @@ test('dashboard Perlu ditinjau surfaces active inconclusive targets for manual c
         ->assertDontSee('https://wa.me/6282222222222', false)
         ->assertDontSee('https://wa.me/6283333333333', false)
         ->assertViewHas('attentionCount', 1);
+});
+
+test('dashboard surfaces active partial same-host redirect targets with one-click apply button and removes them after applying', function () {
+    $user = User::factory()->create();
+
+    $redirectTarget = Target::factory()->create([
+        'host' => 'silopinter.gresikkab.go.id',
+        'path' => '/',
+        'is_active' => true,
+    ]);
+    $scan = Scan::query()->create([
+        'target_id' => $redirectTarget->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'partial',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $scan->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://silopinter.gresikkab.go.id/',
+        'response_status' => 302,
+        'redirect_location' => 'https://silopinter.gresikkab.go.id/portal/',
+        'analysis_status' => 'inconclusive',
+    ]);
+
+    // External redirect must NOT get a one-click apply item
+    $externalTarget = Target::factory()->create([
+        'host' => 'eksternal.gresikkab.go.id',
+        'path' => '/',
+        'is_active' => true,
+    ]);
+    $externalScan = Scan::query()->create([
+        'target_id' => $externalTarget->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'partial',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $externalScan->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://eksternal.gresikkab.go.id/',
+        'response_status' => 302,
+        'redirect_location' => 'https://luar.example/login',
+        'analysis_status' => 'inconclusive',
+    ]);
+
+    // Archived target must NOT appear
+    $archivedTarget = Target::factory()->create([
+        'host' => 'arsip-redirect.gresikkab.go.id',
+        'path' => '/',
+        'is_active' => false,
+    ]);
+    $archivedScan = Scan::query()->create([
+        'target_id' => $archivedTarget->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'partial',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $archivedScan->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://arsip-redirect.gresikkab.go.id/',
+        'response_status' => 302,
+        'redirect_location' => 'https://arsip-redirect.gresikkab.go.id/beranda',
+        'analysis_status' => 'inconclusive',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('silopinter.gresikkab.go.id')
+        ->assertSee('Redirect')
+        ->assertSee('Gunakan /portal/')
+        ->assertDontSee('Lapor WA')
+        ->assertViewHas('attentionCount', 1);
+
+    $this->actingAs($user)
+        ->post(route('targets.apply-redirect-path', $redirectTarget), [
+            'version' => $redirectTarget->version,
+            'scan_id' => $scan->id,
+            'return_to' => 'dashboard',
+        ])
+        ->assertRedirect(route('dashboard'));
+
+    expect($redirectTarget->fresh()?->path)->toBe('/portal/');
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertDontSee('Gunakan /portal/')
+        ->assertViewHas('attentionCount', 0);
 });
