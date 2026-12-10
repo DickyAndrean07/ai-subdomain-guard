@@ -1,6 +1,6 @@
-# AI Subdomain Guard — demo fixture lokal
+# Subdomain Guard — panduan lokal
 
-Demo M1 ini hanya menggunakan fixture sintetis loopback. Simulasi User-Agent bukan Googlebot asli, dan hasil fixture bukan klaim akurasi dunia nyata. Mode crawl publik tetap diblokir dan tidak dijalankan oleh panduan ini.
+Panduan ini mencakup mode demo fixture sintetis loopback serta ringkasan fitur operasional yang telah terverifikasi pada branch `feature/beranda-dan-crawler`. Simulasi User-Agent bukan Googlebot asli, dan hasil fixture bukan klaim akurasi dunia nyata. Mode crawl publik memerlukan izin eksplisit, database publik terpisah, dan tetap mematuhi batas keamanan di [PRD.md](PRD.md).
 
 Plan teknis T05/T14/T15: [docs/T05-T15-PLAN.md](docs/T05-T15-PLAN.md).
 Gate izin, operasi dan checklist penerimaan: [docs/PILOT-HANDOFF.md](docs/PILOT-HANDOFF.md).
@@ -113,11 +113,19 @@ lock saat proses aktif. Operator password kini dibaca melalui konfigurasi;
 set environment secara privat sebelum provisioning dan jangan menyimpan cache
 konfigurasi berisi password di Git/artefak publik.
 
-## Laporan PDF fixture
+## Fitur operasional utama
+
+- **Ringkasan & `Perlu ditinjau` (`/dashboard`):** menampilkan ringkasan pemeriksaan, peta kategori layanan, dan antrean **Perlu ditinjau** dalam 3 jalur (Indikasi Judol, Ketersediaan Akses, Sertifikat SSL/TLS), termasuk target aktif berstatus `inconclusive` (*Perlu cek manual*) serta target `partial` redirect same-host dengan tombol 1-klik `Gunakan <path>`.
+- **Contacts & Eskalasi WhatsApp (`/contacts`):** pengaturan nomor WhatsApp PIC per divisi; tombol **Lapor WA →** membuka `https://wa.me/` dengan draf laporan tersanitasi (tanpa HTML/tautan judi mentah) untuk ditinjau operator sebelum dikirim.
+- **Riwayat Scan & Cetak Bukti PDF (`/scans`, `/scans/{scan}/pdf`):** daftar pemeriksaan berfilter + detail bukti per observasi, serta cetak bukti formal A4 PDF per scan.
+- **Pusat Laporan (`/reports`):** preset periode Harian, Mingguan (Senin–Minggu WIB), Bulanan (WIB), dan rentang manual; pemisahan jenis laporan Judol, Ketersediaan Akses, dan Sertifikat SSL/TLS; rekap harian klik-ke-detail terdeduplikasi; ekspor **Unduh PDF** (format surat resmi A4) dan **Unduh Excel** (`.xlsx` asli via OpenSpout dengan proteksi formula injection).
+- **Jadwal Otomatis (`/schedule`):** pengaturan jadwal scan harian WIB dengan preview jam 24-jam dan batas tanggal izin; memerlukan `php artisan schedule:work` dan `php artisan queue:work database --queue=scans` tetap aktif.
+
+## Laporan PDF & Excel
 
 Setelah login operator, buka `/reports`. Filter tanggal menggunakan WIB; query laporan mengubahnya ke UTC dengan batas akhir eksklusif. Kategori dan status review hanya memfilter finding, occurrence, dan evidence; total scan tetap dihitung terpisah dari scan yang memiliki finding cocok.
 
-Tautan `Unduh PDF` menghasilkan laporan privat tanpa resource remote. PDF menggunakan data fixture lokal, bukan hasil crawl publik. Evidence tanpa relasi `finding_occurrences.observation_id` tidak dipasangkan secara tebakan.
+Tautan `Unduh PDF` menghasilkan laporan privat format surat resmi A4 tanpa resource remote, dan `Unduh Excel` menghasilkan file `.xlsx` dengan filter serta angka yang konsisten dengan tampilan layar. Evidence tanpa relasi `finding_occurrences.observation_id` tidak dipasangkan secara tebakan.
 
 Batas dataset laporan masih provisional: 31 hari, 1.000 findings, dan 5.000 occurrences. Batas renderer yang terbukti saat ini terpisah: 20 findings, 25 occurrences, dan 25 evidence. Rendering di atas batas ditolak sebelum pemotongan atau hydration besar; persempit filter bila pesan batas muncul. Benchmark terisolasi dijalankan dengan:
 

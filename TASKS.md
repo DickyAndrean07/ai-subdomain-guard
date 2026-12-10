@@ -1,6 +1,6 @@
-# Task tracker: AI Subdomain Guard
+# Task tracker: Subdomain Guard
 
-Diperbarui: 2026-12-05 | Baseline historis: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-10 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
@@ -14,10 +14,15 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
 
 ## Snapshot
 
-- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 tercatat DONE; revisi UI pascapilot (auto-submit filter laporan tanpa tombol `Terapkan`, filter + paginasi 15/halaman riwayat scan, dashboard Bento satu layar desktop dengan scroll internal `.tile-scroll`) lulus suite penuh **380/380 tes (1.495 assertion)** pada `feature/beranda-dan-crawler` di atas `3cd149e`. Fitur manual `index_signals` di-de-scope dari kode/UI (dua migrasi historisnya inert). Pilot terbatas 5 host berizin Mas Aris (`T14` → `REVIEW`) telah dijalankan pada database publik terpisah (`storage/app/private/pilot-public-db/pilot-public.sqlite`) dengan risk acceptance terbatas Dicky, lalu file O-02 sementara dihapus dan server review `8035` dihentikan; `enabled=false`, `transport_verified=false`, `approval=null` tetap dipertahankan. **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; **T15 tetap BLOCKED** menunggu O-03/O-06 dan penerimaan akhir.
-- Source terbaru yang diuji: `feature/beranda-dan-crawler` di atas `3cd149e` (pilot 5 host dijalankan pada `3cd149e`; revisi UI diverifikasi penuh sebelum commit lokal). Belum ada versi aplikasi dirilis.
+- T01-T04, gate T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 tercatat DONE. Pengembangan lanjutan pada `feature/beranda-dan-crawler` hingga `93461c2` telah menyelesaikan dan memverifikasi:
+  - **Rename produk** menjadi **Subdomain Guard** (menghapus label AI/LLM karena analisis bersifat deterministik berbasis aturan) serta klarifikasi label `no_signal` menjadi *"Tidak ada indikasi judol pada halaman ini (bukan klaim aman untuk halaman lain yang tidak diperiksa)"* (`3553aa9`).
+  - **Contacts & eskalasi WhatsApp 3 jalur** (`/contacts`, `3948d56`, `5a9a7b9`): nomor WA PIC terpisah untuk Indikasi Judol, Ketersediaan Akses, dan Sertifikat SSL/TLS dengan draf pesan `https://wa.me/` tersanitasi.
+  - **Antrean `Perlu ditinjau` di `/dashboard`** (`3948d56`, `4299d30`, `93461c2`): menampilkan 3 jalur (Judol, Akses, SSL), menyertakan target aktif `inconclusive` dengan label netral `Perlu cek manual` (tanpa tombol `Lapor WA`), serta target aktif `partial` redirect same-host dengan tombol 1-klik `Gunakan <path>`.
+  - **Pusat Laporan `/reports` & Cetak Bukti Scan** (`36e289a`, `1cc8c5c`): preset periode Harian/Mingguan/Bulanan/Rentang WIB, pemisahan jenis laporan Judol/Akses/SSL, rekap harian klik-ke-detail terdeduplikasi, PDF gaya surat resmi A4, ekspor `.xlsx` asli (`openspout/openspout` `v5.15.4`, proteksi formula injection), shortcut dari `/scans`, serta `GET /scans/{scan}/pdf`.
+  - **Jadwal Otomatis WIB 24-jam** (`3f12013`): preview jam 24-jam WIB + peringatan tengah malam di `/schedule`. Uji jadwal otomatis nyata (`Run #4`, `2026-12-10 10:15 WIB`) berjalan otomatis pada `pilot-public.sqlite` untuk 20/20 subdomain aktif (`16 completed`, `3 partial` HTTP 302, `1 failed` DNS/koneksi; `0` failed jobs).
+- Source terbaru yang diuji & di-push: `feature/beranda-dan-crawler` @ `93461c2` (suite penuh terakhir 519/519 tes pada `36e289a`, dilanjutkan tes fokus + Pint + PHPStan `0 errors` + Vite build pada tiap commit hingga `93461c2`). **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; **T15 tetap BLOCKED** menunggu penerimaan akhir; belum ada versi aplikasi yang dirilis/di-tag.
 - Status checkpoint: pengguna melaporkan checkpoint Jumat 4 Desember 2026 dibatalkan.
-- Tidak ada hasil benchmark/scan/AI yang boleh dianggap sudah tersedia.
+- Tidak ada hasil AI/LLM yang diklaim tersedia.
 
 ## M1: alur demo inti (kandidat v0.1.0)
 

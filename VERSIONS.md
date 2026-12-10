@@ -1,6 +1,6 @@
-# Versions: AI Subdomain Guard
+# Versions: Subdomain Guard
 
-Diperbarui: 2026-12-03. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
+Diperbarui: 2026-12-10. **Belum ada versi aplikasi yang dirilis atau melewati gate rilis.**
 
 ## Perbedaan istilah
 
@@ -14,14 +14,12 @@ Diperbarui: 2026-12-03. **Belum ada versi aplikasi yang dirilis atau melewati ga
 
 | Area | Bukti / status |
 |---|---|
-| Source saat snapshot | `feature/beranda-dan-crawler` pasca-`8fa0e0a` (mengintegrasikan `codex/unblock-t05-public-policy`, `codex/bento-ruang-operator`, serta Tahap 1–2 FR-05) |
-| Stack | Laravel 13.45.0 sesuai lock/vendor yang sudah ada, PHP 8.6.0, Livewire dan SQLite. Angka 13.44.1 di T02 adalah historis; tidak ada upgrade dependency/runtime pada sesi T05 ini |
-| Implementasi | Fondasi sebelumnya termasuk review/PDF dipertahankan; policy DNS/IP, HTTPS pinned, mutex bersama, dataset guard dan runner publik gated tersedia/diuji lokal; tambahan FR-05: teks batas beranda dan perbandingan antar-identitas non-vonis (`IdentityComparisonAnalyzer`). Fitur manual `index_signals` di-de-scope dari kode/UI; 2 migrasi historisnya dipertahankan (tabel inert) |
-| Status task | T01-T04, T05-fixture, T06-T13, UI-01/UI-02, dan EV-01 (Tahap 1–2 FR-05) tercatat DONE. T05-publik BLOCKED pada bukti isolasi egress OS; T14/T15 tetap BLOCKED |
-| Bukti historis | T02 mencatat build dan 38 tes lulus; T04 mencatat 95 tes dan pemeriksaan browser terbatas; T05 mencatat 104 tes/395 assertion termasuk transport loopback. Angka ini historis, bukan tes baru atau verifikasi source snapshot |
-| Batas jaringan | Public enabled=false, transport_verified=false, approval=null. Policy/fake dan TLS loopback IPv4/IPv6, mutex lintas proses lulus; isolasi egress OS seluruh suite belum terbukti |
-| Pilot publik/AI/PDF | Tidak ada pilot publik atau AI. PDF T13 sudah tersedia dan diuji; penerimaan O-03/O-06/M3 belum diberikan |
-| Rilis terakhir | Tidak ada |
+| Source saat snapshot | `feature/beranda-dan-crawler` @ `93461c2` (dipush ke `origin/feature/beranda-dan-crawler`) |
+| Stack | Laravel 13.45.0, PHP 8.6.0, Livewire, SQLite, `openspout/openspout` v5.15.4 (`.xlsx`), DomPDF (A4) |
+| Implementasi | Subdomain Guard (tanpa LLM): CRUD target & halaman, Scan Terpadu (Judol + Akses HTTPS + SSL/TLS), Jadwal Otomatis harian WIB, Contacts & eskalasi WA 3 jalur, antrean `Perlu ditinjau` (termasuk `inconclusive` & 1-klik redirect same-host), pusat Laporan `/reports` (rekap harian, PDF surat resmi A4, Excel `.xlsx`), serta Cetak Bukti PDF per scan (`/scans/{scan}/pdf`) |
+| Status task | T01-T04, T05-fixture, T06-T13, UI-01/UI-02, EV-01 DONE; fitur pascapilot diverifikasi lewat tes otomatis, Pint, PHPStan `0 errors`, Vite build, dan uji jadwal nyata `Run #4` (20/20 subdomain pada `pilot-public.sqlite`). T05-publik tetap BLOCKED pada bukti isolasi egress OS; T15 tetap BLOCKED |
+| Batas jaringan | Guard aplikasi + IP pinning + TLS penuh aktif; bukti isolasi egress tingkat OS tetap belum tersedia |
+| Rilis terakhir | Tidak ada (belum ada tag/release) |
 
 ## Roadmap (semuanya PLANNED, bukan janji rilis)
 
@@ -58,6 +56,14 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 ## Changelog nyata
 
 ### Unreleased
+
+- Added & Improved (Antrean `Perlu ditinjau`, Contacts WA, Laporan PDF/Excel Resmi, Cetak Bukti PDF, Jadwal WIB & Rename `Subdomain Guard`, `feature/beranda-dan-crawler` `3948d56`..`93461c2`):
+  - **Contacts & Eskalasi WA 3 Jalur** (`3948d56`, `5a9a7b9`): halaman `/contacts` untuk mengatur nomor WA PIC per divisi (Indikasi Judol, Ketersediaan Akses, Sertifikat SSL/TLS) dengan tautan `https://wa.me/` berisi draf laporan tersanitasi tanpa HTML/tautan judi mentah.
+  - **Pusat Laporan `/reports` & Ekspor PDF/Excel** (`36e289a`): preset periode Harian, Mingguan (Senin–Minggu WIB), Bulanan (WIB), dan rentang manual; pemisahan jenis laporan Judol/Akses/SSL; rekap harian klik-ke-detail terdeduplikasi; format PDF gaya surat resmi A4; ekspor `.xlsx` asli via `openspout/openspout` `v5.15.4` dengan proteksi formula injection; serta shortcut dari `/scans`. Suite penuh lulus **519/519 tes (2.939 assertion)**, Pint lulus, PHPStan `0 errors`, Vite build lulus.
+  - **Cetak Bukti PDF per Scan** (`1cc8c5c`): endpoint `GET /scans/{scan}/pdf` berformat surat resmi A4 (`ScanEvidencePdfTest` 7/7 lulus).
+  - **Jadwal Otomatis WIB 24-Jam** (`3f12013`): preview jam 24-jam WIB langsung + peringatan tengah malam AM/PM di `/schedule`. Uji jadwal nyata `Run #4` (`2026-12-10 10:15 WIB`) berjalan otomatis di `pilot-public.sqlite` untuk 20/20 subdomain aktif (`16 completed`, `3 partial` HTTP 302, `1 failed` DNS/koneksi; `0` failed jobs).
+  - **Rename `Subdomain Guard` & Klarifikasi `no_signal`** (`36e289a`, `3553aa9`): penghapusan label AI/LLM dari antarmuka/dokumen dan penggantian label `"Tidak ada sinyal"` menjadi *"Tidak ada indikasi judol pada halaman ini (bukan klaim aman untuk halaman lain yang tidak diperiksa)"* tanpa mengubah nilai DB `no_signal`.
+  - **Antrean `Perlu ditinjau` untuk `inconclusive` & Redirect 1-Klik** (`4299d30`, `93461c2`): target aktif dengan cek akses/SSL `inconclusive` tampil dengan label netral `Perlu cek manual` (tanpa tombol `Lapor WA`), dan target aktif `partial` karena redirect same-host tampil dengan badge `Redirect` serta tombol 1-klik `Gunakan <path>` (`IncidentWhatsAppEscalationTest` + `OperatorSummaryTest` **8/8 lulus**, Pint lulus, PHPStan `0 errors`, Vite build lulus).
 
 - Changed & Hardened (Scan manual 1-langkah & batas izin `trigger` hingga lapisan I/O, `feature/beranda-dan-crawler` pasca-`bb5f35e`):
   - **Alur Scan manual 1-langkah**: klik **"Scan halaman ini"** atau **"Scan semua halaman terdaftar"** saat sesi manual belum aktif/kedaluwarsa kini membuka dialog konfirmasi durasi + penerimaan risiko (dengan teks jujur mencakup halaman ber-path, Scan Terpadu judol+B03+B04, dan batas request aktual), lalu otomatis mengaktifkan sesi dan mengantrekan aksi exact yang dipilih tanpa klik kedua.
