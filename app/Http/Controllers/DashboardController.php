@@ -168,7 +168,8 @@ final class DashboardController extends Controller
      *     detail_url: string|null,
      *     detail_label: string,
      *     wa_url: string|null,
-     *     wa_division: string
+     *     wa_division: string,
+     *     can_report_wa: bool
      * }>
      */
     private function buildAttentionItems(
@@ -204,21 +205,32 @@ final class DashboardController extends Controller
                 'detail_label' => $scanId !== null ? 'Buka bukti →' : 'Detail target →',
                 'wa_url' => $waBuilder->forJudol($judolContact, $target, $finding, $scanId),
                 'wa_division' => $judolContact?->displayDivision() ?? $defs[IncidentContact::TYPE_JUDOL]['default_division'],
+                'can_report_wa' => true,
             ];
         }
 
+        $inconclusiveAvailabilityTargets = [];
         if ($hasAvailabilityTable) {
             foreach ($targets as $target) {
+                if (! $target->is_active) {
+                    continue;
+                }
                 $avail = $target->latestAvailabilityCheck;
                 if (! $avail instanceof AvailabilityCheck) {
                     continue;
                 }
-                if (! in_array($avail->classification, ['unreachable_from_probe', 'responding_with_error'], true)) {
+                if (! in_array($avail->classification, ['unreachable_from_probe', 'responding_with_error', 'inconclusive'], true)) {
                     continue;
                 }
-                $detail = $avail->http_status !== null
-                    ? $avail->classificationLabel().' (HTTP '.$avail->http_status.')'
-                    : $avail->classificationLabel().($avail->error_type ? ' · '.$avail->error_type : '');
+                $isInconclusive = $avail->classification === 'inconclusive';
+                if ($isInconclusive) {
+                    $inconclusiveAvailabilityTargets[(int) $target->id] = true;
+                }
+                $detail = $isInconclusive
+                    ? 'Belum pasti (perlu cek manual) · gagal DNS/koneksi sebelum konfirmasi'
+                    : ($avail->http_status !== null
+                        ? $avail->classificationLabel().' (HTTP '.$avail->http_status.')'
+                        : $avail->classificationLabel().($avail->error_type ? ' · '.$avail->error_type : ''));
                 $when = $avail->finished_at ?? $avail->started_at;
                 $items[] = [
                     'type' => 'availability',
@@ -229,24 +241,34 @@ final class DashboardController extends Controller
                     'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
                     'detail_url' => route('targets.show', $target),
                     'detail_label' => 'Detail target →',
-                    'wa_url' => $waBuilder->forAvailability($availContact, $target, $avail),
+                    'wa_url' => $isInconclusive ? null : $waBuilder->forAvailability($availContact, $target, $avail),
                     'wa_division' => $availContact?->displayDivision() ?? $defs[IncidentContact::TYPE_AVAILABILITY]['default_division'],
+                    'can_report_wa' => ! $isInconclusive,
                 ];
             }
         }
 
         if ($hasCertificateTable) {
             foreach ($targets as $target) {
+                if (! $target->is_active) {
+                    continue;
+                }
                 $cert = $target->latestCertificateCheck;
                 if (! $cert instanceof CertificateCheck) {
                     continue;
                 }
-                if (! in_array($cert->classification, ['expiring_soon', 'invalid'], true)) {
+                if (! in_array($cert->classification, ['expiring_soon', 'invalid', 'inconclusive'], true)) {
                     continue;
                 }
-                $detail = $cert->days_remaining !== null
-                    ? $cert->classificationLabel().' · sisa '.$cert->days_remaining.' hari'
-                    : $cert->classificationLabel().($cert->failure_code ? ' · '.$cert->failure_code : '');
+                $isInconclusive = $cert->classification === 'inconclusive';
+                if ($isInconclusive && isset($inconclusiveAvailabilityTargets[(int) $target->id])) {
+                    continue;
+                }
+                $detail = $isInconclusive
+                    ? 'Belum pasti (perlu cek manual) · handshake SSL/TLS tidak selesai'
+                    : ($cert->days_remaining !== null
+                        ? $cert->classificationLabel().' · sisa '.$cert->days_remaining.' hari'
+                        : $cert->classificationLabel().($cert->failure_code ? ' · '.$cert->failure_code : ''));
                 $when = $cert->checked_at ?? $cert->finished_at ?? $cert->started_at;
                 $items[] = [
                     'type' => 'certificate',
@@ -257,8 +279,9 @@ final class DashboardController extends Controller
                     'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
                     'detail_url' => route('targets.show', $target),
                     'detail_label' => 'Detail target →',
-                    'wa_url' => $waBuilder->forCertificate($certContact, $target, $cert),
+                    'wa_url' => $isInconclusive ? null : $waBuilder->forCertificate($certContact, $target, $cert),
                     'wa_division' => $certContact?->displayDivision() ?? $defs[IncidentContact::TYPE_CERTIFICATE]['default_division'],
+                    'can_report_wa' => ! $isInconclusive,
                 ];
             }
         }

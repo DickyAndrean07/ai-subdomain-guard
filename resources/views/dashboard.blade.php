@@ -113,7 +113,9 @@
                     @if ($item['detail_url'])
                         <a class="jump" href="{{ $item['detail_url'] }}">{{ $item['detail_label'] }}</a>
                     @endif
-                    @if ($item['wa_url'])
+                    @if (! $item['can_report_wa'])
+                        <span class="wa-link is-setup">Perlu cek manual</span>
+                    @elseif ($item['wa_url'])
                         <a class="wa-link" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener noreferrer" title="Laporkan ke {{ $item['wa_division'] }} via WhatsApp">Lapor WA →</a>
                     @else
                         <a class="wa-link is-setup" href="{{ route('contacts.edit') }}" title="Nomor WhatsApp {{ $item['wa_division'] }} belum diatur">Contacts</a>

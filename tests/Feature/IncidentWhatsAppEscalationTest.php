@@ -159,3 +159,72 @@ test('dashboard Perlu ditinjau shows all 3 tracks separately and renders sanitiz
         ->assertOk()
         ->assertSee('https://wa.me/6281111111111?text=', false);
 });
+
+test('dashboard Perlu ditinjau surfaces active inconclusive targets for manual check without premature WA link or duplicates', function () {
+    $user = User::factory()->create();
+
+    IncidentContact::query()->create([
+        'incident_type' => 'availability',
+        'division_name' => 'Tim Infrastruktur',
+        'whatsapp_number' => '6282222222222',
+    ]);
+    IncidentContact::query()->create([
+        'incident_type' => 'certificate',
+        'division_name' => 'Tim SSL',
+        'whatsapp_number' => '6283333333333',
+    ]);
+
+    $activeInconclusive = Target::factory()->create(['host' => 'testing-dns.gresikkab.go.id', 'is_active' => true]);
+    AvailabilityCheck::query()->create([
+        'target_id' => $activeInconclusive->id,
+        'target_path' => '/',
+        'target_url' => 'https://testing-dns.gresikkab.go.id/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'classification' => 'inconclusive',
+        'error_type' => 'request_denied_or_failed',
+        'attempt_count' => 1,
+        'max_attempts' => 2,
+        'checker_version' => 'availability-1.0.0',
+        'started_at' => now()->subMinutes(5),
+        'finished_at' => now()->subMinutes(4),
+    ]);
+    // Same host also inconclusive on SSL -> must NOT duplicate into 2 cards on Perlu ditinjau
+    CertificateCheck::query()->create([
+        'target_id' => $activeInconclusive->id,
+        'host_snapshot' => 'testing-dns.gresikkab.go.id',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'classification' => 'inconclusive',
+        'failure_code' => 'dns_or_connect_error',
+        'checker_version' => 'certificate-1.0.0',
+        'checked_at' => now()->subMinutes(4),
+        'started_at' => now()->subMinutes(5),
+        'finished_at' => now()->subMinutes(4),
+    ]);
+
+    // Archived target must NOT clutter Perlu ditinjau
+    $archivedTarget = Target::factory()->create(['host' => 'arsip-lama.gresikkab.go.id', 'is_active' => false]);
+    AvailabilityCheck::query()->create([
+        'target_id' => $archivedTarget->id,
+        'target_path' => '/',
+        'target_url' => 'https://arsip-lama.gresikkab.go.id/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'classification' => 'inconclusive',
+        'attempt_count' => 1,
+        'max_attempts' => 2,
+        'checker_version' => 'availability-1.0.0',
+        'started_at' => now()->subMinutes(5),
+        'finished_at' => now()->subMinutes(4),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('testing-dns.gresikkab.go.id')
+        ->assertSee('Perlu cek manual')
+        ->assertDontSee('https://wa.me/6282222222222', false)
+        ->assertDontSee('https://wa.me/6283333333333', false)
+        ->assertViewHas('attentionCount', 1);
+});
