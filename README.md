@@ -48,16 +48,14 @@ Dikembangkan oleh Dicky dan Bagus pada program magang di Diskominfo.
 
 ## Screenshot
 
-<!-- TODO: simpan screenshot ke docs/assets/ lalu ganti teks placeholder di bawah dengan tag <img>. Pastikan tidak ada data sensitif (host nyata, nomor WA, bukti privat). -->
-
 <table>
   <tr>
-    <td align="center"><!-- TODO: docs/assets/dashboard.png --><b>Ringkasan &amp; "Perlu ditinjau"</b><br><sub>/dashboard · <i>(screenshot belum ditambahkan)</i></sub></td>
-    <td align="center"><!-- TODO: docs/assets/reports.png --><b>Pusat Laporan</b><br><sub>/reports · <i>(screenshot belum ditambahkan)</i></sub></td>
+    <td align="center"><img src="docs/assets/dashboard.jpg" alt="Ringkasan dan antrean Perlu ditinjau Subdomain Guard" width="100%"><br><b>Ringkasan &amp; "Perlu ditinjau"</b><br><sub>/dashboard</sub></td>
+    <td align="center"><img src="docs/assets/reports.png" alt="Pusat Laporan Subdomain Guard dengan filter WIB dan ekspor PDF/Excel" width="100%"><br><b>Pusat Laporan</b><br><sub>/reports</sub></td>
   </tr>
   <tr>
-    <td align="center"><!-- TODO: docs/assets/scan-detail.png --><b>Detail scan &amp; bukti</b><br><sub>/scans/{id} · <i>(screenshot belum ditambahkan)</i></sub></td>
-    <td align="center"><!-- TODO: docs/assets/pdf-letter.png --><b>Laporan PDF surat resmi A4</b><br><sub>Unduh PDF · <i>(screenshot belum ditambahkan)</i></sub></td>
+    <td align="center"><img src="docs/assets/scan-detail.jpg" alt="Detail scan dua identitas (regular_user dan bot_simulated)" width="100%"><br><b>Detail scan &amp; bukti</b><br><sub>/scans/{id}</sub></td>
+    <td align="center"><img src="docs/assets/pdf-letter.jpg" alt="Laporan PDF surat resmi A4 Subdomain Guard" width="100%"><br><b>Laporan PDF surat resmi A4</b><br><sub>Unduh PDF</sub></td>
   </tr>
 </table>
 
