@@ -298,7 +298,7 @@ final class ScanEvidenceController extends Controller
         $judolSummaryLabel = match (true) {
             in_array((string) $scan->getAttribute('status'), ['queued', 'running'], true) => 'Menunggu hasil analisis',
             in_array('suspicious_content', $analysisStatuses, true) || $occurrences->isNotEmpty() => 'Terdapat indikasi mencurigakan (perlu tinjauan)',
-            in_array('no_signal', $analysisStatuses, true) && ! in_array('inconclusive', $analysisStatuses, true) => 'Tidak ada indikasi judol pada halaman ini (bukan klaim aman untuk halaman lain yang tidak diperiksa)',
+            in_array('no_signal', $analysisStatuses, true) && ! in_array('inconclusive', $analysisStatuses, true) => 'Tidak ada indikasi judol pada halaman ini',
             in_array('inconclusive', $analysisStatuses, true) => 'Belum pasti (inconclusive)',
             default => 'Tidak ada hasil analisis konten',
         };
