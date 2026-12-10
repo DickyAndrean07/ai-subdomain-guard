@@ -91,7 +91,7 @@ final class DashboardController extends Controller
 
         $hasAvailabilityTable = Schema::hasTable('availability_checks');
         $hasCertificateTable = Schema::hasTable('certificate_checks');
-        $eagerRelations = ['latestEvaluatedScan.observations:id,scan_id,analysis_status'];
+        $eagerRelations = ['latestEvaluatedScan.observations:id,scan_id,identity,analysis_status'];
         if ($hasAvailabilityTable) {
             $eagerRelations[] = 'latestAvailabilityCheck';
         }
@@ -128,8 +128,12 @@ final class DashboardController extends Controller
             $contacts,
             $waBuilder,
         );
+        $manualContentCount = count(array_filter(
+            $attentionItems,
+            static fn (array $i): bool => $i['type'] === 'judol' && ! $i['can_report_wa']
+        ));
         $attentionCounts = [
-            'judol' => $reviewCount,
+            'judol' => $reviewCount + $manualContentCount,
             'availability' => count(array_filter($attentionItems, static fn (array $i): bool => $i['type'] === 'availability')),
             'certificate' => count(array_filter($attentionItems, static fn (array $i): bool => $i['type'] === 'certificate')),
         ];
@@ -188,11 +192,13 @@ final class DashboardController extends Controller
         $certContact = $contacts[IncidentContact::TYPE_CERTIFICATE] ?? null;
         $defs = IncidentContact::definitions();
 
+        $targetsWithJudolFinding = [];
         foreach ($findings as $finding) {
             $target = $finding->target;
             if (! $target instanceof Target) {
                 continue;
             }
+            $targetsWithJudolFinding[(int) $target->id] = true;
             $scanId = $finding->latestOccurrence?->scan_id;
             $items[] = [
                 'type' => 'judol',
@@ -324,6 +330,50 @@ final class DashboardController extends Controller
                     'path' => $suggestion['path'],
                     'label' => 'Gunakan '.Str::limit($suggestion['path'], 24),
                 ],
+            ];
+        }
+
+        foreach ($targets as $target) {
+            if (! $target->is_active || isset($targetsWithJudolFinding[(int) $target->id])) {
+                continue;
+            }
+            $scan = $target->latestEvaluatedScan;
+            if (! $scan instanceof Scan || $scan->status !== 'completed') {
+                continue;
+            }
+            $statuses = [];
+            $inconclusiveIdentities = [];
+            foreach ($scan->observations as $observation) {
+                $status = $observation->getAttribute('analysis_status');
+                if (! is_string($status) || $status === '') {
+                    continue;
+                }
+                $statuses[] = $status;
+                if ($status === 'inconclusive') {
+                    $identity = $observation->getAttribute('identity');
+                    if (is_string($identity) && $identity !== '') {
+                        $inconclusiveIdentities[] = $identity;
+                    }
+                }
+            }
+            if ($inconclusiveIdentities === [] || in_array('suspicious_content', $statuses, true)) {
+                continue;
+            }
+            $prefix = in_array('no_signal', $statuses, true) ? 'Sebagian belum pasti' : 'Belum meyakinkan';
+            $when = $scan->finished_at ?? $scan->started_at;
+            $items[] = [
+                'type' => 'judol',
+                'badge' => 'Konten',
+                'badge_class' => 'is-warn',
+                'host' => $target->host,
+                'summary' => Str::limit($prefix.' · respons '.implode(', ', $inconclusiveIdentities).' belum cukup bukti', 120),
+                'time_wib' => $when !== null ? $when->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i').' WIB' : '-',
+                'detail_url' => route('scans.show', $scan),
+                'detail_label' => 'Detail scan →',
+                'wa_url' => null,
+                'wa_division' => '',
+                'can_report_wa' => false,
+                'redirect_action' => null,
             ];
         }
 

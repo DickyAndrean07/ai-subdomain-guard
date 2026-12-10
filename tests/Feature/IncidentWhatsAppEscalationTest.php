@@ -326,3 +326,74 @@ test('dashboard surfaces active partial same-host redirect targets with one-clic
         ->assertDontSee('Gunakan /portal/')
         ->assertViewHas('attentionCount', 0);
 });
+
+test('dashboard surfaces active completed scan with inconclusive observation as Perlu cek manual without WhatsApp link', function () {
+    $user = User::factory()->create();
+    IncidentContact::query()->create([
+        'incident_type' => 'judol',
+        'division_name' => 'Tim Keamanan',
+        'whatsapp_number' => '6281111111111',
+    ]);
+
+    $geoTarget = Target::factory()->create([
+        'host' => 'geodatabase.gresikkab.go.id',
+        'path' => '/',
+        'is_active' => true,
+    ]);
+    $geoScan = Scan::query()->create([
+        'target_id' => $geoTarget->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $geoScan->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'analysis_status' => 'no_signal',
+    ]);
+    Observation::query()->create([
+        'scan_id' => $geoScan->id,
+        'identity' => 'bot_simulated',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'analysis_status' => 'inconclusive',
+    ]);
+
+    // Archived target must NOT appear
+    $archivedTarget = Target::factory()->create([
+        'host' => 'arsip-geo.gresikkab.go.id',
+        'path' => '/',
+        'is_active' => false,
+    ]);
+    $archivedScan = Scan::query()->create([
+        'target_id' => $archivedTarget->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $archivedScan->id,
+        'identity' => 'bot_simulated',
+        'requested_url' => 'https://arsip-geo.gresikkab.go.id/',
+        'response_status' => 200,
+        'analysis_status' => 'inconclusive',
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('geodatabase.gresikkab.go.id')
+        ->assertSee('Sebagian belum pasti')
+        ->assertSee('bot_simulated')
+        ->assertSee('Detail scan')
+        ->assertSee('Perlu cek manual')
+        ->assertDontSee('https://wa.me/6281111111111', false)
+        ->assertViewHas('attentionCount', 1)
+        ->assertViewHas('attentionCounts', ['judol' => 1, 'availability' => 0, 'certificate' => 0]);
+});
