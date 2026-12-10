@@ -798,13 +798,20 @@ function bindQueueFilters() {
             items.forEach((el) => {
                 const match = track === 'all' || el.getAttribute('data-attention-item') === track;
                 el.classList.toggle('hidden', !match);
+                if (el instanceof HTMLElement) {
+                    el.hidden = !match;
+                }
                 if (match) {
                     visible++;
                 }
             });
 
             if (emptyEl) {
-                emptyEl.classList.toggle('hidden', visible > 0 || items.length === 0);
+                const shouldHideEmpty = visible > 0 || items.length === 0;
+                emptyEl.classList.toggle('hidden', shouldHideEmpty);
+                if (emptyEl instanceof HTMLElement) {
+                    emptyEl.hidden = shouldHideEmpty;
+                }
             }
         };
 

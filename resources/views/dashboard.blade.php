@@ -133,7 +133,7 @@
         @empty
             <div class="empty"><flux:icon.inbox aria-hidden="true" /><p>Belum ada temuan yang perlu ditinjau.</p></div>
         @endforelse
-        <p class="queue-filter-empty hidden" data-queue-filter-empty role="status">Tidak ada item pada kategori ini.</p>
+        <p class="queue-filter-empty hidden" hidden data-queue-filter-empty role="status">Tidak ada item pada kategori ini.</p>
         @if ($reviewCount > $findings->count())<small>{{ $findings->count() }} temuan judol terbaru dari {{ $reviewCount }}.</small>@endif
         </div>
     </section>

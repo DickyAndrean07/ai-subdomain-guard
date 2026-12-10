@@ -92,6 +92,7 @@
 .wa-link.is-action {background:#1b3a2c;color:#a7f3d0;border-color:#34d39966;cursor:pointer}
 .wa-link.is-action:hover {background:#224a38;color:#ecfdf5}
 .queue-filter-empty {margin:14px 0;font-size:.82rem;color:#959e92}
+.entry.hidden,.entry[hidden],.queue-filter-empty.hidden,.queue-filter-empty[hidden] {display:none !important}
 .wa-btn {display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;background:#15803d;color:#f0fdf4;border:1px solid #16a34a;font-size:.76rem;font-weight:600;text-decoration:none;white-space:nowrap}
 .wa-btn:hover {background:#166534;color:#fff;text-decoration:none}
 .wa-btn.is-dark {background:#14532d;color:#bbf7d0;border-color:#22c55e66}
