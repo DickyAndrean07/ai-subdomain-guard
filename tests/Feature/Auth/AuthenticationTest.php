@@ -32,7 +32,8 @@ class AuthenticationTest extends TestCase
             ->assertDontSee('Log in to your account')
             ->assertDontSee('Enter your email and password below to log in')
             ->assertDontSee('Remember me')
-            ->assertDontSee('Sign up');
+            ->assertDontSee('Sign up')
+            ->assertDontSee('Masuk dengan passkey');
     }
 
     public function test_users_can_authenticate_using_the_login_screen(): void
