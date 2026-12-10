@@ -259,6 +259,7 @@ Dokumen proyek di root: [PRD.md](PRD.md), [TASKS.md](TASKS.md), [VERSIONS.md](VE
 
 | Dokumen | Isi |
 |---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Flowchart alur kerja, arsitektur keamanan jaringan, dan ERD database aktual |
 | [PRD.md](PRD.md) | Kebutuhan produk dan keputusan (agreed/proposed/open) |
 | [TASKS.md](TASKS.md) | Status task beserta bukti pengujian |
 | [VERSIONS.md](VERSIONS.md) | Roadmap dan changelog nyata |
