@@ -219,7 +219,7 @@ OPERATOR_PASSWORD=isi-password-anda
 php artisan db:seed
 ```
 
-Seeder membuat/memperbarui akun operator **`operator@diskominfo.local`** (Nama: *Operator Diskominfo*). Jika juga ingin membuat akun tim tambahan (`dicky@diskominfo.local` dan `bagus@diskominfo.local`), isi `OPERATOR_DICKY_PASSWORD` dan `OPERATOR_BAGUS_PASSWORD` di `.env`.
+Seeder membuat/memperbarui akun operator **`operator@diskominfo.local`** (Nama: *Operator Diskominfo*).
 
 ### Menjalankan mode demo fixture (aman, tanpa request publik)
 
@@ -301,8 +301,7 @@ Daftar ini hanya memuat variabel khusus aplikasi. Variabel standar Laravel (`APP
 
 | Variabel | Fungsi |
 |---|---|
-| `OPERATOR_PASSWORD` | Password akun operator utama (`operator@diskominfo.local`) untuk `php artisan db:seed`. Isi secara lokal di `.env` tanpa menaruh nilai asli di Git. |
-| `OPERATOR_DICKY_PASSWORD`, `OPERATOR_BAGUS_PASSWORD` | Opsional: password akun tim tambahan (`dicky@diskominfo.local`, `bagus@diskominfo.local`) untuk seeder. |
+| `OPERATOR_PASSWORD` | Password akun operator (`operator@diskominfo.local`) untuk `php artisan db:seed`. Isi secara lokal di `.env` tanpa menaruh nilai asli di Git. |
 | `SCANNING_DATASET` | Dataset aktif: `fixture` (default) atau `public`. |
 | `SCANNING_RESERVATIONS_ENABLED` | Mengaktifkan reservasi request berbasis SQLite; default aktif saat `APP_ENV=local`. |
 | `SCANNING_MUTEX_PATH` | Lokasi file mutex request jaringan (default `storage/app/private/network-request.lock`). |
