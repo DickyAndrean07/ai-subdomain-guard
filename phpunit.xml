@@ -41,5 +41,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="TELEGRAM_NOTIFICATIONS_ENABLED" value="false" force="true"/>
+        <env name="TELEGRAM_BOT_TOKEN" value="" force="true"/>
     </php>
 </phpunit>

@@ -18,6 +18,7 @@ use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\Reservation\RequestMutex;
 use App\Scanning\Reservation\ReservationGate;
+use App\Support\TelegramNotifier;
 use DomainException;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
@@ -170,6 +171,8 @@ final class AvailabilityCheckRunner
             'finished_at' => now()->utc(),
         ]);
 
+        $this->notifyTelegramIfActionable($target, $check);
+
         return $check;
     }
 
@@ -273,7 +276,19 @@ final class AvailabilityCheckRunner
             'finished_at' => now()->utc(),
         ]);
 
-        return $check->fresh() ?? $check;
+        $fresh = $check->fresh() ?? $check;
+        $this->notifyTelegramIfActionable($target, $fresh);
+
+        return $fresh;
+    }
+
+    private function notifyTelegramIfActionable(Target $target, AvailabilityCheck $check): void
+    {
+        try {
+            app(TelegramNotifier::class)->notifyAvailabilityIssue($target, $check);
+        } catch (Throwable) {
+            // Fail-safe: kegagalan notifikasi Telegram tidak memengaruhi hasil cek akses.
+        }
     }
 
     private function hasRecentNetworkActivity(int $windowSeconds, int $excludeAvailabilityId): bool

@@ -8,7 +8,10 @@ use App\Models\Finding;
 use App\Models\FindingOccurrence;
 use App\Models\Observation;
 use App\Models\Scan;
+use App\Models\Target;
+use App\Support\TelegramNotifier;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 final class FindingSynchronizer
 {
@@ -65,7 +68,8 @@ final class FindingSynchronizer
         ], JSON_THROW_ON_ERROR));
         $seenAt = $scan->finished_at ?? now()->utc();
 
-        DB::transaction(function () use ($scan, $suspicious, $signals, $category, $fingerprint, $seenAt): void {
+        /** @var Finding|null $syncedFinding */
+        $syncedFinding = DB::transaction(function () use ($scan, $suspicious, $signals, $category, $fingerprint, $seenAt): Finding {
             $finding = Finding::query()->firstOrCreate(
                 ['target_id' => $scan->target_id, 'fingerprint' => $fingerprint],
                 [
@@ -92,6 +96,19 @@ final class FindingSynchronizer
                     'evidence_snippet' => $evidence,
                 ],
             );
+
+            return $finding;
         });
+
+        if ($syncedFinding instanceof Finding) {
+            try {
+                $target = $scan->target;
+                if ($target instanceof Target) {
+                    app(TelegramNotifier::class)->notifyJudolFinding($target, $syncedFinding, $scan);
+                }
+            } catch (Throwable) {
+                // Fail-safe: kegagalan notifikasi Telegram tidak boleh membatalkan hasil scan/finding.
+            }
+        }
     }
 }

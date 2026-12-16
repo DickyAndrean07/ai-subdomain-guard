@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Schema;
  * @property string $division_name
  * @property string|null $pic_name
  * @property string|null $whatsapp_number
+ * @property string|null $telegram_chat_id
+ * @property bool $telegram_enabled
  * @property string|null $updated_by_identifier
  */
 class IncidentContact extends Model
@@ -28,8 +30,17 @@ class IncidentContact extends Model
         'division_name',
         'pic_name',
         'whatsapp_number',
+        'telegram_chat_id',
+        'telegram_enabled',
         'updated_by_identifier',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'telegram_enabled' => 'boolean',
+        ];
+    }
 
     /**
      * @return array<string, array{label: string, default_division: string, description: string}>
@@ -82,6 +93,16 @@ class IncidentContact extends Model
     public function hasWhatsappNumber(): bool
     {
         return is_string($this->whatsapp_number) && preg_match('/\A[1-9][0-9]{9,14}\z/', $this->whatsapp_number) === 1;
+    }
+
+    public function hasTelegramChatId(): bool
+    {
+        return is_string($this->telegram_chat_id) && preg_match('/\A-?[1-9][0-9]{4,19}\z/', $this->telegram_chat_id) === 1;
+    }
+
+    public function isTelegramActive(): bool
+    {
+        return (bool) $this->telegram_enabled && $this->hasTelegramChatId();
     }
 
     public function displayDivision(): string

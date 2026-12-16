@@ -18,6 +18,7 @@ use App\Scanning\PublicNetworkConfigLoader;
 use App\Scanning\PublicPilotGate;
 use App\Scanning\Reservation\RequestMutex;
 use App\Scanning\Reservation\ReservationGate;
+use App\Support\TelegramNotifier;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\Schema;
@@ -189,6 +190,12 @@ final class CertificateCheckRunner
         ]);
 
         $this->syncScheduleProgress($check);
+
+        try {
+            app(TelegramNotifier::class)->notifyCertificateIssue($target, $check);
+        } catch (Throwable) {
+            // Fail-safe: kegagalan notifikasi Telegram tidak memengaruhi hasil cek sertifikat.
+        }
 
         return $check;
     }
