@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AttentionMute;
 use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\IncidentContact;
@@ -206,14 +207,15 @@ test('telegram notifier routes availability and certificate issues only for acti
     $target = Target::factory()->create(['host' => 'layanan.gresikkab.go.id', 'is_active' => true]);
     $notifier = app(TelegramNotifier::class);
 
-    // Non-actionable checks must NOT notify
+    // Non-actionable checks (responding & valid) must NOT notify
     $okAvail = AvailabilityCheck::query()->create([
         'target_id' => $target->id,
         'target_path' => '/',
         'target_url' => 'https://layanan.gresikkab.go.id/',
         'trigger' => 'scheduled',
         'status' => 'completed',
-        'classification' => 'inconclusive',
+        'classification' => 'responding',
+        'http_status' => 200,
         'attempt_count' => 1,
         'max_attempts' => 2,
         'checker_version' => 'availability-1.0.0',
@@ -322,4 +324,168 @@ test('contacts page saves telegram chat ids, validates format, and sends test te
     Http::assertSentCount(1);
     Http::assertSent(fn (HttpClientRequest $r): bool => $r['chat_id'] === '123456789' && str_contains((string) $r['text'], 'Pesan Uji'));
     expect(TelegramNotificationLog::query()->where('incident_type', 'test')->where('status', 'sent')->count())->toBe(1);
+});
+
+test('inconclusive content and availability send honest telegram alerts until muted, while real findings still alert', function () {
+    Http::fake([
+        'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 101]], 200),
+    ]);
+
+    config()->set('telegram.enabled', true);
+    config()->set('telegram.bot_token', '666666:TEST-TOKEN');
+    config()->set('telegram.cooldown_minutes', 0);
+
+    IncidentContact::query()->create([
+        'incident_type' => IncidentContact::TYPE_JUDOL,
+        'division_name' => 'Tim Keamanan',
+        'telegram_chat_id' => '111111111',
+        'telegram_enabled' => true,
+    ]);
+    IncidentContact::query()->create([
+        'incident_type' => IncidentContact::TYPE_AVAILABILITY,
+        'division_name' => 'Tim Infrastruktur',
+        'telegram_chat_id' => '222222222',
+        'telegram_enabled' => true,
+    ]);
+
+    $geo = Target::factory()->create(['host' => 'geodatabase.gresikkab.go.id', 'path' => '/', 'is_active' => true]);
+    $scan1 = Scan::query()->create([
+        'target_id' => $geo->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'started_at' => now()->subMinutes(10),
+        'finished_at' => now()->subMinutes(9),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $scan1->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'is_truncated' => false,
+        'html_title' => 'Geodatabase Tata Ruang',
+        'selected_text_snippet' => 'Portal resmi geodatabase tata ruang daerah.',
+    ]);
+    Observation::query()->create([
+        'scan_id' => $scan1->id,
+        'identity' => 'bot_simulated',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'is_truncated' => false,
+        'html_title' => null,
+        'selected_text_snippet' => '',
+    ]);
+
+    // 1. Inconclusive content triggers honest Telegram alert
+    app(FindingSynchronizer::class)->analyze($scan1);
+    Http::assertSentCount(1);
+    Http::assertSent(fn (HttpClientRequest $r): bool => $r['chat_id'] === '111111111' && str_contains((string) $r['text'], 'Perlu Cek Manual') && str_contains((string) $r['text'], 'bot_simulated'));
+
+    // 2. Mute this exact inconclusive condition via dashboard action
+    $user = User::factory()->create();
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('geodatabase.gresikkab.go.id')
+        ->assertSee('Bisukan');
+
+    $conditionKey = AttentionMute::conditionKeyForInconclusiveContent(['bot_simulated']);
+    $this->actingAs($user)
+        ->post(route('attention-mutes.store'), [
+            'target_id' => $geo->id,
+            'incident_type' => IncidentContact::TYPE_JUDOL,
+            'condition_key' => $conditionKey,
+            'reason' => 'WAF membatasi bot, sudah dicek normal',
+        ])
+        ->assertRedirect(route('dashboard'));
+
+    // Disappears from Perlu ditinjau
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('attentionCount', 0);
+
+    // 3. Re-scanning same inconclusive condition must NOT send Telegram anymore
+    $scan2 = Scan::query()->create([
+        'target_id' => $geo->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'started_at' => now()->subMinutes(5),
+        'finished_at' => now()->subMinutes(4),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $scan2->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'is_truncated' => false,
+        'html_title' => 'Geodatabase Tata Ruang',
+        'selected_text_snippet' => 'Portal resmi geodatabase tata ruang daerah.',
+    ]);
+    Observation::query()->create([
+        'scan_id' => $scan2->id,
+        'identity' => 'bot_simulated',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'is_truncated' => false,
+        'html_title' => null,
+        'selected_text_snippet' => '',
+    ]);
+    app(FindingSynchronizer::class)->analyze($scan2);
+    Http::assertSentCount(1);
+
+    // 4. If a REAL judol finding appears later on same host, Telegram MUST still fire!
+    $scan3 = Scan::query()->create([
+        'target_id' => $geo->id,
+        'target_path' => '/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'started_at' => now()->subMinutes(2),
+        'finished_at' => now()->subMinute(),
+    ]);
+    Observation::query()->create([
+        'scan_id' => $scan3->id,
+        'identity' => 'regular_user',
+        'requested_url' => 'https://geodatabase.gresikkab.go.id/',
+        'response_status' => 200,
+        'is_truncated' => false,
+        'html_title' => 'Slot Gacor Bonus Kemenangan',
+        'selected_text_snippet' => 'Promosi judi slot jackpot daftar dan deposit sekarang.',
+    ]);
+    app(FindingSynchronizer::class)->analyze($scan3);
+    Http::assertSentCount(2);
+
+    // 5. Unmuting from /contacts restores visibility
+    $mute = AttentionMute::query()->firstOrFail();
+    $this->actingAs($user)
+        ->get(route('contacts.edit'))
+        ->assertOk()
+        ->assertSee('geodatabase.gresikkab.go.id')
+        ->assertSee('Aktifkan lagi');
+
+    $this->actingAs($user)
+        ->delete(route('attention-mutes.destroy', $mute))
+        ->assertRedirect(route('contacts.edit'));
+
+    expect(AttentionMute::query()->count())->toBe(0);
+
+    // 6. Availability inconclusive also triggers honest Telegram alert
+    $incAvail = AvailabilityCheck::query()->create([
+        'target_id' => $geo->id,
+        'target_path' => '/',
+        'target_url' => 'https://geodatabase.gresikkab.go.id/',
+        'trigger' => 'scheduled',
+        'status' => 'completed',
+        'classification' => 'inconclusive',
+        'error_type' => 'request_denied_or_failed',
+        'attempt_count' => 1,
+        'max_attempts' => 2,
+        'checker_version' => 'availability-1.0.0',
+        'started_at' => now(),
+        'finished_at' => now(),
+    ]);
+    app(TelegramNotifier::class)->notifyAvailabilityIssue($geo, $incAvail);
+    Http::assertSentCount(3);
+    Http::assertSent(fn (HttpClientRequest $r): bool => $r['chat_id'] === '222222222' && str_contains((string) $r['text'], 'Perlu Cek Manual'));
 });

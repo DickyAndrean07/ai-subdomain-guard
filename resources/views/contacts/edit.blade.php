@@ -203,6 +203,45 @@
                     @endif
                 </section>
             @endif
+
+            @if ($activeMutes->isNotEmpty())
+                <section class="td-panel space-y-3" aria-label="Kondisi Dibisukan">
+                    <div>
+                        <h2 class="m-0 text-sm font-bold">Kondisi Dibisukan (Sudah Dicek Operator)</h2>
+                        <p class="mt-1 mb-0 text-xs text-zinc-600 dark:text-zinc-300">Kondisi di bawah ini disembunyikan dari kotak <strong>Perlu ditinjau</strong> dan tidak dikirim ke Telegram. Jika muncul masalah lain yang berbeda pada target yang sama, notifikasi tetap aktif.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-zinc-700/40">
+                                    <th class="py-1.5 pr-3">Subdomain</th>
+                                    <th class="py-1.5 pr-3">Jalur</th>
+                                    <th class="py-1.5 pr-3">Kondisi</th>
+                                    <th class="py-1.5 pr-3">Dicatat (WIB)</th>
+                                    <th class="py-1.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($activeMutes as $mute)
+                                    <tr class="border-b border-zinc-700/20">
+                                        <td class="py-1.5 pr-3 font-mono">{{ $mute->target?->host ?? '-' }}</td>
+                                        <td class="py-1.5 pr-3 uppercase">{{ $mute->incident_type }}</td>
+                                        <td class="py-1.5 pr-3 font-mono">{{ $mute->condition_key }}</td>
+                                        <td class="py-1.5 pr-3 font-mono">{{ $mute->created_at?->copy()->timezone('Asia/Jakarta')->format('d/m/Y H.i') ?? '-' }}</td>
+                                        <td class="py-1.5 text-right">
+                                            <form method="POST" action="{{ route('attention-mutes.destroy', $mute) }}" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="rounded border border-zinc-400 px-2.5 py-1 text-xs font-semibold">Aktifkan lagi</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
         @endif
     </div>
 </x-layouts::app>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttentionMuteController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FindingReviewController;
 use App\Http\Controllers\FixtureScanController;
@@ -36,6 +37,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('contacts', [IncidentContactController::class, 'edit'])->name('contacts.edit');
     Route::put('contacts', [IncidentContactController::class, 'update'])->name('contacts.update');
     Route::post('contacts/{type}/test-telegram', [IncidentContactController::class, 'testTelegram'])->name('contacts.test-telegram');
+    Route::post('attention-mutes', [AttentionMuteController::class, 'store'])->name('attention-mutes.store');
+    Route::delete('attention-mutes/{mute}', [AttentionMuteController::class, 'destroy'])->name('attention-mutes.destroy');
     Route::post('targets/{target}/scans/fixture', [FixtureScanController::class, 'store'])->name('targets.scans.fixture');
     Route::post('targets/{target}/scans/public', [PublicScanController::class, 'store'])->name('targets.scans.public');
     Route::post('targets/{target}/scans/public-all', [PublicScanController::class, 'storeAll'])->name('targets.scans.public-all');

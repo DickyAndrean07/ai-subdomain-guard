@@ -22,15 +22,20 @@ final class FindingSynchronizer
         $scan->update(['checker_version' => DeterministicResponseAnalyzer::VERSION]);
         /** @var list<array{0: Observation, 1: array{status:string,reason:string,signals:list<string>,rule_version:string}}> $suspicious */
         $suspicious = [];
+        /** @var list<string> $inconclusiveHttp200Identities */
+        $inconclusiveHttp200Identities = [];
+        $hasNoSignal = false;
 
         foreach ($scan->observations()->get() as $observation) {
+            $responseStatus = $observation->getAttribute('response_status') === null
+                ? null
+                : (int) $observation->getAttribute('response_status');
+            $errorType = $observation->getAttribute('error_type') === null
+                ? null
+                : (string) $observation->getAttribute('error_type');
             $result = $this->analyzer->analyze([
-                'response_status' => $observation->getAttribute('response_status') === null
-                    ? null
-                    : (int) $observation->getAttribute('response_status'),
-                'error_type' => $observation->getAttribute('error_type') === null
-                    ? null
-                    : (string) $observation->getAttribute('error_type'),
+                'response_status' => $responseStatus,
+                'error_type' => $errorType,
                 'is_truncated' => (bool) $observation->getAttribute('is_truncated'),
                 'html_title' => $observation->getAttribute('html_title') === null
                     ? null
@@ -47,10 +52,30 @@ final class FindingSynchronizer
             ]);
             if ($result['status'] === 'suspicious_content') {
                 $suspicious[] = [$observation, $result];
+            } elseif ($result['status'] === 'no_signal') {
+                $hasNoSignal = true;
+            } elseif ($result['status'] === 'inconclusive' && $responseStatus === 200 && $errorType === null) {
+                $inconclusiveHttp200Identities[] = (string) $observation->identity;
             }
         }
 
         if ($suspicious === []) {
+            if ($inconclusiveHttp200Identities !== []) {
+                try {
+                    $target = $scan->target;
+                    if ($target instanceof Target) {
+                        app(TelegramNotifier::class)->notifyInconclusiveContent(
+                            $target,
+                            $scan,
+                            $inconclusiveHttp200Identities,
+                            $hasNoSignal,
+                        );
+                    }
+                } catch (Throwable) {
+                    // Fail-safe: kegagalan notifikasi Telegram tidak membatalkan hasil analisis.
+                }
+            }
+
             return;
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\AttentionMute;
 use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\Finding;
@@ -101,9 +102,73 @@ final class TelegramNotifier
         );
     }
 
+    /**
+     * @param  list<string>  $inconclusiveIdentities
+     */
+    public function notifyInconclusiveContent(
+        Target $target,
+        Scan $scan,
+        array $inconclusiveIdentities,
+        bool $hasNoSignal,
+    ): ?TelegramNotificationLog {
+        if ($inconclusiveIdentities === []) {
+            return null;
+        }
+
+        $conditionKey = AttentionMute::conditionKeyForInconclusiveContent($inconclusiveIdentities);
+        if (AttentionMute::isMuted($target->id, IncidentContact::TYPE_JUDOL, $conditionKey)) {
+            return null;
+        }
+
+        $contact = $this->resolveActiveContact(IncidentContact::TYPE_JUDOL);
+        if ($contact === null) {
+            return null;
+        }
+
+        $dedupeKey = 'judol:'.$target->id.':'.$conditionKey;
+        if ($this->isWithinCooldown(IncidentContact::TYPE_JUDOL, $dedupeKey)) {
+            return null;
+        }
+
+        $when = $this->formatWib($scan->finished_at ?? $scan->started_at);
+        $identitiesText = implode(', ', $inconclusiveIdentities);
+        $statusLine = $hasNoSignal
+            ? 'Sebagian belum pasti (respons '.$identitiesText.' kosong/belum cukup bukti, sedangkan identitas lain normal)'
+            : 'Belum meyakinkan (respons '.$identitiesText.' kosong/belum cukup bukti)';
+
+        $lines = [
+            '[Subdomain Guard] Pemeriksaan Konten Belum Pasti (Perlu Cek Manual)',
+            '',
+            'Divisi: '.$this->cleanLine($contact->displayDivision()),
+            'Layanan: '.$this->cleanLine($target->displayName()),
+            'Subdomain: '.$target->host,
+            'Halaman diperiksa: '.$target->entryUrl(),
+            'Kondisi: '.$this->cleanLine($statusLine),
+            'Waktu pemeriksaan: '.$when,
+            'Referensi: Scan #'.$scan->id,
+            '',
+            'Catatan: Bukan vonis judol/cloaking — kemungkinan pembatasan bot/WAF. Jika sudah dicek normal, klik "Bisukan" di dashboard agar tidak mengirim pesan ulang.',
+        ];
+
+        return $this->deliver(
+            incidentType: IncidentContact::TYPE_JUDOL,
+            dedupeKey: $dedupeKey,
+            chatId: (string) $contact->telegram_chat_id,
+            text: implode("\n", $lines),
+            targetId: $target->id,
+            referenceType: 'scan',
+            referenceId: $scan->id,
+        );
+    }
+
     public function notifyAvailabilityIssue(Target $target, AvailabilityCheck $check): ?TelegramNotificationLog
     {
-        if (! in_array($check->classification, ['unreachable_from_probe', 'responding_with_error'], true)) {
+        if (! in_array($check->classification, ['unreachable_from_probe', 'responding_with_error', 'inconclusive'], true)) {
+            return null;
+        }
+
+        $conditionKey = AttentionMute::conditionKeyForAvailability($check->target_path, (string) $check->classification);
+        if (AttentionMute::isMuted($target->id, IncidentContact::TYPE_AVAILABILITY, $conditionKey)) {
             return null;
         }
 
@@ -117,13 +182,21 @@ final class TelegramNotifier
             return null;
         }
 
+        $isInconclusive = $check->classification === 'inconclusive';
         $when = $this->formatWib($check->finished_at ?? $check->started_at);
         $detail = $check->http_status !== null
             ? 'HTTP '.$check->http_status
             : ($check->error_type ?: 'kegagalan koneksi/timeout');
 
+        $header = $isInconclusive
+            ? '[Subdomain Guard] Akses Website Belum Pasti (Perlu Cek Manual)'
+            : '[Subdomain Guard] Kendala Ketersediaan Akses Website';
+        $footer = $isInconclusive
+            ? 'Catatan: Gagal DNS/koneksi pra-HTTP dari titik pemeriksaan (bukan vonis situs down). Jika sudah dicek normal/intranet, klik "Bisukan" di dashboard agar tidak mengirim pesan ulang.'
+            : 'Catatan: Hasil ini adalah observasi dari titik pemeriksaan (bukan vonis situs down global). Mohon pengecekan status layanan terkait.';
+
         $lines = [
-            '[Subdomain Guard] Kendala Ketersediaan Akses Website',
+            $header,
             '',
             'Divisi: '.$this->cleanLine($contact->displayDivision()),
             'Layanan: '.$this->cleanLine($target->displayName()),
@@ -134,7 +207,7 @@ final class TelegramNotifier
             'Waktu pemeriksaan: '.$when,
             'Referensi: Cek Ketersediaan #'.$check->id,
             '',
-            'Catatan: Hasil ini adalah observasi dari titik pemeriksaan (bukan vonis situs down global). Mohon pengecekan status layanan terkait.',
+            $footer,
         ];
 
         return $this->deliver(
@@ -150,7 +223,20 @@ final class TelegramNotifier
 
     public function notifyCertificateIssue(Target $target, CertificateCheck $check): ?TelegramNotificationLog
     {
-        if (! in_array($check->classification, ['expiring_soon', 'invalid'], true)) {
+        if (! in_array($check->classification, ['expiring_soon', 'invalid', 'inconclusive'], true)) {
+            return null;
+        }
+
+        $isInconclusive = $check->classification === 'inconclusive';
+        if ($isInconclusive) {
+            $latestAvail = $target->latestAvailabilityCheck;
+            if ($latestAvail instanceof AvailabilityCheck && $latestAvail->classification === 'inconclusive') {
+                return null;
+            }
+        }
+
+        $conditionKey = AttentionMute::conditionKeyForCertificate((string) $check->classification);
+        if (AttentionMute::isMuted($target->id, IncidentContact::TYPE_CERTIFICATE, $conditionKey)) {
             return null;
         }
 
@@ -172,8 +258,15 @@ final class TelegramNotifier
             ? $check->valid_to->copy()->timezone('Asia/Jakarta')->format('d M Y').' WIB'
             : 'Tidak tersedia';
 
+        $header = $isInconclusive
+            ? '[Subdomain Guard] Sertifikat SSL/TLS Belum Pasti (Perlu Cek Manual)'
+            : '[Subdomain Guard] Peringatan Sertifikat SSL/TLS';
+        $footer = $isInconclusive
+            ? 'Catatan: Handshake SSL/TLS tidak selesai dari titik pemeriksaan. Jika sudah dicek normal, klik "Bisukan" di dashboard agar tidak mengirim pesan ulang.'
+            : 'Mohon bantuannya untuk peninjauan atau pembaruan sertifikat SSL/TLS pada layanan terkait.';
+
         $lines = [
-            '[Subdomain Guard] Peringatan Sertifikat SSL/TLS',
+            $header,
             '',
             'Divisi: '.$this->cleanLine($contact->displayDivision()),
             'Layanan: '.$this->cleanLine($target->displayName()),
@@ -184,7 +277,7 @@ final class TelegramNotifier
             'Waktu pemeriksaan: '.$when,
             'Referensi: Cek Sertifikat #'.$check->id,
             '',
-            'Mohon bantuannya untuk peninjauan atau pembaruan sertifikat SSL/TLS pada layanan terkait.',
+            $footer,
         ];
 
         return $this->deliver(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AttentionMute;
 use App\Models\IncidentContact;
 use App\Models\TelegramNotificationLog;
 use App\Support\TelegramNotifier;
@@ -23,6 +24,9 @@ final class IncidentContactController extends Controller
         $recentLogs = $telegramSchemaReady
             ? TelegramNotificationLog::query()->with('target:id,host')->latest('id')->limit(10)->get()
             : collect();
+        $activeMutes = AttentionMute::isTableReady()
+            ? AttentionMute::query()->with('target:id,host')->latest('id')->get()
+            : collect();
 
         return view('contacts.edit', [
             'tableReady' => $tableReady,
@@ -32,6 +36,7 @@ final class IncidentContactController extends Controller
             'definitions' => IncidentContact::definitions(),
             'contacts' => IncidentContact::indexedByType(),
             'recentTelegramLogs' => $recentLogs,
+            'activeMutes' => $activeMutes,
         ]);
     }
 

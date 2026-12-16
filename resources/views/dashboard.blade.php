@@ -90,6 +90,9 @@
                 <span @class(['number', 'has-findings' => $attentionCount > 0]) data-roll-number="{{ (int) $attentionCount }}" data-roll-delay="380">{{ $attentionCount }}</span>
             </div>
         </div>
+        @if (session('status'))
+            <p role="status" class="my-2 rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200">{{ session('status') }}</p>
+        @endif
         @if ($attentionCount > 0)
             <div class="queue-filters" role="group" aria-label="Filter jalur perlu ditinjau" data-queue-filters>
                 <button type="button" class="queue-filter-btn is-active" data-queue-filter="all" aria-pressed="true">Semua ({{ $attentionCount }})</button>
@@ -127,6 +130,15 @@
                         <a class="wa-link" href="{{ $item['wa_url'] }}" target="_blank" rel="noopener noreferrer" title="Laporkan ke {{ $item['wa_division'] }} via WhatsApp">Lapor WA →</a>
                     @else
                         <a class="wa-link is-setup" href="{{ route('contacts.edit') }}" title="Nomor WhatsApp {{ $item['wa_division'] }} belum diatur">Contacts</a>
+                    @endif
+                    @if (! empty($item['mute_action']))
+                        <form method="POST" action="{{ route('attention-mutes.store') }}" class="inline">
+                            @csrf
+                            <input type="hidden" name="target_id" value="{{ $item['mute_action']['target_id'] }}">
+                            <input type="hidden" name="incident_type" value="{{ $item['mute_action']['incident_type'] }}">
+                            <input type="hidden" name="condition_key" value="{{ $item['mute_action']['condition_key'] }}">
+                            <button type="submit" class="wa-link is-setup" title="Tandai kondisi ini sudah dicek & bisukan dari Perlu ditinjau serta Telegram">Bisukan</button>
+                        </form>
                     @endif
                 </div>
             </article>

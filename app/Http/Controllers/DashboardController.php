@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\AttentionMute;
 use App\Models\AvailabilityCheck;
 use App\Models\CertificateCheck;
 use App\Models\Finding;
@@ -175,7 +176,8 @@ final class DashboardController extends Controller
      *     wa_url: string|null,
      *     wa_division: string,
      *     can_report_wa: bool,
-     *     redirect_action: array{url: string, version: int, scan_id: int, path: string, label: string}|null
+     *     redirect_action: array{url: string, version: int, scan_id: int, path: string, label: string}|null,
+     *     mute_action: array{target_id: int, incident_type: string, condition_key: string}|null
      * }>
      */
     private function buildAttentionItems(
@@ -187,6 +189,7 @@ final class DashboardController extends Controller
         WhatsAppReportLinkBuilder $waBuilder,
     ): array {
         $items = [];
+        $mutedMap = AttentionMute::activeLookupMap();
         $judolContact = $contacts[IncidentContact::TYPE_JUDOL] ?? null;
         $availContact = $contacts[IncidentContact::TYPE_AVAILABILITY] ?? null;
         $certContact = $contacts[IncidentContact::TYPE_CERTIFICATE] ?? null;
@@ -215,6 +218,7 @@ final class DashboardController extends Controller
                 'wa_division' => $judolContact?->displayDivision() ?? $defs[IncidentContact::TYPE_JUDOL]['default_division'],
                 'can_report_wa' => true,
                 'redirect_action' => null,
+                'mute_action' => null,
             ];
         }
 
@@ -229,6 +233,10 @@ final class DashboardController extends Controller
                     continue;
                 }
                 if (! in_array($avail->classification, ['unreachable_from_probe', 'responding_with_error', 'inconclusive'], true)) {
+                    continue;
+                }
+                $availCondKey = AttentionMute::conditionKeyForAvailability($avail->target_path, (string) $avail->classification);
+                if (isset($mutedMap[$target->id.'|'.IncidentContact::TYPE_AVAILABILITY.'|'.$availCondKey])) {
                     continue;
                 }
                 $isInconclusive = $avail->classification === 'inconclusive';
@@ -254,6 +262,11 @@ final class DashboardController extends Controller
                     'wa_division' => $availContact?->displayDivision() ?? $defs[IncidentContact::TYPE_AVAILABILITY]['default_division'],
                     'can_report_wa' => ! $isInconclusive,
                     'redirect_action' => null,
+                    'mute_action' => [
+                        'target_id' => $target->id,
+                        'incident_type' => IncidentContact::TYPE_AVAILABILITY,
+                        'condition_key' => $availCondKey,
+                    ],
                 ];
             }
         }
@@ -268,6 +281,10 @@ final class DashboardController extends Controller
                     continue;
                 }
                 if (! in_array($cert->classification, ['expiring_soon', 'invalid', 'inconclusive'], true)) {
+                    continue;
+                }
+                $certCondKey = AttentionMute::conditionKeyForCertificate((string) $cert->classification);
+                if (isset($mutedMap[$target->id.'|'.IncidentContact::TYPE_CERTIFICATE.'|'.$certCondKey])) {
                     continue;
                 }
                 $isInconclusive = $cert->classification === 'inconclusive';
@@ -293,6 +310,11 @@ final class DashboardController extends Controller
                     'wa_division' => $certContact?->displayDivision() ?? $defs[IncidentContact::TYPE_CERTIFICATE]['default_division'],
                     'can_report_wa' => ! $isInconclusive,
                     'redirect_action' => null,
+                    'mute_action' => [
+                        'target_id' => $target->id,
+                        'incident_type' => IncidentContact::TYPE_CERTIFICATE,
+                        'condition_key' => $certCondKey,
+                    ],
                 ];
             }
         }
@@ -330,6 +352,7 @@ final class DashboardController extends Controller
                     'path' => $suggestion['path'],
                     'label' => 'Gunakan '.Str::limit($suggestion['path'], 24),
                 ],
+                'mute_action' => null,
             ];
         }
 
@@ -359,6 +382,10 @@ final class DashboardController extends Controller
             if ($inconclusiveIdentities === [] || in_array('suspicious_content', $statuses, true)) {
                 continue;
             }
+            $contentCondKey = AttentionMute::conditionKeyForInconclusiveContent($inconclusiveIdentities);
+            if (isset($mutedMap[$target->id.'|'.IncidentContact::TYPE_JUDOL.'|'.$contentCondKey])) {
+                continue;
+            }
             $hasNoSignal = in_array('no_signal', $statuses, true);
             $prefix = $hasNoSignal ? 'Sebagian belum pasti' : 'Belum meyakinkan';
             $when = $scan->finished_at ?? $scan->started_at;
@@ -375,6 +402,11 @@ final class DashboardController extends Controller
                 'wa_division' => $judolContact?->displayDivision() ?? $defs[IncidentContact::TYPE_JUDOL]['default_division'],
                 'can_report_wa' => true,
                 'redirect_action' => null,
+                'mute_action' => [
+                    'target_id' => $target->id,
+                    'incident_type' => IncidentContact::TYPE_JUDOL,
+                    'condition_key' => $contentCondKey,
+                ],
             ];
         }
 
