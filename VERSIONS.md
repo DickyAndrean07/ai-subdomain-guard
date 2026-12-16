@@ -1,6 +1,6 @@
 # Versions: Subdomain Guard
 
-Diperbarui: 2026-12-10. **Pra-rilis terbaru: `v0.2.0-beta.1`** (belum rilis produksi `v1.0.0` dan belum melewati penerimaan akhir `T15`).
+Diperbarui: 2026-12-16. **Pra-rilis terbaru: `v0.2.0-beta.1`** (belum rilis produksi `v1.0.0` dan belum melewati penerimaan akhir `T15`).
 
 ## Perbedaan istilah
 
@@ -57,7 +57,12 @@ B01-B05 (AI, screenshot/Telegram, availability, TLS, halaman internal) tetap bac
 
 ### Unreleased
 
-_(Belum ada perubahan baru pasca `v0.2.0-beta.1`.)_
+- Added (Notifikasi Otomatis Telegram B02, `7d1272e`, 2026-12-16 WIB):
+  - Pengiriman otomatis tersanitasi via Telegram Bot API (`TelegramNotifier`) saat indikasi terdeteksi pada jalur **Judol** (`FindingSynchronizer`), **Ketersediaan Akses** (`AvailabilityCheckRunner`), dan **Sertifikat SSL/TLS** (`CertificateCheckRunner`), dengan default opt-in (`TELEGRAM_NOTIFICATIONS_ENABLED=false`), bot token lokal-only di `.env`, redaksi token pada pesan error, fail-safe agar tidak mengganggu hasil scan, dan cooldown anti-spam default 24 jam (`telegram_notification_logs`).
+  - Pengaturan **Telegram Chat ID** + toggle aktif per divisi, panduan 1 menit `@BotFather`, tombol **Kirim Tes** (`POST /contacts/{type}/test-telegram`), serta tabel riwayat pengiriman terbaru di `/contacts`.
+  - **Verifikasi:** suite penuh **532/532 tes (3.037 assertion)** lulus, Pint lulus, PHPStan `0 errors`, Vite build lulus (`934ms`); backup privat `pilot-public-backup-20261216-pre-telegram.sqlite` + migrasi additive `2026_12_16_000001_add_telegram_notifications_support` diterapkan pada `pilot-public.sqlite` (`integrity_check=ok`, `fk=0`); pengiriman nyata ke akun Telegram operator terverifikasi diterima.
+- Added & Fixed (Antrean `Perlu ditinjau` konten `inconclusive` + perbaikan filter tab dashboard, `d58dd5d`..`6134abf`):
+  - Target aktif dengan scan `completed` yang memuat observasi `inconclusive` (mis. `bot_simulated` kosong) tampil di **Perlu ditinjau** dengan tombol **Lapor WA →** berisi draf koordinasi jujur (tanpa tuduhan judol), dan tombol filter `Semua / Judol / Akses / SSL` diperbaiki agar `.hidden` / `[hidden]` tidak tertimpa `.entry { display: flex }`.
 
 ### v0.2.0-beta.1 (Pra-rilis — 2026-12-10 WIB)
 

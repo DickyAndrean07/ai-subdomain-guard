@@ -1,6 +1,6 @@
 # Task tracker: Subdomain Guard
 
-Diperbarui: 2026-12-10 | Baseline historis: `4850d45` (dokumen proposal saja).
+Diperbarui: 2026-12-16 | Baseline historis: `4850d45` (dokumen proposal saja).
 
 Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS.md](VERSIONS.md). Ini tracker hidup, bukan daftar fitur yang telah dibuat.
 
@@ -20,7 +20,8 @@ Baca [PRD.md](PRD.md) dan [AGENTS.md](AGENTS.md). Rencana versi ada di [VERSIONS
   - **Antrean `Perlu ditinjau` di `/dashboard`** (`3948d56`, `4299d30`, `93461c2`): menampilkan 3 jalur (Judol, Akses, SSL), menyertakan target aktif `inconclusive` dengan label netral `Perlu cek manual` (tanpa tombol `Lapor WA`), serta target aktif `partial` redirect same-host dengan tombol 1-klik `Gunakan <path>`.
   - **Pusat Laporan `/reports` & Cetak Bukti Scan** (`36e289a`, `1cc8c5c`): preset periode Harian/Mingguan/Bulanan/Rentang WIB, pemisahan jenis laporan Judol/Akses/SSL, rekap harian klik-ke-detail terdeduplikasi, PDF gaya surat resmi A4, ekspor `.xlsx` asli (`openspout/openspout` `v5.15.4`, proteksi formula injection), shortcut dari `/scans`, serta `GET /scans/{scan}/pdf`.
   - **Jadwal Otomatis WIB 24-jam** (`3f12013`): preview jam 24-jam WIB + peringatan tengah malam di `/schedule`. Uji jadwal otomatis nyata (`Run #4`, `2026-12-10 10:15 WIB`) berjalan otomatis pada `pilot-public.sqlite` untuk 20/20 subdomain aktif (`16 completed`, `3 partial` HTTP 302, `1 failed` DNS/koneksi; `0` failed jobs).
-- Source terbaru yang diuji & di-push: `feature/beranda-dan-crawler` @ `93461c2` (suite penuh terakhir 519/519 tes pada `36e289a`, dilanjutkan tes fokus + Pint + PHPStan `0 errors` + Vite build pada tiap commit hingga `93461c2`). **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; **T15 tetap BLOCKED** menunggu penerimaan akhir; belum ada versi aplikasi yang dirilis/di-tag.
+  - **Notifikasi Otomatis Telegram (B02)** (`7d1272e`): pengiriman otomatis tersanitasi via Telegram Bot API untuk indikasi Judol, Akses HTTPS bermasalah, dan Sertifikat SSL akan habis/invalid dengan cooldown anti-spam 24 jam, fail-safe terhadap kegagalan jaringan, log `telegram_notification_logs`, UI Chat ID + tombol **Kirim Tes** di `/contacts`, dan verifikasi kirim nyata ke Telegram operator.
+- Source terbaru yang diuji: `feat/telegram-notifications` @ `7d1272e` (**532/532 tes / 3.037 assertion**, Pint lulus, PHPStan `0 errors`, Vite build lulus, rehearsal + migrasi `2026_12_16_000001` pada `pilot-public.sqlite` lulus). **T05-publik tetap BLOCKED** menurut kriteria penuh isolasi egress OS; **T15 tetap BLOCKED** menunggu penerimaan akhir; pra-rilis terakhir `v0.2.0-beta.1`.
 - Status checkpoint: pengguna melaporkan checkpoint Jumat 4 Desember 2026 dibatalkan.
 - Tidak ada hasil AI/LLM yang diklaim tersedia.
 

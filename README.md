@@ -69,7 +69,7 @@ Dikembangkan oleh Dicky dan Bagus pada program magang di Diskominfo.
 | **Review temuan** | `/scans/{id}` | Tinjau temuan dengan alasan wajib dan jejak event append-only (optimistic locking). |
 | **Laporan** | `/reports` | Periode Harian, Mingguan (Senin–Minggu WIB), Bulanan (WIB), dan rentang manual; jenis laporan Judol / Ketersediaan Akses / Sertifikat SSL-TLS yang dipisahkan; rekap harian yang dapat diklik ke rincian; **Unduh PDF** (surat resmi A4) dan **Unduh Excel** (`.xlsx` asli). |
 | **Jadwal otomatis** | `/schedule` | Scan harian pada jam WIB dengan preview 24-jam, batas tanggal izin, status siklus terakhir, dan alasan skip/terlewat. Default **nonaktif**. |
-| **Contacts** | `/contacts` | Nomor WhatsApp PIC per divisi (Judol, Akses, SSL/TLS). Tombol **Lapor WA →** membuka `wa.me` dengan draf pesan tersanitasi yang masih dapat diedit sebelum dikirim. |
+| **Contacts** | `/contacts` | Nomor WhatsApp (laporan manual via `wa.me`) dan **Telegram Chat ID** (notifikasi otomatis via Bot API dengan cooldown anti-spam 24 jam, tombol **Kirim Tes**, dan riwayat log) per divisi (Judol, Akses, SSL/TLS). |
 | **Akun** | `/settings/*` | Profil, tampilan, serta keamanan akun (2FA dan passkey). Registrasi publik dinonaktifkan. |
 
 ### Pemeriksaan yang dilakukan
@@ -104,7 +104,7 @@ flowchart TD
     J2 --> K
     J3 --> K
 
-    K --> M1["Indikasi jelas: Lapor WA ke PIC Divisi (/contacts)"]
+    K --> M1["Indikasi jelas: Notifikasi Telegram Otomatis & Lapor WA PIC (/contacts)"]
     K --> M2["Inconclusive: Perlu cek manual (tanpa Lapor WA)"]
     K --> M3["Partial redirect same-host: Tombol 1-klik Gunakan path"]
 ```
@@ -310,6 +310,9 @@ Daftar ini hanya memuat variabel khusus aplikasi. Variabel standar Laravel (`APP
 | `FIXTURE_TRANSPORT_HOST`, `FIXTURE_TRANSPORT_PORT`, `FIXTURE_TRANSPORT_PATH` | Alamat server fixture loopback (hanya host loopback, bukan host publik). |
 | `FIXTURE_SCHEDULER_ENABLED` | Mengaktifkan scheduler fixture lokal (default `false`). |
 | `FIXTURE_SCHEDULER_TARGET_ID`, `FIXTURE_SCHEDULER_INTERVAL` | Target dan interval scheduler fixture. |
+| `TELEGRAM_NOTIFICATIONS_ENABLED` | Mengaktifkan notifikasi otomatis Telegram via Bot API (default `false`, opt-in eksplisit). |
+| `TELEGRAM_BOT_TOKEN` | Token bot dari `@BotFather` (simpan hanya di `.env` lokal, jangan di-commit). |
+| `TELEGRAM_COOLDOWN_MINUTES` | Jeda anti-spam per kasus (menit, default `1440` = 24 jam). |
 | `PASSKEYS_USER_HANDLE_SECRET` | Secret handle passkey; bila kosong memakai `APP_KEY`. |
 | `QUEUE_CONNECTION`, `SESSION_DRIVER`, `CACHE_STORE` | Default `database`; queue worker wajib hidup untuk memproses scan. |
 
@@ -327,8 +330,8 @@ Daftar ini hanya memuat variabel khusus aplikasi. Variabel standar Laravel (`APP
 │   ├── Network/       # Kebijakan target/IP/DNS, transport HTTPS ter-pinning, fixture
 │   ├── Reports/       # Query laporan, filter periode WIB, ekspor XLSX
 │   ├── Scanning/      # Orchestrator, analyzer deterministik, gate dataset dan jadwal
-│   └── Support/       # Kategori layanan, pembangun tautan WhatsApp
-├── config/            # Termasuk scanning, public-network, reports, operators
+│   └── Support/       # Kategori layanan, tautan WhatsApp, dan notifikasi otomatis Telegram
+├── config/            # Termasuk scanning, public-network, reports, operators, telegram
 ├── database/          # Migrasi, factory, seeder (SQLite lokal di database/*.sqlite, diabaikan Git)
 ├── docs/              # Panduan jadwal harian, handoff pilot, evaluasi B03/B04
 ├── resources/         # Blade (termasuk halaman Livewire di views/pages), CSS, dan JavaScript

@@ -34,7 +34,7 @@ flowchart TD
     K2 --> L
     K3 --> L
 
-    L --> M1["Indikasi jelas: Tombol Lapor WA ke PIC Divisi (/contacts)"]
+    L --> M1["Indikasi jelas: Notifikasi Telegram Otomatis & Tombol Lapor WA (/contacts)"]
     L --> M2["Status inconclusive: Label Perlu cek manual (tanpa Lapor WA)"]
     L --> M3["Status partial redirect same-host: Tombol 1-klik Gunakan path"]
 
@@ -106,6 +106,7 @@ erDiagram
     targets ||--o{ findings : "has_findings"
     targets ||--o{ availability_checks : "checked_for_access"
     targets ||--o{ certificate_checks : "checked_for_tls"
+    targets ||--o{ telegram_notification_logs : "notifies_via_telegram"
 
     scans ||--o{ observations : "records_2_identities"
     scans ||--o{ finding_occurrences : "detects"
@@ -260,6 +261,22 @@ erDiagram
         string division_name
         string pic_name
         string whatsapp_number
+        string telegram_chat_id
+        bool telegram_enabled
+    }
+
+    telegram_notification_logs {
+        int id PK
+        string incident_type
+        string dedupe_key
+        int target_id FK
+        string reference_type
+        int reference_id
+        string chat_id
+        string status
+        int http_status
+        string error_summary
+        datetime sent_at
     }
 ```
 
