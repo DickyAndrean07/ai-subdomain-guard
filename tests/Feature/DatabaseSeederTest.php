@@ -6,9 +6,11 @@ use Illuminate\Support\Facades\Hash;
 
 beforeEach(function () {
     $this->originalPasswords = [
+        'OPERATOR_PASSWORD' => [$_ENV['OPERATOR_PASSWORD'] ?? null, $_SERVER['OPERATOR_PASSWORD'] ?? null],
         'OPERATOR_DICKY_PASSWORD' => [$_ENV['OPERATOR_DICKY_PASSWORD'] ?? null, $_SERVER['OPERATOR_DICKY_PASSWORD'] ?? null],
         'OPERATOR_BAGUS_PASSWORD' => [$_ENV['OPERATOR_BAGUS_PASSWORD'] ?? null, $_SERVER['OPERATOR_BAGUS_PASSWORD'] ?? null],
     ];
+    unset($_ENV['OPERATOR_PASSWORD'], $_SERVER['OPERATOR_PASSWORD']);
 });
 
 afterEach(function () {
@@ -72,4 +74,18 @@ it('creates and updates operators using both supplied passwords', function () {
     expect(User::count())->toBe(2);
     expect(Hash::check('dicky-test-secret', User::where('email', 'dicky@diskominfo.local')->firstOrFail()->password))->toBeTrue();
     expect(Hash::check('bagus-test-secret', User::where('email', 'bagus@diskominfo.local')->firstOrFail()->password))->toBeTrue();
+});
+
+it('creates generic operator account when only OPERATOR_PASSWORD is supplied', function () {
+    unset($_ENV['OPERATOR_DICKY_PASSWORD'], $_SERVER['OPERATOR_DICKY_PASSWORD'], $_ENV['OPERATOR_BAGUS_PASSWORD'], $_SERVER['OPERATOR_BAGUS_PASSWORD']);
+    $_ENV['OPERATOR_PASSWORD'] = 'operator-test-secret';
+    $_SERVER['OPERATOR_PASSWORD'] = 'operator-test-secret';
+    config()->set('operators', require base_path('config/operators.php'));
+
+    $this->seed(DatabaseSeeder::class);
+
+    expect(User::count())->toBe(1);
+    $operator = User::where('email', 'operator@diskominfo.local')->firstOrFail();
+    expect($operator->name)->toBe('Operator Diskominfo')
+        ->and(Hash::check('operator-test-secret', $operator->password))->toBeTrue();
 });
