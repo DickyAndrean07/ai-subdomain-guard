@@ -16,8 +16,16 @@ class FindingOccurrence extends Model
         'finding_id',
         'scan_id',
         'observation_id',
+        'observation_ids',
         'evidence_snippet',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'observation_ids' => 'array',
+        ];
+    }
 
     /** @return BelongsTo<Finding, $this> */
     public function finding(): BelongsTo

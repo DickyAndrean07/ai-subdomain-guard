@@ -1,0 +1,7 @@
+{
+    "iterations": 20,
+    "environment": "local_loopback_http_plus_policy_and_analyzer_pipeline",
+    "baseline_plain_curl_avg_ms": 0.6751,
+    "guarded_pipeline_avg_ms": 7.8126,
+    "security_and_analysis_overhead_ms": 7.1374
+}

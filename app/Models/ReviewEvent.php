@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,6 +21,17 @@ class ReviewEvent extends Model
         'note',
         'created_at',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(static function (): never {
+            throw new DomainException('ReviewEvent bersifat append-only dan tidak dapat diubah.');
+        });
+
+        static::deleting(static function (): never {
+            throw new DomainException('ReviewEvent bersifat append-only dan tidak dapat dihapus.');
+        });
+    }
 
     protected function casts(): array
     {

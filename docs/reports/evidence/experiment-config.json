@@ -1,0 +1,18 @@
+{
+    "executed_at_utc": "2026-12-20T13:24:45+00:00",
+    "finished_at_utc": "2026-12-20T13:24:48+00:00",
+    "php_version": "8.6.0",
+    "laravel_version": "13.45.0",
+    "os": "Windows / Windows NT 10.0",
+    "cpu_architecture": "AMD64",
+    "analyzer_version": "content-rules-2.0.0",
+    "scanning_limits": {
+        "max_body_bytes": 2097152,
+        "max_header_bytes": 65536,
+        "max_snippet_chars": 1000,
+        "max_analysis_chars": 200000
+    },
+    "ua_differential_cycles": 5,
+    "overhead_iterations": 20,
+    "network_mode": "local_loopback_synthetic_only"
+}

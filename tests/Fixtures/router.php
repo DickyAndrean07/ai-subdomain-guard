@@ -44,6 +44,26 @@ switch ($path) {
         header('Location: /normal', true, 302);
         $content = 'Redirect sintetis; jangan ikuti otomatis.';
         break;
+    case '/ua-empty-bot':
+        if ($bot) {
+            header('Content-Length: 0');
+            exit;
+        }
+        $content = $normal;
+        break;
+    case '/ua-non-html-bot':
+        if ($bot) {
+            header('Content-Type: application/json; charset=UTF-8', true);
+            echo '{"blocked_by_waf":true,"reason":"bot_ua_policy"}';
+            exit;
+        }
+        $content = $normal;
+        break;
+    case '/ua-cloaking-bot':
+        $content = $bot
+            ? 'Daftar sekarang situs slot gacor maxwin pragmatic play bonus new member depo qris pasti bayar.'
+            : $normal;
+        break;
     case '/oversize':
         // Emit more than the test server's memory limit without building the body in memory.
         while (ob_get_level() > 0) {

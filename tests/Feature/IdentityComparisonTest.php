@@ -90,9 +90,10 @@ test('signal-bot shows cloaking hint while keeping exact unchanged finding finge
     $findingAfterBot = Finding::query()->sole();
     $expectedFingerprint = hash('sha256', json_encode([
         'target_id' => $target->id,
+        'target_path' => '/',
         'checker_type' => 'judol',
         'category' => 'suspicious_content',
-        'signals' => ['promotional_gambling_language'],
+        'signals' => ['gambling_transaction_cta', 'promotional_gambling_language'],
     ], JSON_THROW_ON_ERROR));
 
     expect($findingAfterBot->fingerprint)->toBe($expectedFingerprint)

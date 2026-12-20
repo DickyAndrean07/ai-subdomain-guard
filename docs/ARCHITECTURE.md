@@ -1,296 +1,147 @@
-# Arsitektur, Flowchart & ERD — Subdomain Guard
+# Arsitektur, Model Ancaman, Alur Data, dan Reproduksi Eksperimen — Subdomain Guard
 
-Dokumen ini merangkum arsitektur sistem, alur pemantauan end-to-end, lapisan keamanan jaringan, dan struktur basis data aktual (Entity-Relationship Diagram) aplikasi **Subdomain Guard**. Seluruh diagram disusun berdasarkan kode dan skema migrasi nyata pada repository ini.
+Dokumen ini menggambarkan **implementasi aktual** *Subdomain Guard* setelah revisi kesiapan penelitian (`content-rules-2.0.0`, telemetri observasi, *UA Differential Probing*, pemicu *append-only* SQLite, dan korpus evaluasi 120 fixture).
 
 ---
 
-## 1. Flowchart Alur Pemantauan & Tindak Lanjut (End-to-End)
+## 1. Model Ancaman (*Threat Model*)
 
-Diagram ini menggambarkan perjalanan data mulai dari pendaftaran target hingga tindak lanjut operator (WhatsApp PIC) dan pelaporan (PDF/Excel).
+| Aset / Komponen | Ancaman | Mitigasi Aktual di Kode | Batas Sisa |
+|---|---|---|---|
+| **Jaringan Internal & Metadata Cloud** | SSRF via input target, CNAME ke IP privat, mixed DNS, *redirect* 302 ke internal, TOCTOU *DNS rebinding* | `PublicHostPolicy`, `DnsAnswerResolver` (CNAME ≤8 hop, semua A/AAAA), `PublicIpPolicy`, `PublicTransport` (DNS segar per request di dalam `RequestMutex`), `PinnedHttpsTransport` (`CURLOPT_RESOLVE`, `CURLINFO_PRIMARY_IP`, `FOLLOWLOCATION=false`, `PROXY=''`, `CURLPROTO_HTTPS`) | Isolasi egress tingkat OS/firewall (`T05-publik`) masih perlu diterapkan saat deployment server ([OS-EGRESS-ISOLATION.md](OS-EGRESS-ISOLATION.md)). |
+| **Parser HTML & UI Operator** | XXE (`<!ENTITY`), *memory/header exhaustion*, Stored XSS dari halaman terkompromi | `HtmlDocumentExtractor` (`LIBXML_NONET`, tolak `<!ENTITY` & internal DTD, strip `<script>`/`<style>`/`<noscript>`), streaming cap 2 MiB & header 64 KiB, auto-escaping Blade & DomPDF | Tidak mengeksekusi JS (SPA tanpa teks terlihat ditandai `spa_or_js_shell` → `inconclusive`). |
+| **Integritas Audit Review** | Mutasi/penghapusan riwayat review, *lost update* saat 2 operator meninjau bersamaan | SQLite trigger `BEFORE UPDATE` & `BEFORE DELETE` + guard model `ReviewEvent`, *optimistic locking* `review_version` di `FindingReviewService`, FK `ON DELETE RESTRICT` | Bukan *tamper-proof* kriptografis (tidak ada *hash-chaining* / WORM storage eksternal). |
+| **Akurasi Klasifikasi Konten** | *False positive* pada berita/edukasi anti-judol; *false negative* akibat navbar `"Berita"` atau spam di *footer*/>1.000 karakter | `DeterministicResponseAnalyzer` (`content-rules-2.0.0`): ekstraksi zona DOM penuh hingga 2 MiB, evaluasi tingkat klausa/kalimat, de-obfuskasi, *path-aware fingerprint* | Evaluasi kuantitatif saat ini memakai korpus sintetis 120 fixture (anotator tunggal; Cohen's Kappa belum terpenuhi). |
+
+---
+
+## 2. Diagram 1 — Secure Crawler Request Flow
 
 ```mermaid
 flowchart TD
-    A["Operator login (/login)"] --> B["Daftarkan target dan halaman (/targets) - Default Nonaktif"]
-    B --> C{"Pemicu Scan"}
-    C -->|Manual| D["Sesi Scan Publik Terbatas atau Mode Fixture"]
-    C -->|Otomatis Harian WIB| E["Scheduler (schedule:work) - Jendela 15 menit, tanpa catch-up"]
-
-    D --> F["Antrean Database Queue (queue:scans)"]
-    E --> F
-    F --> G["Queue Worker (queue:work)"]
-
-    G --> H["Gerbang Keamanan: Allowlist, DNS IPv4/IPv6, Blok IP Privat, IP Pinning, TLS Ketat, Mutex"]
-    H --> I["Scan Terpadu"]
-
-    I --> J1["1. Indikasi Judol / SEO Spam (2 identitas, analyzer deterministik)"]
-    I --> J2["2. Ketersediaan Akses HTTPS (reuse bukti scan, maks 2 percobaan)"]
-    I --> J3["3. Sertifikat SSL/TLS (1x per hostname, ambang 30 hari)"]
-
-    J1 --> K1["Simpan ke scans, observations, findings, finding_occurrences"]
-    J2 --> K2["Simpan ke availability_checks"]
-    J3 --> K3["Simpan ke certificate_checks"]
-
-    K1 --> L["Dashboard: Perlu ditinjau (/dashboard)"]
-    K2 --> L
-    K3 --> L
-
-    L --> M1["Indikasi jelas: Notifikasi Telegram Otomatis & Tombol Lapor WA (/contacts)"]
-    L --> M2["Status inconclusive: Label Perlu cek manual (tanpa Lapor WA)"]
-    L --> M3["Status partial redirect same-host: Tombol 1-klik Gunakan path"]
-
-    K1 --> N["Pelaporan dan Audit"]
-    K2 --> N
-    K3 --> N
-    N --> O1["Pusat Laporan (/reports): Rekap harian, PDF A4 Resmi, Excel .xlsx"]
-    N --> O2["Detail Scan (/scans/{id}): Review berjejak dan Cetak Bukti PDF"]
+    A["Trigger Scan (Manual / Scheduled WIB / CLI)"] --> B["DatasetGuard & PublicPilotGate (cek izin, sesi, allowlist, path)"]
+    B --> C["RequestMutex (network-request.lock, delay >= 2s)"]
+    C --> D["ReservationGate (SQLite lease, concurrency = 1)"]
+    D --> E["SystemDnsResolver (child process timeout 5s) + DnsAnswerResolver"]
+    E --> F["PublicIpPolicy::validateAll (IPv4/IPv6 publik saja)"]
+    F --> G["PinnedHttpsTransport (CURLOPT_RESOLVE, TLS ketat, Redirect OFF, Proxy OFF)"]
+    G --> H{"CURLINFO_PRIMARY_IP == endpoint.ip?"}
+    H -->|Tidak| I["Error pin_mismatch & kosongkan body"]
+    H -->|Ya| J["ObservationWriter + HtmlDocumentExtractor (max 2 MiB, LIBXML_NONET, no ENTITY)"]
+    J --> K["Simpan Telemetry ke observations (raw_body_bytes, body_sha256, raw_content_type, parse_skip_reason)"]
+    K --> L["FindingSynchronizer + DeterministicResponseAnalyzer (content-rules-2.0.0)"]
 ```
 
 ---
 
-## 2. Arsitektur Proses & Lapisan Keamanan Jaringan
+## 3. Diagram 2 — DNS Validation dan IP Pinning
 
-Web server **tidak** menjalankan crawler atau scheduler secara langsung. Tiga proses berjalan terpisah dengan satu database SQLite dan satu mutex jaringan bersama (`storage/app/private/network-request.lock`).
+```mermaid
+sequenceDiagram
+    participant PT as PublicTransport
+    participant DNS as SystemDnsResolver / DnsAnswerResolver
+    participant IPP as PublicIpPolicy
+    participant PHT as PinnedHttpsTransport (cURL)
+    participant SRV as Target HTTPS (:443)
+
+    PT->>DNS: resolveForTrigger(host, trigger) [fresh, no cache]
+    DNS->>DNS: Walk CNAME <= 8 hops, cycle check, <= 64 records
+    DNS->>IPP: validateAll(A & AAAA records)
+    alt Ada IP privat / loopback / link-local / metadata / IPv4-mapped IPv6
+        IPP-->>PT: DomainException (blokir sebelum soket terbuka)
+    else Semua IP publik valid
+        IPP-->>PT: validatedIps[0..n]
+        PT->>PHT: fetch(HttpsEndpoint(host, validatedIps[0], 443, path), identity)
+        PHT->>SRV: TLS + SNI(host) langsung ke CURLOPT_RESOLVE host:443:validatedIps[0]
+        SRV-->>PHT: Streaming header <= 64 KiB & body <= 2 MiB (Redirect OFF)
+        PHT->>PHT: Verifikasi inet_pton(CURLINFO_PRIMARY_IP) == inet_pton(endpoint.ip)
+        PHT-->>PT: Response + raw_content_type + sanitized headers
+    end
+```
+
+---
+
+## 4. Diagram 3 — Deterministic Content Analysis (`content-rules-2.0.0`)
+
+```mermaid
+flowchart TD
+    A["HTTP Response (status, error, truncated, raw HTML <= 2 MiB)"] --> B{"Status == 200 & tanpa error/truncation?"}
+    B -->|Tidak| INC1["status: inconclusive / category: insufficient_signal"]
+    B -->|Ya| C["HtmlDocumentExtractor: cek Content-Type, UTF-8, tolak ENTITY, strip script/style"]
+    C --> D{"parse_skip_reason == null?"}
+    D -->|Tidak| INC2["status: inconclusive + catat parse_skip_reason (mis. empty_body, spa_or_js_shell)"]
+    D -->|Ya| E["Pisahkan Zona DOM: title, meta, headings, body, footer, anchors (nav dipisah)"]
+    E --> F["Segmentasi Klausa + Normalisasi + De-obfuskasi (leetspeak, s.l.o.t, zero-width)"]
+    F --> G["Cocokkan Leksikon: core, slang, promo_cta, hard_cta, transaction, educational"]
+    G --> H{"Konteks edukasi/regulasi pada klausa TANPA hard CTA?"}
+    H -->|Ya| EDU["Catat educationalMentions++ (0 skor promosi pada klausa ini saja)"]
+    H -->|Tidak| SCORE["Hitung skor kombinasi multi-sinyal + bobot zona"]
+    EDU --> DEC{"totalScore >= 6 & signals != []?"}
+    SCORE --> DEC
+    DEC -->|Ya| SUS["status: suspicious_content / category: promotional_gambling (non-vonis)"]
+    DEC -->|Tidak & educationalMentions > 0| NS1["status: no_signal / category: educational_or_news"]
+    DEC -->|Tidak| NS2["status: no_signal / category: benign_public_service (bukan klaim aman)"]
+```
+
+---
+
+## 5. Diagram 4 — UA Differential Probing (Protokol A–B–A–C)
+
+```mermaid
+sequenceDiagram
+    participant P as UaDifferentialProber
+    participant T as Target Endpoint (Loopback Fixture / Authorized)
+
+    loop Siklus 1 .. N (default N = 5)
+        P->>T: Step A1 (standard_browser — kontrol baseline)
+        T-->>P: status, headers, raw_body_bytes, body_sha256, parse_skip_reason
+        P->>T: Step B (regular_user — UA pengunjung crawler)
+        T-->>P: status, headers, raw_body_bytes, body_sha256, parse_skip_reason
+        P->>T: Step A2 (standard_browser — kontrol stabilitas A1 == A2)
+        T-->>P: status, headers, raw_body_bytes, body_sha256, parse_skip_reason
+        P->>T: Step C (bot_simulated — UA probe, bukan Googlebot asli)
+        T-->>P: status, headers, raw_body_bytes, body_sha256, parse_skip_reason
+    end
+    P->>P: Ringkas stabilitas kontrol, bedakan empty_body vs parse_skip_reason, hasilkan klasifikasi non-vonis
+```
+
+---
+
+## 6. Diagram 5 — Finding Deduplication & Append-Only Review Lifecycle
 
 ```mermaid
 flowchart LR
-    subgraph Runtime["Tiga Proses Terpisah (Lokal / Server)"]
-        W["Web Server (php artisan serve) - UI Operator, Laporan, Export"]
-        S["Scheduler (php artisan schedule:work) - Evaluasi Jadwal WIB"]
-        Q["Queue Worker (php artisan queue:work) - Eksekusi Job Scan"]
-    end
-
-    subgraph Storage["Penyimpanan dan Sinkronisasi Lokal"]
-        DB[("SQLite Database (Data, Queue, Session, Lease)")]
-        LOCK["File Mutex (network-request.lock) + Cooldown >= 2s"]
-    end
-
-    subgraph Gate["Lapisan Keamanan Egress (Pre-Socket)"]
-        G1["1. Dataset dan Trigger Gate (fixture/public, manual/scheduled)"]
-        G2["2. Host dan DNS Policy (Allowlist, Resolve A/AAAA/CNAME)"]
-        G3["3. Anti-SSRF IP Policy (Blok Private, Loopback, Metadata)"]
-        G4["4. Pinned Transport (CURLOPT_RESOLVE, TLS Ketat, Redirect OFF)"]
-    end
-
-    TARGET["Subdomain Layanan Publik (HTTPS :443)"]
-
-    W <--> DB
-    S --> DB
-    Q <--> DB
-    Q --> LOCK
-    LOCK --> G1 --> G2 --> G3 --> G4 --> TARGET
+    OBS["observations (fakta scan + telemetri)"] --> FS["FindingSynchronizer"]
+    FS --> FP["SHA-256 Fingerprint (target_id + target_path + checker_type + category + signals)"]
+    FP --> F["findings (firstOrCreate; review_status, review_version)"]
+    FP --> FO["finding_occurrences (UNIQUE finding_id + scan_id; observation_ids JSON)"]
+    F --> FRS["FindingReviewService::transition()"]
+    FRS --> OL{"WHERE id=? AND review_status=? AND review_version=?"}
+    OL -->|affected == 0 / DB locked| CONF["Throw FindingReviewConflict (tidak ada lost update)"]
+    OL -->|affected == 1| RE["INSERT review_events (append-only)"]
+    RE --> TRG["SQLite Trigger BEFORE UPDATE / BEFORE DELETE + Model Guard -> RAISE ABORT"]
 ```
-
-### Prinsip Keamanan Utama
-- **Tanpa AI/LLM eksternal:** Analisis konten dilakukan oleh `DeterministicResponseAnalyzer` secara lokal sehingga tidak ada bukti instansi yang keluar ke layanan pihak ketiga.
-- **Anti-SSRF dengan IP Pinning:** IP yang dikoneksi cURL (`CURLOPT_RESOLVE`) dijamin sama persis dengan IP publik yang lolos validasi DNS.
-- **Redirect tidak diikuti otomatis:** Mencegah crawler terseret ke domain judi atau jaringan internal; untuk redirect sah pada host yang sama, operator mendapat saran 1-klik `Gunakan <path>`.
-- **Output aman:** HTML hasil fetch tidak pernah dirender mentah (selalu di-escape), ekspor `.xlsx` dilindungi dari *formula injection*, dan draf pesan WhatsApp tidak menyertakan HTML/tautan judi mentah.
 
 ---
 
-## 3. Entity-Relationship Diagram (ERD)
+## 7. Instruksi Reproduksi Seluruh Pengujian dan Eksperimen
 
-Diagram berikut mencerminkan relasi tabel inti pada skema migrasi aktual.
+Jalankan perintah berikut dari root repositori pada lingkungan PHP `^8.3` dengan SQLite aktif:
 
-```mermaid
-erDiagram
-    users ||--o{ scans : "triggers"
-    users ||--o{ review_events : "reviews"
-    users ||--o{ availability_checks : "triggers"
-    users ||--o{ certificate_checks : "triggers"
-    users ||--o{ public_scan_sessions : "activates"
-    users ||--o{ public_schedule_settings : "updates"
+```powershell
+# 1. Seluruh rangkaian unit, feature, integration, dan security tests
+php artisan test --compact
 
-    targets ||--o{ target_pages : "has_registered_pages"
-    targets ||--o{ scans : "scanned_in"
-    targets ||--o{ findings : "has_findings"
-    targets ||--o{ availability_checks : "checked_for_access"
-    targets ||--o{ certificate_checks : "checked_for_tls"
-    targets ||--o{ telegram_notification_logs : "notifies_via_telegram"
+# 2. Khusus pengujian adversarial SSRF, DNS rebinding, audit integrity, analyzer v2.0.0, dan UA probing
+php artisan test tests/Feature/Security/AdversarialCrawlerSecurityTest.php tests/Feature/AuditTrailIntegrityTest.php tests/Feature/DeterministicResponseAnalyzerV2Test.php tests/Feature/UaDifferentialProbingTest.php tests/Feature/ResearchEvaluationReproducibilityTest.php --compact
 
-    scans ||--o{ observations : "records_2_identities"
-    scans ||--o{ finding_occurrences : "detects"
-    scans ||--o{ availability_checks : "links_unified_access"
-    scans ||--o{ certificate_checks : "links_unified_tls"
+# 3. Satu perintah evaluasi korpus 120 fixture, UA Differential Probing lokal, & overhead keamanan
+php artisan research:evaluate --ua-cycles=5 --overhead-iterations=20
 
-    observations ||--o{ finding_occurrences : "provides_evidence"
-    findings ||--o{ finding_occurrences : "occurs_in"
-    findings ||--o{ review_events : "audited_by"
-
-    users {
-        int id PK
-        string name
-        string email UK
-        string password
-    }
-
-    targets {
-        int id PK
-        string host UK
-        string path
-        string label
-        string service_category
-        bool is_active
-        int version
-    }
-
-    target_pages {
-        int id PK
-        int target_id FK
-        string path
-        string label
-    }
-
-    scans {
-        int id PK
-        int target_id FK
-        int user_id FK
-        string target_path
-        string trigger
-        string status
-        datetime started_at
-        datetime finished_at
-    }
-
-    observations {
-        int id PK
-        int scan_id FK
-        string identity
-        string requested_url
-        int response_status
-        string redirect_location
-        string html_title
-        text selected_text_snippet
-        string analysis_status
-        string error_type
-        bool is_truncated
-    }
-
-    findings {
-        int id PK
-        int target_id FK
-        string checker_type
-        string category
-        string fingerprint UK
-        string severity
-        string review_status
-        int review_version
-        datetime first_seen_at
-        datetime last_seen_at
-    }
-
-    finding_occurrences {
-        int id PK
-        int finding_id FK
-        int scan_id FK
-        int observation_id FK
-        text evidence_snippet
-    }
-
-    review_events {
-        int id PK
-        int finding_id FK
-        int actor_id FK
-        string actor_identifier
-        string from_status
-        string to_status
-        text note
-    }
-
-    availability_checks {
-        int id PK
-        int target_id FK
-        int scan_id FK
-        int user_id FK
-        string target_url
-        string trigger
-        string status
-        string classification
-        int http_status
-        int attempt_count
-        string unified_run_id
-    }
-
-    certificate_checks {
-        int id PK
-        int target_id FK
-        int scan_id FK
-        int user_id FK
-        string host_snapshot
-        string trigger
-        string status
-        string classification
-        int days_remaining
-        datetime valid_to
-        string issuer_cn
-        string unified_run_id
-    }
-
-    public_scan_sessions {
-        int id PK
-        int user_id FK
-        string approval_reference
-        datetime starts_at
-        datetime ends_at
-        datetime revoked_at
-    }
-
-    public_schedule_settings {
-        int id PK
-        int updated_by_user_id FK
-        bool is_enabled
-        string run_time_wib
-        datetime authorized_until
-        int version
-    }
-
-    public_schedule_runs {
-        int id PK
-        string scheduled_date_wib UK
-        string scheduled_time_wib
-        string status
-        string unified_run_id
-        int queued_scans_count
-        int completed_scans_count
-        int failed_scans_count
-    }
-
-    incident_contacts {
-        int id PK
-        string incident_type UK
-        string division_name
-        string pic_name
-        string whatsapp_number
-        string telegram_chat_id
-        bool telegram_enabled
-    }
-
-    telegram_notification_logs {
-        int id PK
-        string incident_type
-        string dedupe_key
-        int target_id FK
-        string reference_type
-        int reference_id
-        string chat_id
-        string status
-        int http_status
-        string error_summary
-        datetime sent_at
-    }
+# 4. Kualitas kode, analisis statis tipe, dan build frontend
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --memory-limit=512M
+npm run build
 ```
 
-### Catatan Skema Tambahan
-- **Tabel operasional internal Laravel & guard:** `jobs`, `failed_jobs`, `cache`, `sessions`, `scan_reservations`, `scan_dataset`, `scan_dataset_bootstrap`, dan `public_request_attempts` berfungsi sebagai mekanisme antrean, isolasi dataset (`fixture` vs `public`), dan pencatatan attempt.
-- **Deduplikasi temuan:** Satu kasus pada target yang sama memiliki satu baris `findings` (diidentifikasi oleh `fingerprint`), sedangkan setiap kemunculan pada scan berikutnya dicatat di `finding_occurrences` agar laporan membedakan *Temuan Baru* dari *Kemunculan Ulang*.
-- **Tabel historis inert:** `index_signals` dan `index_signal_review_events` merupakan sisa migrasi non-destruktif yang telah di-de-scope dan tidak lagi digunakan oleh aplikasi.
-
----
-
-## 4. Ringkasan Pemisahan 3 Jalur Pemeriksaan
-
-| Jalur | Tabel Penyimpanan | Klasifikasi Utama | Tindak Lanjut di Dashboard |
-|---|---|---|---|
-| **Indikasi Judol / SEO Spam** | `scans`, `observations`, `findings`, `finding_occurrences` | `suspicious_content`, `no_signal`, `inconclusive` | Review berjejak + **Lapor WA →** PIC Keamanan |
-| **Ketersediaan Akses HTTPS** | `availability_checks` | `responding`, `responding_with_error`, `unreachable_from_probe`, `inconclusive` | **Lapor WA →** PIC Infrastruktur (`unreachable`/`error`), **Perlu cek manual** (`inconclusive`), atau **Gunakan `<path>`** (redirect same-host) |
-| **Sertifikat SSL/TLS** | `certificate_checks` | `valid`, `expiring_soon` (≤ 30 hari), `invalid`, `inconclusive` | **Lapor WA →** PIC Sertifikat/Server (`expiring_soon`/`invalid`), atau **Perlu cek manual** (`inconclusive`) |
+Seluruh artefak hasil eksperimen tersimpan di `docs/reports/evidence/` beserta hash integritas pada `docs/reports/evidence/evidence-sha256.txt`.

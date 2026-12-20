@@ -1,0 +1,4 @@
+detector,rule_version,samples,TP,FP,TN,FN,inconclusive,accuracy,precision,recall,f1_score,fpr,fnr,avg_ms_per_page
+baseline_naive,baseline-naive-keyword-1.0.0,120,40,46,34,0,0,0.6167,0.4651,1.0000,0.6349,0.5750,0.0000,0.1243
+legacy_v1,content-rules-1.0.0,120,5,6,74,35,2,0.6583,0.4545,0.1250,0.1961,0.0750,0.8750,0.0243
+v2_0_0,content-rules-2.0.0,120,39,4,76,1,0,0.9583,0.9070,0.9750,0.9398,0.0500,0.0250,0.3975

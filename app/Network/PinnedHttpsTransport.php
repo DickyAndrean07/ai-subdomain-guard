@@ -10,9 +10,22 @@ use RuntimeException;
 
 final class PinnedHttpsTransport implements HttpsFetcher
 {
-    private const USER_AGENTS = [
-        'regular_user' => 'AI-Subdomain-Guard/1.0 (regular visitor)',
-        'bot_simulated' => 'AI-Subdomain-Guard/1.0 (Googlebot simulation; not Googlebot)',
+    public const USER_AGENTS = [
+        'standard_browser' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'regular_user' => 'Subdomain-Guard/2.0 (regular visitor)',
+        'bot_simulated' => 'Subdomain-Guard/2.0 (Googlebot simulation; not Googlebot)',
+    ];
+
+    /** @var list<string> */
+    private const ALLOWED_HEADER_TELEMETRY = [
+        'content-type',
+        'server',
+        'cache-control',
+        'x-powered-by',
+        'cf-ray',
+        'via',
+        'x-cache',
+        'location',
     ];
 
     public function __construct(private int $maxBytes = 2097152, private int $connectTimeout = 5, private int $timeout = 15)
@@ -49,7 +62,7 @@ final class PinnedHttpsTransport implements HttpsFetcher
             CURLOPT_FRESH_CONNECT => true,
             CURLOPT_FORBID_REUSE => true,
             CURLOPT_USERAGENT => self::USER_AGENTS[$identity],
-            CURLOPT_HTTPHEADER => ['Accept: text/html', 'Accept-Encoding: identity', 'Connection: close'],
+            CURLOPT_HTTPHEADER => ['Accept: text/html', 'Accept-Encoding: identity', 'Cache-Control: no-cache', 'Pragma: no-cache', 'Connection: close'],
             // Fresh handle: no cookie engine, auth, operator headers or redirect state.
         ] + ($endpoint->caFile !== null ? [CURLOPT_CAINFO => $endpoint->caFile] : []);
     }
@@ -91,10 +104,26 @@ final class PinnedHttpsTransport implements HttpsFetcher
         $headersTooLarge = false;
         $location = null;
         $contentType = null;
+        $rawContentType = null;
         $contentTypeCount = 0;
-        $options[CURLOPT_HEADERFUNCTION] = static function ($handle, string $header) use (&$headerBytes, &$headersTooLarge, &$location, &$contentType, &$contentTypeCount): int {
+        /** @var array<string, string> $responseHeaders */
+        $responseHeaders = [];
+        $allowedTelemetry = self::ALLOWED_HEADER_TELEMETRY;
+        $maxHeaderBytes = 65536;
+
+        $options[CURLOPT_HEADERFUNCTION] = static function ($handle, string $header) use (
+            &$headerBytes,
+            &$headersTooLarge,
+            &$location,
+            &$contentType,
+            &$rawContentType,
+            &$contentTypeCount,
+            &$responseHeaders,
+            $allowedTelemetry,
+            $maxHeaderBytes,
+        ): int {
             $headerBytes += strlen($header);
-            if ($headerBytes > 65536) {
+            if ($headerBytes > $maxHeaderBytes) {
                 $headersTooLarge = true;
 
                 return 0;
@@ -102,14 +131,31 @@ final class PinnedHttpsTransport implements HttpsFetcher
             if (strncasecmp($header, 'HTTP/', 5) === 0) {
                 $location = null;
                 $contentType = null;
+                $rawContentType = null;
                 $contentTypeCount = 0;
-            } elseif (strncasecmp($header, 'Location:', 9) === 0) {
-                $location = RedirectLocation::sanitize(substr($header, 9));
-            } elseif (strncasecmp($header, 'Content-Type:', 13) === 0) {
-                $contentTypeCount++;
-                $contentType = $contentTypeCount === 1
-                    && preg_match('/\A[ \t]*text\/html(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*\r?\n\z/iD', substr($header, 13))
-                    ? 'text/html; charset=utf-8' : null;
+                $responseHeaders = [];
+            } elseif (str_contains($header, ':')) {
+                [$name, $rawValue] = explode(':', $header, 2);
+                $lower = strtolower(trim($name));
+                $cleanValue = trim((string) preg_replace('/[\r\n\p{C}]+/u', ' ', $rawValue));
+
+                if ($lower === 'location') {
+                    $location = RedirectLocation::sanitize($rawValue);
+                    if ($location !== '') {
+                        $responseHeaders['location'] = mb_substr($location, 0, 191, 'UTF-8');
+                    }
+                } elseif ($lower === 'content-type') {
+                    $contentTypeCount++;
+                    $rawContentType = $contentTypeCount === 1
+                        ? mb_substr($cleanValue, 0, 191, 'UTF-8')
+                        : 'duplicate_content_type';
+                    $contentType = $contentTypeCount === 1
+                        && preg_match('/\A[ \t]*text\/html(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*\r?\n\z/iD', $rawValue)
+                        ? 'text/html; charset=utf-8' : null;
+                    $responseHeaders['content-type'] = $rawContentType;
+                } elseif (in_array($lower, $allowedTelemetry, true) && $cleanValue !== '') {
+                    $responseHeaders[$lower] = mb_substr($cleanValue, 0, 191, 'UTF-8');
+                }
             }
 
             return strlen($header);
@@ -138,8 +184,16 @@ final class PinnedHttpsTransport implements HttpsFetcher
             $error = 'pin_mismatch';
         }
 
-        return ['status' => $status ?: null, 'body' => $body, 'truncated' => $truncated,
-            'error' => $error, 'user_agent' => self::USER_AGENTS[$identity],
-            'location' => $location, 'content_type' => $contentType];
+        return [
+            'status' => $status ?: null,
+            'body' => $body,
+            'truncated' => $truncated,
+            'error' => $error,
+            'user_agent' => self::USER_AGENTS[$identity],
+            'location' => $location,
+            'content_type' => $contentType,
+            'raw_content_type' => $rawContentType,
+            'response_headers' => $responseHeaders,
+        ];
     }
 }

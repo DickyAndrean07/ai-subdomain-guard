@@ -29,8 +29,17 @@ class Observation extends Model
         'analysis_status',
         'analysis_reason',
         'analysis_rule_version',
+        'analysis_score',
+        'analysis_category',
+        'analysis_evidence',
         'error_type',
         'is_truncated',
+        'raw_body_bytes',
+        'body_sha256',
+        'raw_content_type',
+        'parse_skip_reason',
+        'analyzed_char_count',
+        'response_headers_summary',
     ];
 
     protected function casts(): array
@@ -42,7 +51,13 @@ class Observation extends Model
             'signals_detected' => 'array',
             'analysis_status' => 'string',
             'analysis_rule_version' => 'string',
+            'analysis_score' => 'integer',
+            'analysis_category' => 'string',
+            'analysis_evidence' => 'array',
             'is_truncated' => 'boolean',
+            'raw_body_bytes' => 'integer',
+            'analyzed_char_count' => 'integer',
+            'response_headers_summary' => 'array',
         ];
     }
 

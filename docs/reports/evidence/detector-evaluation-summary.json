@@ -1,0 +1,63 @@
+{
+    "generated_at_utc": "2026-12-20T13:24:45+00:00",
+    "corpus_origin": "synthetic",
+    "total_samples": 120,
+    "cohens_kappa": null,
+    "cohens_kappa_status": "BELUM_TERPENUHI (memerlukan anotator independen kedua)",
+    "detectors": {
+        "baseline_naive": {
+            "rule_version": "baseline-naive-keyword-1.0.0",
+            "samples": 120,
+            "confusion_matrix": {
+                "tp": 40,
+                "fp": 46,
+                "tn": 34,
+                "fn": 0,
+                "inconclusive": 0
+            },
+            "accuracy": 0.6167,
+            "precision": 0.4651,
+            "recall": 1,
+            "f1_score": 0.6349,
+            "fpr": 0.575,
+            "fnr": 0,
+            "avg_ms_per_page": 0.1243
+        },
+        "legacy_v1": {
+            "rule_version": "content-rules-1.0.0",
+            "samples": 120,
+            "confusion_matrix": {
+                "tp": 5,
+                "fp": 6,
+                "tn": 74,
+                "fn": 35,
+                "inconclusive": 2
+            },
+            "accuracy": 0.6583,
+            "precision": 0.4545,
+            "recall": 0.125,
+            "f1_score": 0.1961,
+            "fpr": 0.075,
+            "fnr": 0.875,
+            "avg_ms_per_page": 0.0243
+        },
+        "v2_0_0": {
+            "rule_version": "content-rules-2.0.0",
+            "samples": 120,
+            "confusion_matrix": {
+                "tp": 39,
+                "fp": 4,
+                "tn": 76,
+                "fn": 1,
+                "inconclusive": 0
+            },
+            "accuracy": 0.9583,
+            "precision": 0.907,
+            "recall": 0.975,
+            "f1_score": 0.9398,
+            "fpr": 0.05,
+            "fnr": 0.025,
+            "avg_ms_per_page": 0.3975
+        }
+    }
+}

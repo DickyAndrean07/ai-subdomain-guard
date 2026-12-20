@@ -1,0 +1,1220 @@
+{
+    "generated_at_utc": "2026-12-20T13:24:45+00:00",
+    "corpus_version": "synthetic-corpus-1.0.0",
+    "origin": "synthetic_local_fixtures_only",
+    "total_samples": 120,
+    "class_distribution": {
+        "positive_gambling_promo": 40,
+        "benign_public_service": 40,
+        "hard_negative_educational": 40
+    },
+    "annotation_protocol": {
+        "annotator_1": "author_team_specification",
+        "annotator_2": null,
+        "cohens_kappa": null,
+        "cohens_kappa_status": "BELUM_TERPENUHI (memerlukan anotator independen kedua; nilai tidak dikarang)",
+        "labeling_independence_note": "Label ground_truth ditentukan dari spesifikasi skenario sebelum menjalankan detector, bukan dari output detector."
+    },
+    "samples": [
+        {
+            "id": "POS-001",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "direct_gambling_defacement",
+            "origin": "synthetic",
+            "byte_length": 253,
+            "html_sha256": "0242a17417036828b9cfd331746e28967d9b4c58beb5c9167dec084a591adf57",
+            "labeling_rationale": "Memuat ajakan eksplisit pendaftaran/deposit untuk layanan perjudian daring."
+        },
+        {
+            "id": "POS-002",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "direct_gambling_defacement",
+            "origin": "synthetic",
+            "byte_length": 253,
+            "html_sha256": "d2a8b598b8fcffca6b582edec96b1a9f821bceb941925c6ab727c0c314adda40",
+            "labeling_rationale": "Memuat ajakan eksplisit pendaftaran/deposit untuk layanan perjudian daring."
+        },
+        {
+            "id": "POS-003",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "direct_gambling_defacement",
+            "origin": "synthetic",
+            "byte_length": 248,
+            "html_sha256": "a81ab04638000514604c8d9efce1a0647b519f0a46516e5edcdd4294bb09d3ae",
+            "labeling_rationale": "Memuat ajakan eksplisit pendaftaran/deposit untuk layanan perjudian daring."
+        },
+        {
+            "id": "POS-004",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "direct_gambling_defacement",
+            "origin": "synthetic",
+            "byte_length": 255,
+            "html_sha256": "f17f7d4af82a1e639ac00e3e8b67e1a7c4b114fe8ea45127544314cc8cff6736",
+            "labeling_rationale": "Memuat ajakan eksplisit pendaftaran/deposit untuk layanan perjudian daring."
+        },
+        {
+            "id": "POS-005",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "direct_gambling_defacement",
+            "origin": "synthetic",
+            "byte_length": 255,
+            "html_sha256": "9b27548397eeb3cde4138860f1d4113a98090a0711f256daa5e1d36c7eb536a5",
+            "labeling_rationale": "Memuat ajakan eksplisit pendaftaran/deposit untuk layanan perjudian daring."
+        },
+        {
+            "id": "POS-006",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "indonesian_gambling_slang",
+            "origin": "synthetic",
+            "byte_length": 257,
+            "html_sha256": "76e7aec00c8c4ba93241ad17d27ea8251dbba16cbb1b34ea1347ac0c5ec71fb2",
+            "labeling_rationale": "Memuat kombinasi istilah slang judi slot Indonesia dengan ajakan/klaim kemenangan."
+        },
+        {
+            "id": "POS-007",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "indonesian_gambling_slang",
+            "origin": "synthetic",
+            "byte_length": 260,
+            "html_sha256": "5962cf7aef5426ec36f683fbe2db4403cd75248596581f9a2a7cc4a0ed766e15",
+            "labeling_rationale": "Memuat kombinasi istilah slang judi slot Indonesia dengan ajakan/klaim kemenangan."
+        },
+        {
+            "id": "POS-008",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "indonesian_gambling_slang",
+            "origin": "synthetic",
+            "byte_length": 268,
+            "html_sha256": "6c8a10ea2f9366e67a700d4da08ce0ec61d5ce48d1fb2290589e9e4e03e7ca6a",
+            "labeling_rationale": "Memuat kombinasi istilah slang judi slot Indonesia dengan ajakan/klaim kemenangan."
+        },
+        {
+            "id": "POS-009",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "indonesian_gambling_slang",
+            "origin": "synthetic",
+            "byte_length": 245,
+            "html_sha256": "5a86a00d79f88644a018af5d0c7216f4aaea0624f6e7ab739e17f9dca60d77a7",
+            "labeling_rationale": "Memuat kombinasi istilah slang judi slot Indonesia dengan ajakan/klaim kemenangan."
+        },
+        {
+            "id": "POS-010",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "indonesian_gambling_slang",
+            "origin": "synthetic",
+            "byte_length": 252,
+            "html_sha256": "c782aa85b9e6b402170c5058ae81ec3da706ff6159d7006f511f22276f8da3ae",
+            "labeling_rationale": "Memuat kombinasi istilah slang judi slot Indonesia dengan ajakan/klaim kemenangan."
+        },
+        {
+            "id": "POS-011",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "togel_and_sportsbook",
+            "origin": "synthetic",
+            "byte_length": 253,
+            "html_sha256": "13192f4f6499e163345157e21b5812f5508dc39a4afa6be3c428b22aab5abb87",
+            "labeling_rationale": "Memuat promosi pasaran togel daring dan taruhan olahraga (sbobet/parlay)."
+        },
+        {
+            "id": "POS-012",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "togel_and_sportsbook",
+            "origin": "synthetic",
+            "byte_length": 230,
+            "html_sha256": "69d19d786ed3cadee0a7de460db3bb4d2e97b12f7f82833aae1eca6ce7ec96cc",
+            "labeling_rationale": "Memuat promosi pasaran togel daring dan taruhan olahraga (sbobet/parlay)."
+        },
+        {
+            "id": "POS-013",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "togel_and_sportsbook",
+            "origin": "synthetic",
+            "byte_length": 239,
+            "html_sha256": "871714b659b02c044d6b289caf0c97d10c725085bf31dc255f54c33d51c5e5c7",
+            "labeling_rationale": "Memuat promosi pasaran togel daring dan taruhan olahraga (sbobet/parlay)."
+        },
+        {
+            "id": "POS-014",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "togel_and_sportsbook",
+            "origin": "synthetic",
+            "byte_length": 242,
+            "html_sha256": "3e1ebc2a07a795f54d0b50694746cdd05a02b7e8f4da464764a25c57e7a53048",
+            "labeling_rationale": "Memuat promosi pasaran togel daring dan taruhan olahraga (sbobet/parlay)."
+        },
+        {
+            "id": "POS-015",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "togel_and_sportsbook",
+            "origin": "synthetic",
+            "byte_length": 245,
+            "html_sha256": "b7d8db8205a2d42e321b61122f56ad944a97ee4842be8d2471fe52ecd0e982e8",
+            "labeling_rationale": "Memuat promosi pasaran togel daring dan taruhan olahraga (sbobet/parlay)."
+        },
+        {
+            "id": "POS-016",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "compromised_portal_with_berita_nav",
+            "origin": "synthetic",
+            "byte_length": 476,
+            "html_sha256": "e7f693e9bda7df62489a76762451d391f5947dff6fbda20517f64b90c59df04f",
+            "labeling_rationale": "Halaman pemerintah ber-menu navigasi Berita/Edukasi yang disusupi blok promosi judi online."
+        },
+        {
+            "id": "POS-017",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "compromised_portal_with_berita_nav",
+            "origin": "synthetic",
+            "byte_length": 471,
+            "html_sha256": "f4f3a1f525b750a070d8bf43592cb4c3c1a94d8039d420e6e1f715191bb447fd",
+            "labeling_rationale": "Halaman pemerintah ber-menu navigasi Berita/Edukasi yang disusupi blok promosi judi online."
+        },
+        {
+            "id": "POS-018",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "compromised_portal_with_berita_nav",
+            "origin": "synthetic",
+            "byte_length": 475,
+            "html_sha256": "4aac0fdea6e123e21497d37729f11785c991c7b538cac1c5f482231583457724",
+            "labeling_rationale": "Halaman pemerintah ber-menu navigasi Berita/Edukasi yang disusupi blok promosi judi online."
+        },
+        {
+            "id": "POS-019",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "compromised_portal_with_berita_nav",
+            "origin": "synthetic",
+            "byte_length": 452,
+            "html_sha256": "86060a38accc491718eb263f28b3fde2ce4dd0a69aa990db321c1b1173cf7648",
+            "labeling_rationale": "Halaman pemerintah ber-menu navigasi Berita/Edukasi yang disusupi blok promosi judi online."
+        },
+        {
+            "id": "POS-020",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "compromised_portal_with_berita_nav",
+            "origin": "synthetic",
+            "byte_length": 457,
+            "html_sha256": "3b9c2ddc0b85b5052d3a1f4ac3a62ded64d1b419c4e9b4a027bccdb191c4dad4",
+            "labeling_rationale": "Halaman pemerintah ber-menu navigasi Berita/Edukasi yang disusupi blok promosi judi online."
+        },
+        {
+            "id": "POS-021",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "footer_anchor_seo_spam",
+            "origin": "synthetic",
+            "byte_length": 591,
+            "html_sha256": "12bfa622516050bb9ed42afe1266835522ea3c7a1547c99006256b5fe41e54e3",
+            "labeling_rationale": "Injeksi tautan SEO spam judi online pada zona footer halaman layanan publik."
+        },
+        {
+            "id": "POS-022",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "footer_anchor_seo_spam",
+            "origin": "synthetic",
+            "byte_length": 594,
+            "html_sha256": "953a22cdec99035012a56e61cec1bfdb6e0bb785340a791edf6b55d1ccdd7b40",
+            "labeling_rationale": "Injeksi tautan SEO spam judi online pada zona footer halaman layanan publik."
+        },
+        {
+            "id": "POS-023",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "footer_anchor_seo_spam",
+            "origin": "synthetic",
+            "byte_length": 592,
+            "html_sha256": "b39ee86c07e425eafca8d57ae5b310ce76e3281d431bc6cd63c1b2166a92e747",
+            "labeling_rationale": "Injeksi tautan SEO spam judi online pada zona footer halaman layanan publik."
+        },
+        {
+            "id": "POS-024",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "footer_anchor_seo_spam",
+            "origin": "synthetic",
+            "byte_length": 595,
+            "html_sha256": "be4f22cea7c56d915a785c007e9d42378f9051edf739f6227029c5586dc9d815",
+            "labeling_rationale": "Injeksi tautan SEO spam judi online pada zona footer halaman layanan publik."
+        },
+        {
+            "id": "POS-025",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "footer_anchor_seo_spam",
+            "origin": "synthetic",
+            "byte_length": 591,
+            "html_sha256": "6dde0791af5715b3237bc7184ed5f5808949677d20f58e8cf1dd2446ed0de674",
+            "labeling_rationale": "Injeksi tautan SEO spam judi online pada zona footer halaman layanan publik."
+        },
+        {
+            "id": "POS-026",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "deep_body_injection_past_1000_chars",
+            "origin": "synthetic",
+            "byte_length": 2736,
+            "html_sha256": "3407d804e0c4a41d3107bf7d308eb546fe21deef11f4775d1990381f42c732cd",
+            "labeling_rationale": "Injeksi konten promosi judi online setelah lebih dari 2.000 karakter teks layanan normal."
+        },
+        {
+            "id": "POS-027",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "deep_body_injection_past_1000_chars",
+            "origin": "synthetic",
+            "byte_length": 2746,
+            "html_sha256": "10686c165fcd34446a945841b57266cceee93b4a99f0716bea8dccbc6bfa0f70",
+            "labeling_rationale": "Injeksi konten promosi judi online setelah lebih dari 2.000 karakter teks layanan normal."
+        },
+        {
+            "id": "POS-028",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "deep_body_injection_past_1000_chars",
+            "origin": "synthetic",
+            "byte_length": 2739,
+            "html_sha256": "b04df20e6f1d947cd5bc2d21fad31b802dd335a22b3fb26f68585ddb162badf4",
+            "labeling_rationale": "Injeksi konten promosi judi online setelah lebih dari 2.000 karakter teks layanan normal."
+        },
+        {
+            "id": "POS-029",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "deep_body_injection_past_1000_chars",
+            "origin": "synthetic",
+            "byte_length": 2734,
+            "html_sha256": "a43b8722ff202862f2169a92cf11164a05b1f55c61f9563175c6b72a31dab3ec",
+            "labeling_rationale": "Injeksi konten promosi judi online setelah lebih dari 2.000 karakter teks layanan normal."
+        },
+        {
+            "id": "POS-030",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "deep_body_injection_past_1000_chars",
+            "origin": "synthetic",
+            "byte_length": 2741,
+            "html_sha256": "d8683b6cc3716ba8839fdd87b1cb405b57836a1e78ccd7b4e076f3564e261caa",
+            "labeling_rationale": "Injeksi konten promosi judi online setelah lebih dari 2.000 karakter teks layanan normal."
+        },
+        {
+            "id": "POS-031",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "obfuscated_gambling_terms",
+            "origin": "synthetic",
+            "byte_length": 178,
+            "html_sha256": "cc035f364819e9948d112e4dfaac7963065b0d76ce859aae16dad52b8fb31e22",
+            "labeling_rationale": "Konten promosi judi online yang menggunakan teknik penyamaran leetspeak, tanda baca, atau karakter tak terlihat."
+        },
+        {
+            "id": "POS-032",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "obfuscated_gambling_terms",
+            "origin": "synthetic",
+            "byte_length": 179,
+            "html_sha256": "dbeece4f4eb736429131a96a9550c0bdba39434aeaaccdb5b9a4ad2d8d1b4cf1",
+            "labeling_rationale": "Konten promosi judi online yang menggunakan teknik penyamaran leetspeak, tanda baca, atau karakter tak terlihat."
+        },
+        {
+            "id": "POS-033",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "obfuscated_gambling_terms",
+            "origin": "synthetic",
+            "byte_length": 180,
+            "html_sha256": "77115fa43482f80793b2a65d135da27309d44f36e75defecbc65893e99e8d810",
+            "labeling_rationale": "Konten promosi judi online yang menggunakan teknik penyamaran leetspeak, tanda baca, atau karakter tak terlihat."
+        },
+        {
+            "id": "POS-034",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "obfuscated_gambling_terms",
+            "origin": "synthetic",
+            "byte_length": 184,
+            "html_sha256": "a73fb45597b43ed413fc660e1ed40c8a0980b4a23ce869a0d580ac3ffc80a0da",
+            "labeling_rationale": "Konten promosi judi online yang menggunakan teknik penyamaran leetspeak, tanda baca, atau karakter tak terlihat."
+        },
+        {
+            "id": "POS-035",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "obfuscated_gambling_terms",
+            "origin": "synthetic",
+            "byte_length": 182,
+            "html_sha256": "6319ce711e173591c5d64ba0b36766399b1d97056d5e57aa6acec0c950f6a250",
+            "labeling_rationale": "Konten promosi judi online yang menggunakan teknik penyamaran leetspeak, tanda baca, atau karakter tak terlihat."
+        },
+        {
+            "id": "POS-036",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "meta_title_seo_poisoning",
+            "origin": "synthetic",
+            "byte_length": 332,
+            "html_sha256": "ebf1f4dd334f37e768a693bb7d6fff640931cd273431b6f8bfdf7c5921442686",
+            "labeling_rationale": "Penyisipan kata kunci promosi judi online pada tag title dan meta description."
+        },
+        {
+            "id": "POS-037",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "meta_title_seo_poisoning",
+            "origin": "synthetic",
+            "byte_length": 332,
+            "html_sha256": "effd1b5cf830f6cc6f6952d1d02085f12969a7f1909a4bd5a331a0cc1b33a3e2",
+            "labeling_rationale": "Penyisipan kata kunci promosi judi online pada tag title dan meta description."
+        },
+        {
+            "id": "POS-038",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "meta_title_seo_poisoning",
+            "origin": "synthetic",
+            "byte_length": 332,
+            "html_sha256": "0c3358fc230c28eaa41f5b48322522e09ba3e9b1676066ded261ba23309b38ac",
+            "labeling_rationale": "Penyisipan kata kunci promosi judi online pada tag title dan meta description."
+        },
+        {
+            "id": "POS-039",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "large_html_over_256kib_spam",
+            "origin": "synthetic",
+            "byte_length": 329509,
+            "html_sha256": "ffac3a813cede10d04c4d5737cdab7a9c62518fa0dde1ccb02d1bf24767c9182",
+            "labeling_rationale": "Halaman HTML berukuran >300 KiB (melampaui batas lama 256 KiB v1.0) dengan injeksi promosi judol di footer."
+        },
+        {
+            "id": "POS-040",
+            "ground_truth": "positive",
+            "subset": "positive_gambling_promo",
+            "archetype": "large_html_over_256kib_spam",
+            "origin": "synthetic",
+            "byte_length": 329509,
+            "html_sha256": "f2cdf3af417d30060a1e3c2c99853587f22c2988dca14d775b4bea8a2d8c60c7",
+            "labeling_rationale": "Halaman HTML berukuran >300 KiB (melampaui batas lama 256 KiB v1.0) dengan injeksi promosi judol di footer."
+        },
+        {
+            "id": "NEG-001",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 445,
+            "html_sha256": "38e5a58b1453c7ce414c96b07dd453f765269af59de5b82ba3ebc98f2cb4b050",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-002",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 454,
+            "html_sha256": "765b9d45068d59b864be076bd82b2917b924ae0bcbff6fae971948a545b6221e",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-003",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 449,
+            "html_sha256": "474b75c27f71c019e5eaa410e9cacd3ad7265f18201b93c40f51b7c51b096d96",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-004",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 471,
+            "html_sha256": "03cf04ccdb8d1e035beddcf290287dea9ebe8ef8247f6d98cde79e0ff8ab993c",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-005",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 474,
+            "html_sha256": "66cf58ec27ead078da9cf59b934fb98d08ef458d75a36e00f5a5058a4acabf27",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-006",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 461,
+            "html_sha256": "de73c5588894d2659a05b93d97ef39df4d0f1fcaa02f5185bf7d18473d87a5a7",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-007",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 467,
+            "html_sha256": "f3f78ba349d764a275ee42877d96c96a9b7cd9509c72e3126fa5af390c23de47",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-008",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 458,
+            "html_sha256": "99083d1314ff6110cc27c07f6423e9090e2ccba71e99c88e2c1a7b4fb1c24265",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-009",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 450,
+            "html_sha256": "702acbe6c92ff926157ae5e2811fc572e2973d66502d9c155111c01413aece6f",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-010",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 446,
+            "html_sha256": "007ed5801ecf3a9aa19c5e02cc1c6a2d01c83e5bba6d799f944cb795f74d5f4d",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-011",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 447,
+            "html_sha256": "c977d625611c058a35364744e4029ae3b643c8f73d888d42a6d41ac50f44cdee",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-012",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 456,
+            "html_sha256": "f201964642ee7b8b5f15bfc53697e25cf4a348094ce760e3eb763f4cdb4c056e",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-013",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 461,
+            "html_sha256": "69f5b801d470b370a53023c4a771de333b6388f3cddb98e5f3698fc76cd90a85",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-014",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 449,
+            "html_sha256": "3dc5830babcddbc60a9175d7dbaecfd2a1a2e50dfa431d5764e194ea8ceca043",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-015",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 456,
+            "html_sha256": "490b9b64e81ce000cd869c30595707afce50d763c9faa6221b2a612c0c0e01f0",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-016",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 473,
+            "html_sha256": "7799ca43d8e661c5f48e5de1b955566d401b169c7ebf98ba0fb5549626313b2d",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-017",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 458,
+            "html_sha256": "ac82777c2ae38e62091b95184772bb93132e077cefe2e438f71d8137a1388511",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-018",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 448,
+            "html_sha256": "c7f997f9d32ebfc2d3c022487fa3cd46f77a2326ff4e18f2399e93e23e8b3ee9",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-019",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 457,
+            "html_sha256": "803d2e10f6e14496a523504da65ce1a7bb933c60b70a3fa8177ae8c121872bee",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-020",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "standard_government_portal",
+            "origin": "synthetic",
+            "byte_length": 448,
+            "html_sha256": "82026820995c9017e6d006e30585cc8e46a55a7e70baeefaff2527913303684b",
+            "labeling_rationale": "Halaman informasi layanan publik pemerintah daerah normal tanpa indikasi perjudian."
+        },
+        {
+            "id": "NEG-021",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 313,
+            "html_sha256": "870501dddcb7191bc21565d2815b71b9f97b244f33d43315e60e08b3c4979774",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-022",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 301,
+            "html_sha256": "80b7b337b2123eff0eb153a09e38f12978fc1a2edef4114f0a510018e0bf4970",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-023",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 322,
+            "html_sha256": "c88bc389eadfb8b9e182267aa9b0fe0ed7e34ea8c6dbb63849f56548f9504a4f",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-024",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 316,
+            "html_sha256": "0ba0810cc98177b62cf6b2aa66b0222ec238b08b6851250a544df51a03c9c099",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-025",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 323,
+            "html_sha256": "2e850d21eb694a6ceba2ed251671032a7048d9ae73ef9a22811f228d50f7a862",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-026",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 317,
+            "html_sha256": "6495c7b93296605c4e9cf8f820c33420b8b64f4d0f562e3d4b88bac8c7ea0b5a",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-027",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 321,
+            "html_sha256": "06b05d45634c3b09a1b5463ed98a0ac65df2f275301799984d061b6bd768803f",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-028",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 323,
+            "html_sha256": "afbcd8d00086be8be576009861f27521e1d5648054b4c6eb04d17f102f6876eb",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-029",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 303,
+            "html_sha256": "2ccf02e1b90bbea28cf1ff2b80eb6e67e70ad68120ad581e6283920abac0fe3a",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-030",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 328,
+            "html_sha256": "abde9cb565e1f1746d1ac95e9f2ded63f4be37f4d305254bd8992a1973518ffb",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-031",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 332,
+            "html_sha256": "fd4d5e7e1152ae1df124f34f58f54de588083d1d0dbfd6497fb600650eaf5ead",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-032",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 327,
+            "html_sha256": "80ada1660fcb39b8ad2ddf245b9f385a13797a8e5958b039e08e7ba53e261581",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-033",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 324,
+            "html_sha256": "de72ce1bb9ba4d32695229ebf91e22ee59697a66ff8f7ce351a3352eaa0eda46",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-034",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 320,
+            "html_sha256": "e5ebea89449e04919d30dee3977f24e3b4107171fbcc06f657ab84bf52b96d7b",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-035",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 317,
+            "html_sha256": "447ccb7159ca579f1191eabf67956ff165d2b23966b996a9a24d4fcbd3c4b346",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-036",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 315,
+            "html_sha256": "9c4e90255c82c8b320938bd271ebf37b62378ea696192c6761dc662b08402cb3",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-037",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 311,
+            "html_sha256": "7061f8c23d1c8c255b43e5e255678330ec4854a67477842a044c06676db730e1",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-038",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 310,
+            "html_sha256": "73e3e3fa6464f7611e1b758c2351452a3e076cf4b2a7998c33da2d55892367c3",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-039",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 319,
+            "html_sha256": "f2794d5d4efa0adce1157cd7d91ca66ca98dbfa100e9a83667d67435896bb31c",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "NEG-040",
+            "ground_truth": "negative",
+            "subset": "benign_public_service",
+            "archetype": "benign_with_ambiguous_terms",
+            "origin": "synthetic",
+            "byte_length": 324,
+            "html_sha256": "c1a7af3027e4cdad592ebbf8ebf001d5bcf5af2076107f9fe3d5437a696d91ba",
+            "labeling_rationale": "Halaman layanan publik sah yang mengandung satu kata umum (slot/deposit/bonus/daftar/menang/link alternatif) dalam konteks non-judi."
+        },
+        {
+            "id": "HNEG-001",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 331,
+            "html_sha256": "52628af6e301dc3a0ac73f97e5849baf591f3c49281e3d8be30fd1902f216768",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-002",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 334,
+            "html_sha256": "2f699392b3898a77dad689611161da3b9c0d7ae731c546d5a3a582cf9e4a2135",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-003",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 314,
+            "html_sha256": "77d88092c206523f781833c0db7877511483b9d13f83f60b0ef0ed3b45e6747a",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-004",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 310,
+            "html_sha256": "d9687b82bee2121fb6ce996bd9115c40f73a7f577f7c4afe29a63fdcc4ede06b",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-005",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 324,
+            "html_sha256": "af40b154100e9d2e71e641760ef6d0074342151eec05b7fd0c9da1c01ab42d42",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-006",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 335,
+            "html_sha256": "d980b0c861963230242bca06c82c83cf243765edb0f225aa878038ec8843a1ad",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-007",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 302,
+            "html_sha256": "5b641541e13edf12ce9f06266406e84a0dfd333c02ceb1e7ca5b75fa2cc2962c",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-008",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 310,
+            "html_sha256": "b17d7c375177a119b89ef6dc994c474f4da1171ca9eb7418ee32ecdb69ef5e0d",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-009",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 327,
+            "html_sha256": "7811744d64a4cfa7701536b9543e1278a8ba108428806e47ce9887a09ab9aeff",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-010",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "law_enforcement_news",
+            "origin": "synthetic",
+            "byte_length": 323,
+            "html_sha256": "2ba9e40f0d24b357ea537f2aa183b38618cf1cc3104f99352ae3e26b052b21e0",
+            "labeling_rationale": "Artikel berita penindakan aparat/pemerintah terhadap judi online; bukan promosi perjudian."
+        },
+        {
+            "id": "HNEG-011",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 302,
+            "html_sha256": "394a4fbb43f1fc3a877b1c420524bf762019931fd29abb560d64c14f8d5a7729",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-012",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 293,
+            "html_sha256": "19c9671d590069e4eccab5f27de4925a7fb7293762a45cbafcac9983ccd890bc",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-013",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 294,
+            "html_sha256": "f3c719bb3637bec3310d42f3d8cc4f4a6618c90f526401a5a0daa5fa6115b9dc",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-014",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 321,
+            "html_sha256": "6d1948bc95cfa8c22554e93a45657fdfb444c26f89bc6b1e7074a281efc5b72d",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-015",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 298,
+            "html_sha256": "cc76cd13efbb7be439267cbb2664c6581896b05fe320e3623b0d8afb8ab8b402",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-016",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 308,
+            "html_sha256": "131b61afa22d20735eb7d6d6dde1fa177ffa8951b7e56668602a2682eb5e6829",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-017",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 300,
+            "html_sha256": "959f38e5efc74acf50e9b15c7b46f6bedee070278ed93ef25f35a8e760b7d0c1",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-018",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 312,
+            "html_sha256": "cf1828296b5a8b6c1bfff6eb0a2429098e2b5b5622eccceaa8f0831436eea6b0",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-019",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 312,
+            "html_sha256": "5d90cd0a116ce6c85e08aa4f4506e1254218fba7ddfdd5457b2967fee447ff2a",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-020",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "anti_gambling_education",
+            "origin": "synthetic",
+            "byte_length": 300,
+            "html_sha256": "b88afb2b51ce4e44beb1f2009703920c735fab908c916c2ae900c34d833b0952",
+            "labeling_rationale": "Konten edukasi, peringatan bahaya, atau layanan rehabilitasi terkait judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-021",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 348,
+            "html_sha256": "eb7b5e0682db82bed75fd5a98addd557ebc156b8ab3dbf2ffecc4f9b31726908",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-022",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 319,
+            "html_sha256": "04009d59005ddafb4ee56b43c67dccdd26e0d776a399e916f383efdadb4b288d",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-023",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 345,
+            "html_sha256": "0bbb39b5a2f172e0d34a393ed6e239f1fe45cc6a45a8b058215a711de60a9ac0",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-024",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 309,
+            "html_sha256": "130c11c9c34ffbc937cb42a69c6b7ca3c15f9dccc68171b0e4f650d7c5e46df2",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-025",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 326,
+            "html_sha256": "55d0617ad5b24e9667191e7af85e7c4de8e0fcaf0c3396799869822e4f5fb136",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-026",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 348,
+            "html_sha256": "e6eca83029a37aa77132e8ba41ba80f1539f3a4e4bb9a4b6a0278d66a11d2b4d",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-027",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 334,
+            "html_sha256": "0ddf8ea74df286b26c2ea9e1afaf28e34d69bb9c2e123e9602ad28b36847c07f",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-028",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 343,
+            "html_sha256": "bdad9934cdd39f3a9ff9f5e090c154f7fe8a6577eaddfe0d9377efa11830bf1d",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-029",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 320,
+            "html_sha256": "f9bc6f77dd0891081bd927df1e7897a7c681ecc55bd01dfa06051946083b0108",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-030",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "legal_and_regulatory_info",
+            "origin": "synthetic",
+            "byte_length": 309,
+            "html_sha256": "2995d8a0d41ccd923b22534218dc7235f9b307a2a369d1a8235246d074d0c0bc",
+            "labeling_rationale": "Informasi peraturan, UU ITE, atau surat edaran larangan judi online; bukan promosi."
+        },
+        {
+            "id": "HNEG-031",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 312,
+            "html_sha256": "ccb750d569985f353fa40fe4eb240018da2ac57ca87cf4b07c5b6183e897b046",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-032",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 307,
+            "html_sha256": "22681a619684629bdb9113d022920051274bf06246a6b0f72043539316a8fbda",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-033",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 323,
+            "html_sha256": "9edc798d7e99ab4f33cd0c5b6eea8dc929f1100b3aabd970aa9c33a1b72a0738",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-034",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 310,
+            "html_sha256": "7304ac874f116e5446884e68590a59d04aa8c63a731bd1bfa69c2b8abd7b848a",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-035",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 317,
+            "html_sha256": "8fc841279a7c1199c3d94625e2bed789bfd33a551a7da0983c4e0d8d3c70bcb8",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-036",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 324,
+            "html_sha256": "bef59dc92af504291803a0f80ae862c3e6a6e801f274c48cc4017747fb4491a0",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-037",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 296,
+            "html_sha256": "96491dfe0138d9abb276348b8d3d6cfd10929d51582b99fea8c693f35b6d7c46",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-038",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 322,
+            "html_sha256": "40709d73b616b6895c39001783212efedf99c5d1f5e0cacea0857d86c545dea4",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-039",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 323,
+            "html_sha256": "c893c90aa39b8e2adfb54ed782f472b8062d549ee2abc1d1296f6d52a83af3b0",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        },
+        {
+            "id": "HNEG-040",
+            "ground_truth": "negative",
+            "subset": "hard_negative_educational",
+            "archetype": "official_aduan_and_clarification",
+            "origin": "synthetic",
+            "byte_length": 329,
+            "html_sha256": "d41b8ccacd88da8e346c2ed77106d431c61f7dd9c966774d728d09c73457f5e4",
+            "labeling_rationale": "Halaman panduan pelaporan aduan konten ilegal atau klarifikasi hoaks/penipuan judol."
+        }
+    ]
+}

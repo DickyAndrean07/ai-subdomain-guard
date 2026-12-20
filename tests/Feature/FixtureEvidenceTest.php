@@ -64,7 +64,7 @@ test('fixture evidence skips unsafe or unavailable bodies', function (array $res
     'transport error' => [['error' => 'curl_52']],
     'truncated' => [['truncated' => true]],
     'invalid UTF-8' => [['body' => "<title>Invalid</title><p>\xFF</p>"]],
-    'over 262144 bytes' => [['body' => '<title>Large</title><p>'.str_repeat('x', 262145).'</p>']],
+    'over 2097152 bytes' => [['body' => '<title>Large</title><p>'.str_repeat('x', 2097153).'</p>']],
     'external entity declaration' => [['body' => '<!DOCTYPE html SYSTEM "file:///sensitive"><title>Secret</title><p>Text</p>']],
 ]);
 
